@@ -4,6 +4,8 @@
  * ends the thread, so the next article starts a new one.
  */
 
+import { getArticlePath, safeDecodeURIComponent } from "$lib/article/articleUtils";
+
 const STORAGE_KEY = "lemma:trail";
 const MAX = 8;
 
@@ -44,3 +46,17 @@ export const trail = {
     if (state.titles.length) save([]);
   },
 };
+
+/**
+ * The article on screen, if this is an article page and it has been recorded (while the next one loads, the thread
+ * still ends at the previous one, so this stays null until it arrives).
+ */
+export function articleOnScreen(routeId: string | null, pathname: string): string | null {
+  const last = state.titles.at(-1);
+  if (routeId !== "/wiki/[title]" || !last) return null;
+  const path = safeDecodeURIComponent(getArticlePath(last));
+  // A redirect (Mollusc → Mollusca) swaps the address for the article's own just before recording it, and that swap
+  // doesn't reach `pathname`: the browser's address is checked too (this reruns when the trail changes).
+  const current = typeof location === "undefined" ? "" : location.pathname;
+  return safeDecodeURIComponent(pathname) === path || safeDecodeURIComponent(current) === path ? last : null;
+}

@@ -43,11 +43,20 @@
 				var dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
 				root.dataset.theme = theme;
 				root.dataset.scheme = dark ? "dark" : "light";
-				root.dataset.font = s.font === "serif" || s.font === "sans" ? s.font : "mixed";
+				// the browser's own colours (buttons and fields before the styles arrive, scrollbars) follow the
+				// chosen scheme from the first paint, not the system's
+				root.style.colorScheme = dark ? "dark" : "light";
+				root.dataset.font = s.font === "mixed" || s.font === "sans" ? s.font : "serif";
 				root.dataset.width = s.width === "narrow" || s.width === "wide" ? s.width : "normal";
 				root.dataset.citations = s.citations === "subtle" || s.citations === "hidden" ? s.citations : "show";
+				root.dataset.notes = s.notes === "off" ? "off" : "on";
 				var sizes = [0.9, 1, 1.1, 1.2, 1.32];
 				root.style.setProperty("--text-scale", String(sizes[s.textSize] || 1));
+				// reading late on a dark page: warmed a little (lateHour in settings.svelte.ts), unless the reader undid it
+				var hour = new Date().getHours();
+				var late = null;
+				try { late = localStorage.getItem("lemma:late-hour"); } catch (e) {}
+				if (dark && (hour >= 23 || hour < 5) && late !== "off") root.dataset.late = "";
 			})();
 		</script>
 		<!--

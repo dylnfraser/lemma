@@ -1,11 +1,37 @@
 <script lang="ts">
     // Lemma's mark, drawn inline so its colours follow the reader's theme (an <img> of logo.svg can only follow the
     // device's). The tile and ink colours are --logo-tile and --logo-ink, set per theme in app.css.
-    let { size = 36 }: { size?: number } = $props();
+    //
+    // `seasonal` (the navbar's tile): a little snow on it in the last days of December, and a slight tilt on 1 April.
+    // Decided in the browser on the day, so a prerendered page never keeps yesterday's touch.
+    let { size = 36, seasonal = false }: { size?: number; seasonal?: boolean } = $props();
     const uid = $props.id();
+
+    let season = $state<"snow" | "tilt" | null>(null);
+    $effect(() => {
+        if (!seasonal) return;
+        const today = new Date();
+        const month = today.getMonth();
+        const day = today.getDate();
+        season = month === 11 && day >= 20 ? "snow" : month === 3 && day === 1 ? "tilt" : null;
+    });
+
+    // a few flakes resting along the top of the tile and drifting down its face (in the logo's 108-unit box)
+    const FLAKES = [
+        [18, 12, 2.6],
+        [34, 8, 1.8],
+        [52, 14, 2.2],
+        [71, 9, 2.8],
+        [90, 15, 2],
+        [14, 44, 1.6],
+        [96, 52, 2.2],
+        [28, 96, 2],
+        [62, 99, 1.6],
+        [88, 92, 2.4],
+    ] as const;
 </script>
 
-<svg class="logo" width={size} height={size} viewBox="0 0 108 108" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<svg class="logo" class:tilt={season === "tilt"} width={size} height={size} viewBox="0 0 108 108" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <rect width="108" height="108" rx="32" fill="#F9F6F1"/>
 <path d="M22 22H86V86H47.6C38.6392 86 34.1587 86 30.7362 84.2561C27.7256 82.7221 25.2779 80.2744 23.7439 77.2638C22 73.8413 22 69.3608 22 60.4V22Z" stroke="url(#{uid}-paint0_linear_2_66)" stroke-width="6" stroke-linejoin="round"/>
 <path d="M22 22H86V86H47.6C38.6392 86 34.1587 86 30.7362 84.2561C27.7256 82.7221 25.2779 80.2744 23.7439 77.2638C22 73.8413 22 69.3608 22 60.4V22Z" stroke="url(#{uid}-paint1_linear_2_66)" stroke-width="6" stroke-linejoin="round"/>
@@ -45,6 +71,13 @@
 <stop offset="0.5" stop-color="#402800" stop-opacity="0"/>
 </linearGradient>
 </defs>
+{#if season === "snow"}
+    <g class="snow">
+        {#each FLAKES as [cx, cy, r]}
+            <circle {cx} {cy} {r} />
+        {/each}
+    </g>
+{/if}
 </svg>
 
 <style>
@@ -55,5 +88,17 @@
 
     .logo stop {
         stop-color: var(--logo-ink);
+    }
+
+    .snow circle {
+        fill: white;
+        opacity: 0.9;
+        stroke: color-mix(in oklch, var(--logo-ink) 25%, transparent);
+        stroke-width: 0.6;
+    }
+
+    /* 1 April: knocked slightly askew, for the day */
+    .logo.tilt {
+        rotate: -7deg;
     }
 </style>

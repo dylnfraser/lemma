@@ -16,6 +16,8 @@
     let scrollable = $state(false);
     let active = $state(false);
     let dragging = $state(false);
+    // On an article: where each section (h2) begins, as offsets along the track, marked with a tiny tick.
+    let ticks = $state<number[]>([]);
 
     let idleTimer: ReturnType<typeof setTimeout>;
     let frame = 0;
@@ -46,6 +48,28 @@
 
     function scheduleMeasure() {
         if (!frame) frame = requestAnimationFrame(measure);
+    }
+
+    // Each tick sits where the thumb's top will be when its section reaches the top of the window, so the thumb
+    // passes over a tick as you cross into that section. Only measured when sizes change, never per scroll.
+    let tickFrame = 0;
+    function measureTicks() {
+        tickFrame = 0;
+        const range = scrollRange();
+        if (range <= 1 || !track) {
+            ticks = [];
+            return;
+        }
+        const usable = track.clientHeight - thumbSize;
+        const margin = parseFloat(getComputedStyle(root()).getPropertyValue("--nav-height")) || 52;
+        ticks = [...document.querySelectorAll<HTMLElement>("article h2.section-heading")]
+            .map((heading) => heading.getBoundingClientRect().top + scrollY - margin)
+            .filter((top) => top > 0 && top < range)
+            .map((top) => Math.round((top / range) * usable));
+    }
+
+    function scheduleTicks() {
+        if (!tickFrame) tickFrame = requestAnimationFrame(measureTicks);
     }
 
     function wake() {
@@ -103,24 +127,37 @@
 
     // size the thumb as soon as the track exists
     $effect(() => {
-        if (track) measure();
+        if (track) {
+            measure();
+            scheduleTicks();
+        }
     });
 
     onMount(() => {
         measure();
         // content height changes constantly (loading, folding sections, the image fan); keep the thumb in proportion
-        const observer = new ResizeObserver(scheduleMeasure);
+        const observer = new ResizeObserver(() => {
+            scheduleMeasure();
+            scheduleTicks();
+        });
         observer.observe(document.body);
         return () => {
             observer.disconnect();
             cancelAnimationFrame(frame);
+            cancelAnimationFrame(tickFrame);
             cancelAnimationFrame(dragFrame);
             clearTimeout(idleTimer);
         };
     });
 </script>
 
-<svelte:window onscroll={handleScroll} onresize={scheduleMeasure} />
+<svelte:window
+    onscroll={handleScroll}
+    onresize={() => {
+        scheduleMeasure();
+        scheduleTicks();
+    }}
+/>
 
 {#if scrollable}
     <!-- svelte-ignore a11y_no_static_element_interactions (decorative mouse affordance; keyboard, wheel and touch scrolling stay native) -->
@@ -132,6 +169,9 @@
         onpointerdown={pageToward}
         aria-hidden="true"
     >
+        {#each ticks as offset}
+            <span class="tick" style:top="{offset}px"></span>
+        {/each}
         <!-- svelte-ignore a11y_no_static_element_interactions (see above) -->
         <div
             class="thumb"
@@ -161,7 +201,7 @@
         top: 0;
         right: 3px;
         width: 4px;
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
         background: color-mix(in oklch, var(--text-color) 34%, transparent);
         opacity: 0;
         cursor: grab;
@@ -187,7 +227,26 @@
 
     .track.dragging .thumb {
         cursor: grabbing;
-        background: color-mix(in oklch, var(--accent) 70%, var(--text-color));
+        background: color-mix(in oklch, var(--text-color) 62%, transparent);
+    }
+
+    /* section boundaries: hairline ticks beside the thumb's path, there whenever the thumb is */
+    .tick {
+        position: absolute;
+        right: 0;
+        width: 3px;
+        height: 1px;
+        background: color-mix(in oklch, var(--text-color) 40%, transparent);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity var(--dur-slow) ease;
+    }
+
+    .track.active .tick,
+    .track:hover .tick,
+    .track.dragging .tick {
+        opacity: 1;
+        transition-duration: var(--dur-fast);
     }
 
     /*
