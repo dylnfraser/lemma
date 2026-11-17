@@ -110,6 +110,8 @@
                 message={errorDetails.message}
                 onRetry={errorDetails.retry ? () => invalidateAll() : undefined}
                 retryLabel="Give it another go"
+                kind={view.status === "error" && view.error instanceof WikipediaError && view.error.kind === "not_found" ? "not-found" : view.status === "error" && view.error instanceof WikipediaError && view.error.kind === "offline" ? "offline" : "other"}
+                subject={data.requestedTitle}
             />
         </div>
     </ReaderLayout>

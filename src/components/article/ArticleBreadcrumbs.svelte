@@ -174,10 +174,10 @@
     .outline-title {
         /* aligned with the top-level entries */
         margin: 0 0 0.6rem calc(8px + var(--fold) + 0.2rem);
-        font-size: 0.72rem;
-        font-weight: 650;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-medium);
+        font-variant-caps: all-small-caps;
+        letter-spacing: 0.06em;
         color: var(--muted);
     }
 
@@ -187,7 +187,7 @@
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
-        padding: 2px 10px 3rem 2px;
+        padding: 2px var(--space-2) var(--space-8) 2px;
         scrollbar-gutter: stable;
         mask-image: linear-gradient(to bottom, black calc(100% - 3rem), transparent);
     }
@@ -195,7 +195,7 @@
     /* entries sit right of a faint rail; the active marker always rides that same rail, at every level */
     .track {
         position: relative;
-        padding-left: 8px;
+        padding-left: var(--space-2);
 
         &::before {
             content: "";
@@ -214,8 +214,8 @@
         left: 0;
         width: 3px;
         height: var(--h);
-        border-radius: 3px;
-        background: var(--accent);
+        border-radius: var(--radius-sm);
+        background: var(--text-color);
         transform: translateY(var(--y));
         opacity: 0;
         pointer-events: none;
@@ -265,7 +265,7 @@
         position: relative;
         display: flex;
         align-items: center;
-        gap: 0.2rem;
+        gap: var(--space-1);
         min-width: 0;
         height: var(--row);
         padding-left: var(--indent);
@@ -295,7 +295,7 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         text-decoration: none;
-        color: color-mix(in oklch, var(--text-color) 82%, var(--page-bg));
+        color: var(--muted);
         transition:
             color var(--dur-fast) ease,
             font-weight var(--dur-fast) ease;
@@ -311,29 +311,29 @@
     }
 
     .breadcrumb.active {
-        color: var(--accent);
-        font-weight: 650;
+        color: var(--text-color);
+        font-weight: var(--weight-strong);
     }
 
     /* top-level sections lead; each level down is a step smaller and quieter */
     .breadcrumb-h1,
     .breadcrumb-h2 {
-        font-size: 0.9rem;
-        font-weight: 550;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-strong);
     }
 
     .breadcrumb-h3 {
-        font-size: 0.83rem;
-        font-weight: 450;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-regular);
         color: var(--muted);
     }
 
     .breadcrumb-h4,
     .breadcrumb-h5,
     .breadcrumb-h6 {
-        font-size: 0.78rem;
-        font-weight: 425;
-        color: color-mix(in oklch, var(--muted) 85%, var(--page-bg));
+        font-size: var(--text-xs);
+        font-weight: var(--weight-regular);
+        color: var(--faint);
     }
 
     .breadcrumb-fold,
@@ -349,9 +349,9 @@
         margin: 0;
         padding: 0;
         border: none;
-        border-radius: 5px;
+        border-radius: var(--radius-sm);
         background: none;
-        color: color-mix(in oklch, var(--muted) 80%, transparent);
+        color: var(--faint);
         cursor: pointer;
         transition:
             color var(--dur-base) var(--ease-out),

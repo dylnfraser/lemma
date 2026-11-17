@@ -47,6 +47,32 @@
         outlineOpen = false;
     }
 
+    // While reading: after a few seconds of steady scrolling the Contents pill fades back (to 30%), and returns as
+    // soon as the pointer moves or the scrolling pauses.
+    const STEADY_MS = 3000;
+    const PAUSE_MS = 700;
+    let quiet = $state(false);
+    let scrollingSince = 0;
+    let lastScroll = 0;
+    let pauseTimer: ReturnType<typeof setTimeout>;
+
+    function handleScroll() {
+        const now = performance.now();
+        if (now - lastScroll > PAUSE_MS) scrollingSince = now;
+        lastScroll = now;
+        if (!quiet && !outlineOpen && now - scrollingSince > STEADY_MS) quiet = true;
+        clearTimeout(pauseTimer);
+        pauseTimer = setTimeout(wake, PAUSE_MS);
+    }
+
+    function wake() {
+        clearTimeout(pauseTimer);
+        scrollingSince = performance.now();
+        quiet = false;
+    }
+
+    $effect(() => () => clearTimeout(pauseTimer));
+
     $effect(() => {
         if (!outlineOpen) return;
         return escapeCloses(() => {
@@ -57,6 +83,8 @@
         });
     });
 </script>
+
+<svelte:window onscroll={handleScroll} onpointermove={() => quiet && wake()} />
 
 <div class="reader" class:infobox-in-margin={layout.infoboxInMargin} bind:this={reader}>
     {#if outline}
@@ -78,6 +106,7 @@
         <button
             type="button"
             class="outline-toggle"
+            class:quiet
             aria-controls="{uid}-outline"
             aria-expanded={outlineOpen}
             aria-label={outlineLabel ? `Contents (reading ${outlineLabel})` : "Contents"}
@@ -132,7 +161,7 @@
         position: sticky;
         top: calc(var(--nav-height) + 2rem);
         /* level with the margin infobox: the article header's 1.5rem top margin plus the infobox's 1.5rem offset */
-        margin-top: 3rem;
+        margin-top: var(--space-8);
         display: flex;
         flex-direction: column;
         width: min(100%, 17rem);
@@ -156,7 +185,7 @@
             /* the pill and its card share one border and one shadow; the card has the corners of the site's other panels */
             --pill-radius: calc(var(--pill-height) / 2);
             --pill-border: 1px solid var(--rule);
-            --pill-shadow: 0 12px 32px -14px var(--shadow-color);
+            --pill-shadow: var(--shadow-2);
             --close: calc(var(--dur-fast) * 0.7);
         }
 
@@ -175,7 +204,7 @@
             width: min(20rem, calc(100vw - 2rem));
             max-height: min(64dvh, 34rem);
             box-sizing: border-box;
-            padding: 1rem 0.6rem 0 0.4rem;
+            padding: var(--space-4) var(--space-2) 0 var(--space-2);
             background: var(--bg-color);
             border: var(--pill-border);
             border-radius: var(--radius-panel);
@@ -214,16 +243,12 @@
             /* the page veiled in its own colour, as behind the shortcuts sheet, so it reads in dark mode too */
             background: color-mix(in oklch, var(--page-bg) 55%, transparent);
 
-            /* a full-screen layer shouldn't take part in the global press-scale */
-            &:active {
-                scale: 1;
-            }
         }
 
         .outline-toggle {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: var(--space-2);
             position: fixed;
             z-index: 26;
             left: var(--pill-left);
@@ -231,17 +256,28 @@
             box-sizing: border-box;
             height: var(--pill-height);
             max-width: min(16rem, calc(100vw - 2rem));
-            padding: 0 0.75rem 0 0.7rem;
+            padding: 0 var(--space-3) 0 var(--space-3);
             border: var(--pill-border);
             border-radius: var(--pill-radius);
             background: var(--bg-color);
             box-shadow: var(--pill-shadow);
-            font-size: 0.82rem;
-            font-weight: 600;
+            font-size: var(--text-sm);
+            font-weight: var(--weight-strong);
             line-height: 1;
             color: var(--text-color);
             cursor: pointer;
-            transition: scale var(--dur-instant) var(--ease-out);
+            transition:
+                opacity var(--dur-slow) var(--ease-out),
+                var(--press-transition);
+
+            /* faded back while the reader scrolls steadily on */
+            &.quiet {
+                opacity: 0.3;
+            }
+
+            &:is(:hover, :focus-visible) {
+                opacity: 1;
+            }
 
             > :global(svg:last-child) {
                 flex: none;
@@ -274,7 +310,7 @@
             }
 
             .read {
-                stroke: var(--accent);
+                stroke: var(--text-color);
                 stroke-linecap: round;
                 stroke-dasharray: 1;
                 stroke-dashoffset: 1;

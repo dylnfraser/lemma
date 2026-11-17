@@ -264,6 +264,7 @@ function* parseStages(pageContent: WikipediaPageContent): Generator<void, Parsed
   let infobox = null;
   if (infoboxTable) {
     infoboxTable.querySelectorAll("a").forEach(rewriteArticleLink);
+    dropLinkTooltips(infoboxTable);
     normalizeMediaUrls(infoboxTable);
     convertPronunciations(infoboxTable);
     tidyPlayers(infoboxTable);
@@ -295,6 +296,7 @@ function* parseStages(pageContent: WikipediaPageContent): Generator<void, Parsed
   convertCollapsibleLists(root, 0);
   unwrapLayoutTables(root);
   root.querySelectorAll("a").forEach(rewriteArticleLink);
+  dropLinkTooltips(root);
   normalizeMediaUrls(root);
   convertPronunciations(root);
   markInlineIcons(root);
@@ -498,4 +500,13 @@ export async function parseArticleInStages(pageContent: WikipediaPageContent): P
     await yieldToBrowser();
     if (step.done) return step.value;
   }
+}
+
+/**
+ * Links lose their `title`: the browser's own tooltip would repeat the link text (Wikipedia titles every link with its
+ * target) and sit on top of Lemma's link and citation previews. Runs after anything that reads titles (citation
+ * pages, archive notes).
+ */
+function dropLinkTooltips(root: Element) {
+  for (const link of root.querySelectorAll("a[title]")) link.removeAttribute("title");
 }

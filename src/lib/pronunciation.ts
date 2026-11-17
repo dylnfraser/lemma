@@ -9,7 +9,8 @@ export function stopPronunciation() {
   playingButton = null;
 }
 
-function play(button: HTMLElement) {
+/** Plays (or, if it's already playing, stops) the clip in `button`'s data-audio. Also used by the article's headword. */
+export function playPronunciation(button: HTMLElement) {
   const wasPlaying = button === playingButton;
   stopPronunciation();
   if (wasPlaying || !button.dataset.audio) return;
@@ -27,6 +28,6 @@ export function handlePronunciationClick(event: MouseEvent): boolean {
   const button = (event.target as Element).closest<HTMLElement>("button.pronounce");
   if (!button) return false;
   event.preventDefault();
-  play(button);
+  playPronunciation(button);
   return true;
 }

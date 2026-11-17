@@ -18,6 +18,8 @@ function textAndLinks(element: Element | null | undefined): string {
     if (child.tagName === "A" && child.getAttribute("href")) continue;
     child.replaceWith(" ", ...child.childNodes, " ");
   }
+  // no browser tooltips on links (see dropLinkTooltips in parseArticle)
+  copy.querySelectorAll("a[title]").forEach((link) => link.removeAttribute("title"));
   return copy.innerHTML.replace(/\s+/g, " ").trim();
 }
 
@@ -28,6 +30,7 @@ function prepareFragment(element: Element) {
   element.querySelectorAll("[style]").forEach((child) => child.removeAttribute("style"));
   element.querySelectorAll("hr").forEach((rule) => rule.remove());
   element.querySelectorAll("a").forEach(rewriteArticleLink);
+  element.querySelectorAll("a[title]").forEach((link) => link.removeAttribute("title"));
   // icons (flags, symbols) stay; pictures don't belong in a list of topics
   element.querySelectorAll("img").forEach((image) => {
     const size = Math.max(Number(image.getAttribute("width")), Number(image.getAttribute("height")));

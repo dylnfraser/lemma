@@ -15,7 +15,9 @@
     import { replaceState } from "$app/navigation";
     import { fetchEditActivity, type EditActivity } from "$lib/api/wikipedia";
     import { getCollapsibleHeadingIds } from "$lib/article/articleNavigation";
+    import { anchorForRange, type TextAnchor } from "$lib/article/anchors";
     import { collectText, findTextRanges, normalizeQuery } from "$lib/article/findText";
+    import { foldedBackMatterIds } from "$lib/article/reading";
     import { isTypingTarget } from "$lib/search/searchOverlay.svelte";
     import {
         getArticlePath,
@@ -24,20 +26,23 @@
         resizeWikimediaThumb,
         safeDecodeURIComponent,
     } from "$lib/article/articleUtils";
-    import { openStreetMapUrl } from "$lib/article/mapsAndMath";
     import type { ArticleMeta, ParsedArticle } from "$lib/article/types";
     import { sampleTint } from "$lib/imageTint";
+    import { layout } from "$lib/layout.svelte";
     import { library, type ReadingPosition } from "$lib/library.svelte";
+    import { playSound } from "$lib/sound";
     import { trail } from "$lib/trail.svelte";
-    import { DURATION, motionPaused, rise } from "$lib/motion";
+    import { DURATION, EASE_OUT, motionPaused, rise } from "$lib/motion";
     import ReaderLayout from "../ReaderLayout.svelte";
     import ArticleActions from "./ArticleActions.svelte";
     import ArticleBreadcrumbs from "./ArticleBreadcrumbs.svelte";
     import ArticleContent from "./ArticleContent.svelte";
     import Icon from "../icons/Icon.svelte";
+    import PageHeader from "../ui/PageHeader.svelte";
     import ArticleFooter from "./ArticleFooter.svelte";
     import ArticleInfobox from "./ArticleInfobox.svelte";
-    import ArticleLanguages from "./ArticleLanguages.svelte";
+    import ArticleMarginalia from "./ArticleMarginalia.svelte";
+    import Headword from "./Headword.svelte";
     import ArticleReadNext from "./ArticleReadNext.svelte";
     import ArticleRelated from "./ArticleRelated.svelte";
     import QuoteShare from "./QuoteShare.svelte";
@@ -74,7 +79,8 @@
     const firstImage = article.infobox?.images[0] ?? blocks.find((block) => block.type === "images")?.images[0];
     const thumbnail = firstImage ? resizeWikimediaThumb(firstImage.src, LIBRARY_THUMB_WIDTH) : "";
     const headingsById = new Map(headings.map((heading) => [heading.id, heading]));
-    const collapsedSections = new SvelteSet<string>();
+    // the long back matter (References, Further reading, External links) starts folded; the source summary stays out
+    const collapsedSections = new SvelteSet<string>(foldedBackMatterIds(blocks));
     const collapsedOutline = new SvelteSet<string>(getCollapsibleHeadingIds(headings));
     // branches opened automatically (to follow the reader), as opposed to ones the reader opened
     const autoExpandedOutline = new Set<string>();
@@ -315,8 +321,30 @@
         // restore the infobox's height before the scroll position, or the page could be too short to scroll back
         infoboxExpanded = state.infoboxExpanded ?? false;
         await tick();
-        window.scrollTo({ top: state.scrollY });
+        easeScrollTo(state.scrollY);
         scheduleActiveUpdate();
+    }
+
+    /**
+     * Back to a remembered place: the last stretch eases in (a short glide, never the whole length of the page), so
+     * the page arrives rather than appears. At once with reduced motion.
+     */
+    function easeScrollTo(top: number) {
+        const reach = 90;
+        if (prefersReducedMotion.current || Math.abs(top - window.scrollY) < 4) {
+            window.scrollTo({ top });
+            return;
+        }
+        const from = Math.max(0, top - reach);
+        window.scrollTo({ top: from });
+        const start = performance.now();
+        const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+        const step = (now: number) => {
+            const t = Math.min(1, (now - start) / DURATION.slow);
+            window.scrollTo({ top: from + (top - from) * ease(t) });
+            if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
     }
 
     $effect(() => {
@@ -335,7 +363,9 @@
             headingId: heading ? activeHeadingId : "",
             headingText: heading ? (headingsById.get(activeHeadingId)?.text ?? "") : "",
             offset: Math.round(window.scrollY - headingTop),
-            progress: scrollable > 0 ? Math.min(1, window.scrollY / scrollable) : 1,
+            // through the article proper (to its closing ornament), so reaching the end counts as finished even
+            // with the references and footer still below
+            progress: scrollable > 0 ? Math.round(readProgress * 1000) / 1000 : 1,
         };
     }
 
@@ -350,16 +380,21 @@
         positionTimer = undefined;
         // only while the article is on screen: after navigating away the scroll position belongs to the next page
         if (settling || !articleElement?.isConnected) return;
+        // Finished stays finished: going back over it doesn't undo that (the library shows it with a tick).
+        const finished = (library.position(title)?.progress ?? 0) >= FINISHED;
+        const position = currentPosition();
+        if (finished && position.progress < FINISHED) library.savePosition(title, { ...position, progress: 1 });
         // back near the top: next time starts from the beginning anyway
-        if (window.scrollY < 400) library.clearPosition(title);
-        else library.savePosition(title, currentPosition());
+        else if (window.scrollY < 400 && !finished) library.clearPosition(title);
+        else library.savePosition(title, position);
     }
 
     // ---------- the article's mood ----------
 
     // Lemma's own warm hue; an article's accents lean most of the way toward its lead picture's colour from it
     const BASE_HUE = 75;
-    const TINT_STRENGTH = 0.9;
+    // (only part of the way: a faint colour of its own, never a costume)
+    const TINT_STRENGTH = 0.55;
 
     // the first photograph: logos, maps and diagrams (SVGs) say little about an article's mood
     // svelte-ignore state_referenced_locally
@@ -424,11 +459,10 @@
         if (!range) return false;
         const rect = range.getBoundingClientRect();
         window.scrollTo({ top: window.scrollY + rect.top - window.innerHeight / 3 });
-        if (typeof CSS !== "undefined" && "highlights" in CSS) {
-            CSS.highlights.set("lemma-quote", new Highlight(range));
-            // the mark stays until the reader clicks or starts selecting elsewhere
-            window.addEventListener("pointerdown", () => CSS.highlights.delete("lemma-quote"), { once: true });
-        }
+        // a highlighter stroke drawn across it, as if someone marked it for you (ArticleMarginalia); it stays until
+        // the reader clicks or starts selecting elsewhere
+        quoteMark = body ? anchorForRange(body, range) : null;
+        window.addEventListener("pointerdown", () => (quoteMark = null), { once: true });
         settling = false;
         scheduleActiveUpdate();
         return true;
@@ -481,7 +515,14 @@
                 break;
             }
             case "s":
-                library.toggleSaved({ title, description, thumbnail });
+                if (library.toggleSaved({ title, description, thumbnail })) playSound("save");
+                break;
+            case "f":
+                toggleFocusMode();
+                break;
+            case "Escape":
+                if (!focusMode) return;
+                toggleFocusMode();
                 break;
             case "t":
                 window.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
@@ -523,8 +564,9 @@
             if (!heading) return;
             top += heading.getBoundingClientRect().top + window.scrollY;
         }
-        window.scrollTo({ top });
+        easeScrollTo(top);
         scheduleActiveUpdate();
+        stoppedAt = { headingId: position.headingId, offset: position.offset };
         resumed = position;
         resumeTimer = setTimeout(() => (resumed = null), 7000);
     }
@@ -536,13 +578,164 @@
         window.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
     }
 
+    // the lead's (or infobox's) pronunciation recording, which the title plays when pressed
+    const AUDIO = /class="pronounce"[^>]*data-audio="([^"]+)"|data-audio="([^"]+)"[^>]*class="pronounce"/;
+    // svelte-ignore state_referenced_locally
+    const headwordAudio = (() => {
+        const lead = blocks.find((block) => block.type === "html" && block.kind === "paragraph");
+        const sources = [lead?.type === "html" ? lead.html : "", ...(article.infobox?.rows ?? []).map((row) => ("html" in row ? row.html : ""))];
+        for (const html of sources) {
+            const match = AUDIO.exec(html);
+            if (match) return (match[1] ?? match[2]).replaceAll("&amp;", "&");
+        }
+        return null;
+    })();
+
+    // ---------- reading time, finishing ----------
+
+    // reaching the closing ornament (or near enough) counts as finished
+    const FINISHED = 0.98;
+    let readProgress = $state(0);
+    let body = $state<HTMLElement>();
+    let finishedAt = $state<number | null>(null);
+    let scrolledByReader = false;
+
+    function measureProgress() {
+        const end = body?.querySelector<HTMLElement>(".end-mark");
+        if (!end || !body) return;
+        // 1 when the end of the article proper comes up into the lower part of the window
+        const endTop = end.getBoundingClientRect().top + window.scrollY;
+        const span = endTop - window.innerHeight * 0.85;
+        readProgress = span <= 0 ? 1 : Math.max(0, Math.min(1, window.scrollY / span));
+        if (readProgress >= FINISHED && scrolledByReader && !settling && !finishedAt) {
+            finishedAt = Date.now();
+            playSound("finish");
+            savePositionNow();
+        }
+    }
+
+    // ---------- links already read ----------
+
+    const historyBefore = library.history.find((entry) => entry.title === title)?.at ?? null;
+    let readLinks = $state(0);
+
+    function markReadLinks() {
+        if (!body) return;
+        const read = new Set(library.history.map((entry) => entry.title));
+        read.delete(title);
+        const seen = new Set<string>();
+        for (const link of body.querySelectorAll<HTMLAnchorElement>('a[href^="/wiki/"]')) {
+            const target = safeDecodeURIComponent(link.getAttribute("href")!.slice(6).split("#")[0]).replaceAll("_", " ");
+            const before = read.has(target);
+            link.classList.toggle("read-before", before);
+            if (before) seen.add(target);
+        }
+        readLinks = seen.size;
+    }
+
+    $effect(() => {
+        void library.history;
+        void collapsedKey;
+        const timer = setTimeout(markReadLinks, 120);
+        return () => clearTimeout(timer);
+    });
+
+    // ---------- the bookmark ribbon ----------
+
+    let saved = $derived(library.isSaved(title));
+    // it drops in when the reader saves; an article opened already saved just has it there
+    let ribbonDrops = $state(false);
+    let wasSaved: boolean | null = null;
+    $effect(() => {
+        if (wasSaved !== null && saved && !wasSaved) ribbonDrops = true;
+        wasSaved = saved;
+    });
+
+    // ---------- marks on the text ----------
+
+    let quoteMark = $state<TextAnchor | null>(null);
+    let stoppedAt = $state<{ headingId: string; offset: number } | null>(null);
+    let collapsedKey = $derived([...collapsedSections].join("|"));
+
+    // ---------- focus mode (F) ----------
+
+    let focusMode = $state(false);
+    let focusFrame = 0;
+
+    function toggleFocusMode() {
+        focusMode = !focusMode;
+        document.documentElement.toggleAttribute("data-focus-mode", focusMode);
+        if (focusMode) updateFocusParagraph();
+        else body?.querySelector(".focus-current")?.classList.remove("focus-current");
+    }
+
+    // the block under the reading line (a little above the middle of the window) is the one in focus
+    function updateFocusParagraph() {
+        if (!focusMode || focusFrame) return;
+        focusFrame = requestAnimationFrame(() => {
+            focusFrame = 0;
+            if (!body) return;
+            const rect = body.getBoundingClientRect();
+            const hit = document.elementFromPoint(rect.left + rect.width / 2, window.innerHeight * 0.4);
+            let block = hit?.closest(".article-body > *");
+            if (!block || !body.contains(block)) return;
+            const current = body.querySelector(".focus-current");
+            if (current === block) return;
+            current?.classList.remove("focus-current");
+            block.classList.add("focus-current");
+        });
+    }
+
+    $effect(() => () => {
+        document.documentElement.removeAttribute("data-focus-mode");
+        cancelAnimationFrame(focusFrame);
+    });
+
+    // ---------- reveal once ----------
+
+    /**
+     * Section headings and figures below the fold fade up once as they first come into view. Never what's already
+     * on screen or scrolled past (a jump lands without anything appearing behind it), and not with reduced motion.
+     */
+    function revealOnce(root: HTMLElement) {
+        if (prefersReducedMotion.current || typeof IntersectionObserver === "undefined") return () => {};
+        const targets = [...root.querySelectorAll<HTMLElement>(".article-body > :is(h2, .wiki-images, .block.images, .block.figure, .table-scroll, .pull-quote)")].filter(
+            (element) => element.getBoundingClientRect().top > window.innerHeight,
+        );
+        for (const element of targets) element.classList.add("reveal-pending");
+        const observer = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    if (!entry.isIntersecting) continue;
+                    const element = entry.target as HTMLElement;
+                    observer.unobserve(element);
+                    // arriving from below, as the reader scrolls down onto it: it fades up; otherwise it's just there
+                    const fromBelow = entry.boundingClientRect.top > (entry.rootBounds?.height ?? window.innerHeight) * 0.5;
+                    element.classList.remove("reveal-pending");
+                    if (fromBelow) element.classList.add("revealing");
+                }
+            },
+            { rootMargin: "0px 0px -6% 0px" },
+        );
+        for (const element of targets) observer.observe(element);
+        return () => {
+            observer.disconnect();
+            for (const element of targets) element.classList.remove("reveal-pending");
+        };
+    }
+
     onMount(() => {
+        body = articleElement.querySelector<HTMLElement>(".article-body") ?? undefined;
+        const previous = library.position(title);
+        if (previous && previous.progress >= FINISHED) finishedAt = previous.at;
+        const unreveal = revealOnce(articleElement);
+
         const hashTarget = safeDecodeURIComponent(page.url.hash.slice(1));
         const fragment = hashTarget || redirectFragment.replaceAll(" ", "_");
 
         canonicalizeUrl(fragment);
 
-        library.recordVisit({ title, description, thumbnail });
+        library.recordVisit({ title, description, thumbnail, categories: meta.categories });
         trail.visit(title);
 
         // reopening an article picks up where the reader left off (unless the link points somewhere specific)
@@ -568,7 +761,17 @@
         const handlePageHide = () => savePositionNow();
         window.addEventListener("pagehide", handlePageHide);
 
+        requestAnimationFrame(measureProgress);
+        const markReader = () => (scrolledByReader = true);
+        window.addEventListener("wheel", markReader, { passive: true, once: true });
+        window.addEventListener("touchmove", markReader, { passive: true, once: true });
+        window.addEventListener("keydown", markReader, { once: true });
+
         return () => {
+            unreveal();
+            window.removeEventListener("wheel", markReader);
+            window.removeEventListener("touchmove", markReader);
+            window.removeEventListener("keydown", markReader);
             // a scroll just before leaving hasn't been saved yet
             if (positionTimer) savePositionNow();
             window.removeEventListener("pagehide", handlePageHide);
@@ -583,6 +786,10 @@
         scheduleActiveUpdate();
         syncOutlineWhenIdle();
         rememberPosition();
+        // any scroll once the page has settled is the reader's own (scrollbar drags included)
+        if (!settling) scrolledByReader = true;
+        measureProgress();
+        updateFocusParagraph();
     }
 </script>
 
@@ -592,14 +799,16 @@
 
 <svelte:window
     onscroll={handleScroll}
-    onresize={scheduleActiveUpdate}
+    onresize={() => {
+        scheduleActiveUpdate();
+        measureProgress();
+    }}
     onhashchange={handleHashChange}
     onkeydown={handleKeydown}
     onbeforeprint={handleBeforePrint}
     onafterprint={handleAfterPrint}
 />
 
-<div class="reading-progress" aria-hidden="true"></div>
 <!-- the article's mood: a faint wash of its colour across the top of the page -->
 <div class="mood" aria-hidden="true"></div>
 <!-- its mirror image above the page, only seen when the page is pulled down past the top (macOS rubber-banding) -->
@@ -623,43 +832,31 @@
     <!-- article links preload on press, not hover: prose is dense with links, and passing over them shouldn't download
          every article (a card that shows preloads its own; see LinkPreview) -->
     <article bind:this={articleElement} lang="en" data-sveltekit-preload-data="tap" class:disambiguation={meta.disambiguation} onclick={handleArticleClick}>
-        <header class="article-header">
-            {#if meta.disambiguation}
-                <p class="kicker">Disambiguation</p>
-            {/if}
-            <!-- focusable so "Back to top" can move keyboard focus here -->
-            <h1 id="title" tabindex="-1">{title}</h1>
-            {#if description}
-                <p class="description">{description}</p>
-            {/if}
+        <PageHeader class="article-header" {title} titleId="title" eyebrow={meta.disambiguation ? "Disambiguation" : undefined} {description}>
+            {#snippet titleContent()}
+                <Headword {title} audio={headwordAudio} />
+            {/snippet}
+            {#snippet actions()}
+                <ArticleActions
+                    {title}
+                    {description}
+                    {thumbnail}
+                    spoken={article.spoken}
+                    revisionId={meta.revisionId ?? null}
+                    lastEdited={activity?.lastEdited ?? null}
+                />
+            {/snippet}
             {#if meta.redirectedFrom && meta.redirectedFrom !== title}
                 <p class="redirected">
                     <Icon name="corner-down-right" size="0.9em" />
                     Redirected from <span class="from">{meta.redirectedFrom}</span>
                 </p>
             {/if}
-            <ArticleActions
-                {title}
-                {description}
-                {thumbnail}
-                spoken={article.spoken}
-                revisionId={meta.revisionId ?? null}
-                lastEdited={activity?.lastEdited ?? null}
-            >
-                {#if meta.languages.length > 0}
-                    <ArticleLanguages languages={meta.languages} />
-                {/if}
-                {#if coordinates}
-                    <a class="action-pill" href={openStreetMapUrl(coordinates, 14)} target="_blank" rel="noopener noreferrer">
-                        <Icon name="map-pin" size="0.9em" />
-                        {Math.abs(coordinates.lat).toFixed(2)}° {coordinates.lat >= 0 ? "N" : "S"},
-                        {Math.abs(coordinates.lon).toFixed(2)}° {coordinates.lon >= 0 ? "E" : "W"}<span class="sr-only">
-                            (map, opens in a new tab)</span
-                        >
-                    </a>
-                {/if}
-            </ArticleActions>
-        </header>
+            {#if saved}
+                <!-- a bookmark ribbon hanging from the top edge of the page, by the title -->
+                <span class="ribbon" class:drops={ribbonDrops} aria-hidden="true"></span>
+            {/if}
+        </PageHeader>
 
         {#if article.infobox}
             <div class="infobox-slot">
@@ -676,7 +873,20 @@
             assessment={meta.assessment ?? null}
             claimsNeedingSources={article.claimsNeedingSources}
             onJump={goToAnchor}
-        />
+            words={article.stats.words}
+            printLead={!article.infobox?.images.length}
+        >
+            <ArticleMarginalia
+                {title}
+                {body}
+                version={collapsedKey}
+                claims={article.claimsNeedingSources}
+                wide={layout.infoboxInMargin}
+                stopped={stoppedAt}
+                quote={quoteMark}
+                eyeLine={ACTIVE_OFFSET}
+            />
+        </ArticleContent>
 
         {#if article.related.length > 0}
             <ArticleRelated topics={article.related} />
@@ -684,11 +894,15 @@
 
         <ArticleReadNext {title} categories={meta.categories} sisters={article.sisters} />
 
-        <ArticleFooter {title} {activity} protection={meta.protection ?? null} />
+        <ArticleFooter {title} {activity} protection={meta.protection ?? null} languages={meta.languages} {coordinates} />
     </article>
 </ReaderLayout>
 
-{#if resumed}
+{#if focusMode}
+    <div class="resume-toast focus-toast" role="status" transition:rise={{ y: 8 }}>
+        <span>Focus mode. Press F or Esc to leave.</span>
+    </div>
+{:else if resumed}
     <div
         class="resume-toast"
         role="status"
@@ -714,19 +928,19 @@
 <style>
     /*
      * The article fades in as a whole, and what's on screen at first (the header, infobox and opening blocks) also
-     * settles out of a blur. Blurring or moving the whole article instead would make the browser recomposite every
-     * element of a long article on each frame of the entrance; opacity alone is free. `backwards` so no filter or
-     * translate lingers afterwards (it would trap fixed/sticky children).
+     * rises a few pixels, like every page (no blur: see the motion vocabulary in app.css). Moving the whole article
+     * instead would make the browser recomposite every element of a long article on each frame of the entrance;
+     * opacity alone is free. `backwards` so no translate lingers afterwards (it would trap fixed/sticky children).
      */
     article {
         position: relative;
-        animation: article-fade var(--dur-base) var(--ease-out) backwards;
+        animation: article-fade var(--dur-enter) var(--ease-out) backwards;
     }
 
-    .article-header,
+    article :global(.article-header),
     .infobox-slot,
     article :global(.article-body > :nth-child(-n + 6)) {
-        animation: article-settle var(--dur-base) var(--ease-out) backwards;
+        animation: article-settle var(--dur-enter) var(--ease-out) backwards;
     }
 
     @keyframes article-fade {
@@ -737,16 +951,15 @@
 
     @keyframes article-settle {
         from {
-            /* literal values, like the shared enter keyframes (keep in step with --blur and --rise) */
-            filter: blur(4px);
-            translate: 0 6px;
+            /* literal value, like the shared enter keyframes (keep in step with --rise) */
+            translate: 0 3px;
         }
     }
 
     /*
      * The article's colour (its accent, tinted by the lead photo) laid across the top of the page in a few soft,
-     * overlapping washes, fading out as the page goes on. A faint grain keeps the gradient from banding and makes it
-     * read as paper rather than screen.
+     * overlapping washes, fading out as the page goes on: faint, with a visible grain over it, so it reads as a tint in
+     * the paper rather than a gradient on a screen.
      */
     .mood {
         position: absolute;
@@ -758,9 +971,9 @@
         pointer-events: none;
         /* spread across the whole width, but unevenly: denser on the left, a different tone toward the right */
         background:
-            radial-gradient(75% 55% at 18% 6%, color-mix(in oklch, var(--accent) 10%, transparent), transparent 78%),
-            radial-gradient(70% 50% at 88% 2%, color-mix(in oklch, var(--link-hover) 7%, transparent), transparent 78%),
-            radial-gradient(130% 70% at 55% 22%, color-mix(in oklch, var(--accent) 4%, transparent), transparent 82%);
+            radial-gradient(75% 55% at 18% 6%, color-mix(in oklch, var(--accent) 6%, transparent), transparent 78%),
+            radial-gradient(70% 50% at 88% 2%, color-mix(in oklch, var(--link-hover) 4%, transparent), transparent 78%),
+            radial-gradient(130% 70% at 55% 22%, color-mix(in oklch, var(--accent) 2.5%, transparent), transparent 82%);
         mask-image: linear-gradient(to bottom, black 35%, transparent);
 
         /* colour carries further on a dark page: half as strong there */
@@ -772,14 +985,14 @@
             content: "";
             position: absolute;
             inset: 0;
-            opacity: 0.05;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            opacity: 0.11;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
             mix-blend-mode: multiply;
         }
 
         :global([data-scheme="dark"]) &::after {
             mix-blend-mode: screen;
-            opacity: 0.03;
+            opacity: 0.06;
         }
 
         @media print {
@@ -793,36 +1006,7 @@
         }
     }
 
-    /* A hairline under the navbar that fills as you read; pure CSS, only where scroll-driven animations exist. */
-    .reading-progress {
-        display: none;
-    }
-
-    @supports (animation-timeline: scroll()) {
-        .reading-progress {
-            display: block;
-            position: fixed;
-            z-index: 21;
-            top: calc(var(--nav-height) - 1px);
-            left: 0;
-            right: 0;
-            height: 2px;
-            background: var(--accent);
-            transform-origin: 0 50%;
-            animation: reading-progress linear both;
-            animation-timeline: scroll(root);
-        }
-    }
-
-    @keyframes reading-progress {
-        from {
-            transform: scaleX(0);
-        }
-
-        to {
-            transform: scaleX(1);
-        }
-    }
+    /* (the reading-progress hairline lives in the Navbar, with the rest of the chrome) */
 
     /* With room in the right margin (ReaderLayout measures it), the infobox sits there, level with the title.
        Otherwise: inline under the header. */
@@ -833,40 +1017,48 @@
         width: min(21rem, var(--side-width));
     }
 
-    /* the rule under the header has the same space on both sides */
-    .article-header {
+    /* Title → standfirst → one quiet action line, close together on the column's left edge (PageHeader), and the
+       text starting a line below: one block, not three bands. */
+    article :global(.article-header) {
         position: relative;
-        margin: 1.5rem 0 1.5rem;
-        padding-bottom: 1.5rem;
-        border-bottom: 1px solid var(--rule);
+        max-width: none;
+        margin: var(--space-6) 0 var(--space-6);
     }
 
-    /* a faint wash of the article's colour (its accent, tinted by the lead picture) behind the header */
-
-    #title {
-        margin: 0;
-        font-size: clamp(2.1rem, 1.6rem + 2vw, 2.75rem);
-        font-weight: 600;
-        line-height: 1.1;
-        letter-spacing: -0.01em;
-        text-wrap: balance;
-    }
-
-    .description {
-        margin: 0.6rem 0 0;
+    /* the title (and dates) in italic display serif, set a little tighter, as on a title page */
+    article :global(#title) {
         font-family: var(--display-font);
-        font-size: 1.15rem;
-        line-height: 1.4;
-        color: var(--muted);
-        text-wrap: balance;
+        font-size: var(--text-display);
+        font-style: italic;
+        font-weight: var(--weight-display);
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        /* clear of the bookmark ribbon */
+        padding-right: var(--space-7);
+    }
+
+    /* the standfirst: Wikipedia's short description in italic serif, a step under the title rather than a second one */
+    article :global(.article-header .description) {
+        margin-top: var(--space-1);
+        font-family: var(--display-font);
+        font-size: var(--text-lg);
+        font-style: italic;
+        line-height: 1.35;
+    }
+
+    /* one line: Save · Cite · Listen, on a shared baseline */
+    article :global(.article-header .actions) {
+        align-items: baseline;
+        gap: 0;
+        margin-top: var(--space-3);
     }
 
     .redirected {
         display: flex;
         align-items: center;
-        gap: 0.35rem;
-        margin: 0.5rem 0 0;
-        font-size: 0.8rem;
+        gap: var(--space-1);
+        margin: var(--space-2) 0 0;
+        font-size: var(--text-sm);
         line-height: 1.4;
         color: var(--muted);
 
@@ -875,21 +1067,86 @@
         }
     }
 
+    /* A bookmark ribbon hanging from the top edge of the page, near the title's end, while the article is saved. It
+       drops in from under the navbar when the reader saves (the one other gesture on the page, with the headword). */
+    .ribbon {
+        position: absolute;
+        z-index: -1;
+        right: var(--space-4);
+        /* from the very top of the page (the header sits below the navbar and the page's top padding) */
+        top: calc(-1 * (var(--nav-height) + var(--space-8) + var(--space-6)));
+        width: 1.1rem;
+        height: calc(var(--nav-height) + var(--space-8) + var(--space-6) + 2.6rem);
+        background: color-mix(in oklch, var(--accent) 75%, var(--text-color));
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.55rem), 0 100%);
+        pointer-events: none;
 
+        &.drops {
+            animation: ribbon-drop var(--dur-slow) var(--ease-spring) backwards;
+        }
 
-    .kicker {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        margin: 0 0 0.6rem;
-        font-size: 0.72rem;
-        font-weight: 650;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--muted);
-
+        @media print {
+            display: none;
+        }
     }
 
+    @keyframes ribbon-drop {
+        from {
+            translate: 0 -100%;
+        }
+    }
+
+
+    /* Two colours for text in the dark: warm off-white headings over a warm grey body, instead of both tinted alike. */
+    :global([data-scheme="dark"]) article {
+        color: oklch(0.8 0.018 75);
+
+        :global(:is(h1, h2, h3, h4)) {
+            color: oklch(0.94 0.014 85);
+        }
+    }
+
+    /* ---------- reveal once (see revealOnce) ---------- */
+
+    article :global(.reveal-pending) {
+        opacity: 0;
+    }
+
+    @media print {
+        article :global(.reveal-pending) {
+            opacity: 1;
+        }
+    }
+
+    article :global(.revealing) {
+        animation: enter var(--dur-enter) var(--ease-out) backwards;
+    }
+
+    /* ---------- focus mode (F): only the text column, the block being read in full ink ---------- */
+
+    :global(html[data-focus-mode]) {
+        :global(.outline),
+        :global(.outline-toggle),
+        .infobox-slot,
+        article :global(.article-header .actions),
+        :global(.related),
+        :global(.read-next),
+        :global(.article-footer),
+        .mood {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity var(--dur-slow) var(--ease-out);
+        }
+
+        article :global(.article-body > :not(.focus-current)) {
+            opacity: 0.35;
+            transition: opacity var(--dur-slow) var(--ease-out);
+        }
+
+        article :global(.article-body > .focus-current) {
+            transition: opacity var(--dur-base) var(--ease-out);
+        }
+    }
 
     /* Disambiguation pages are lists of meanings: each entry reads as a row, its main link leading. */
     .disambiguation :global(.article-body .block.list) {
@@ -902,8 +1159,8 @@
 
         :global(li) {
             margin: 0;
-            padding: 0.3rem 0.65rem;
-            border-radius: 8px;
+            padding: var(--space-1) var(--space-3);
+            border-radius: var(--radius-md);
             line-height: 1.5;
             transition: background-color var(--dur-fast);
         }
@@ -913,37 +1170,44 @@
         }
 
         :global(li > a:first-child) {
-            font-weight: 600;
+            font-weight: var(--weight-strong);
         }
 
         :global(li ul) {
-            margin-top: 0.3rem;
-            padding-left: 0.9rem;
+            margin-top: var(--space-1);
+            padding-left: var(--space-4);
         }
     }
 
+    /* Toasts sit centred at the foot of the window, above the floating Contents pill where there is one (narrow
+       screens). (`translate` centres it; the entrance animates `transform`, so the two don't fight.) */
     .resume-toast {
         position: fixed;
         z-index: 30;
         left: 50%;
-        bottom: calc(1.25rem + env(safe-area-inset-bottom));
         translate: -50% 0;
+        bottom: calc(1.25rem + env(safe-area-inset-bottom));
+
+        @media (max-width: 1050px) {
+            /* the pill's height and gap (ReaderLayout) */
+            bottom: calc(1.25rem + env(safe-area-inset-bottom) + 2.6rem + 0.6rem);
+        }
         /* concentric: the buttons sit the same --inset from the top, bottom and end, so their round ends follow the
            toast's own (outer radius = inner radius + inset) */
         --inset: 5px;
         --control: 2rem;
         display: flex;
         align-items: center;
-        gap: 0.6rem;
+        gap: var(--space-2);
         width: max-content;
         max-width: min(40rem, calc(100vw - 2rem));
         box-sizing: border-box;
-        padding: var(--inset) var(--inset) var(--inset) 0.95rem;
+        padding: var(--inset) var(--inset) var(--inset) var(--space-4);
         border: 1px solid var(--rule);
         border-radius: calc(var(--control) / 2 + var(--inset));
         background: var(--bg-color);
-        box-shadow: 0 16px 36px -14px var(--shadow-color);
-        font-size: 0.82rem;
+        box-shadow: var(--shadow-2);
+        font-size: var(--text-sm);
         line-height: 1.35;
         color: var(--text-color);
 
@@ -960,26 +1224,26 @@
         }
 
         b {
-            font-weight: 600;
+            font-weight: var(--weight-strong);
         }
 
         button {
             flex: none;
             height: var(--control);
-            padding: 0 0.85rem;
+            padding: 0 var(--space-3);
             border: none;
             border-radius: calc(var(--control) / 2);
-            background: color-mix(in oklch, var(--accent) 12%, var(--bg-color));
+            background: var(--hover-fill);
             font: inherit;
-            font-weight: 600;
-            color: var(--accent);
+            font-weight: var(--weight-strong);
+            color: var(--text-color);
             cursor: pointer;
             transition:
                 background-color var(--dur-fast),
-                scale var(--dur-instant) var(--ease-out);
+                var(--press-transition);
 
             &:hover {
-                background: color-mix(in oklch, var(--accent) 20%, var(--bg-color));
+                background: color-mix(in oklch, var(--secondary) 60%, transparent);
             }
         }
 

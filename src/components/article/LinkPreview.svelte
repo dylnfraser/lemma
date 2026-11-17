@@ -1,13 +1,12 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { preloadData } from "$app/navigation";
-    import { cubicOut, quintOut } from "svelte/easing";
     import { fetchSummary, type ArticleSummary } from "$lib/api/wikipedia";
     import { getArticlePath, safeDecodeURIComponent } from "$lib/article/articleUtils";
     import { escapeCloses } from "$lib/layers";
     import { lightbox } from "$lib/lightbox.svelte";
-    import { BLUR_PX, motion } from "$lib/motion";
     import { searchOverlay } from "$lib/search/searchOverlay.svelte";
+    import Popover from "../ui/Popover.svelte";
 
     // Hover previews for article links, like Wikipedia's own: the summary starts loading once the pointer settles on a
     // link, and the card appears after a slightly longer pause, so sweeping across text neither flashes cards nor
@@ -25,7 +24,7 @@
     // pointer resting this long on a link is a reader looking at it, not passing over it
     const INTENT_MS = 100;
     const SHOW_DELAY_MS = 350;
-    // from one card straight to another: the first lifts away (LIFT_MS) before the next drops in
+    // from one card straight to another: the first goes before the next grows in
     const SWITCH_DELAY_MS = 160;
     const HIDE_DELAY_MS = 200;
     const CARD_WIDTH = 340;
@@ -45,7 +44,8 @@
     type Preview = Content & {
         href: string;
         left: number;
-        /** Where the link's centre falls on the card, so the drop animation grows from the link. */
+        width: number;
+        /** Where the link's centre falls on the card, so the card grows out of the link. */
         originX: number;
         top?: number;
         bottom?: number;
@@ -154,6 +154,20 @@
         };
     }
 
+    /** Where the card sits, and the point it grows from (the link: above or below it). */
+    function placement(p: Preview): string {
+        const origin = `${p.originX}px ${p.above ? "100%" : "0"}`;
+        return [
+            `left: ${p.left}px`,
+            `width: ${p.width}px`,
+            p.top !== undefined && `top: ${p.top}px`,
+            p.bottom !== undefined && `bottom: ${p.bottom}px`,
+            `--pop-origin: ${origin}`,
+        ]
+            .filter(Boolean)
+            .join("; ");
+    }
+
     function linkFrom(target: EventTarget | null): HTMLAnchorElement | null {
         const link = target instanceof Element ? target.closest<HTMLAnchorElement>("a[href]") : null;
         return link?.closest("article") ? link : null;
@@ -176,6 +190,7 @@
             ...content,
             href: link.getAttribute("href")!,
             left,
+            width: CARD_WIDTH,
             originX,
             ...(above ? { bottom: window.innerHeight - rect.top + GAP } : { top: rect.bottom + GAP }),
             above,
@@ -270,34 +285,6 @@
         if (lightbox.open || searchOverlay.open) hideNow();
     });
 
-    const DROP_MS = 280;
-    const LIFT_MS = 140;
-
-    /**
-     * Arrival: the card drops into place. Each property gets its own curve from the same linear clock: the drop
-     * settles slowly (quint), while opacity and the blur clear early (cubic, ~60% of the way), so the card is solid
-     * before it finishes moving.
-     */
-    function drop(_node: Element) {
-        return {
-            duration: motion(DROP_MS),
-            css: (t: number) => {
-                const settle = quintOut(t);
-                const fade = cubicOut(Math.min(1, t / 0.6));
-                return `opacity: ${fade}; transform: translateY(${(1 - settle) * -8}px) scale(${0.97 + settle * 0.03}); filter: blur(${(1 - fade) * BLUR_PX}px);`;
-            },
-        };
-    }
-
-    /** Departure: a quick lift and fade, so dismissing never feels slower than reading on. */
-    function lift(_node: Element) {
-        return {
-            duration: motion(LIFT_MS),
-            easing: cubicOut,
-            css: (t: number) => `opacity: ${t}; transform: translateY(${(1 - t) * -4}px) scale(${0.985 + t * 0.015});`,
-        };
-    }
-
     onMount(() => {
         document.addEventListener("pointerover", handlePointerOver);
         document.addEventListener("pointerout", handlePointerOut);
@@ -317,88 +304,70 @@
 
 {#if visible && preview?.kind === "reference"}
     <!-- the reference stays readable and its links (sources, archives) clickable; the marker itself is what's announced -->
-    <div
-        class="link-preview reference"
-        class:above={preview.above}
+    <Popover
+        class={["link-preview reference", preview.above && "above"].filter(Boolean).join(" ")}
         role="note"
-        aria-label={preview.label}
-        style:left="{preview.left}px"
-        style:--origin-x="{preview.originX}px"
-        style:top={preview.top !== undefined ? `${preview.top}px` : undefined}
-        style:bottom={preview.bottom !== undefined ? `${preview.bottom}px` : undefined}
-        style:width="{CARD_WIDTH}px"
+        label={preview.label}
+        style={placement(preview)}
         onpointerenter={() => clearTimeout(hideTimer)}
         onpointerleave={hideSoon}
-        in:drop
-        out:lift
     >
         <p class="reference-label">{preview.label}</p>
         <div class="reference-text">{@html preview.html}</div>
-    </div>
+    </Popover>
 {:else if visible && preview?.kind === "article"}
     {@const { summary } = preview}
     <!-- a visual aid for the hovered/focused link, which is what assistive tech already announces -->
-    <a
-        class="link-preview"
-        class:above={preview.above}
-        href={preview.href}
-        tabindex="-1"
+    <Popover
+        class={["link-preview", preview.above && "above"].filter(Boolean).join(" ")}
+        role="presentation"
         aria-hidden="true"
-        style:left="{preview.left}px"
-        style:--origin-x="{preview.originX}px"
-        style:top={preview.top !== undefined ? `${preview.top}px` : undefined}
-        style:bottom={preview.bottom !== undefined ? `${preview.bottom}px` : undefined}
-        style:width="{CARD_WIDTH}px"
+        style={placement(preview)}
         onpointerenter={() => clearTimeout(hideTimer)}
         onpointerleave={hideSoon}
-        onclick={hideNow}
-        in:drop
-        out:lift
     >
-        {#if summary.thumbnail && banner}
-            <img class="banner" class:diagram={preview.diagram} src={summary.thumbnail.src} alt="" />
-        {/if}
-        <div class="body">
-            {#if summary.thumbnail && !banner}
-                <img class="portrait" class:diagram={preview.diagram} src={summary.thumbnail.src} alt="" />
+        <a class="card" href={preview.href} tabindex="-1" onclick={hideNow}>
+            {#if summary.thumbnail && banner}
+                <img class="banner" class:diagram={preview.diagram} src={summary.thumbnail.src} alt="" />
             {/if}
-            <p class="title">{summary.title}</p>
-            {#if summary.description}
-                <p class="description">{summary.description}</p>
-            {/if}
-            {#if summary.disambiguation}
-                <p class="extract note">This title may refer to several topics. Open it to see them all.</p>
-            {:else if summary.extract}
-                <p class="extract">{summary.extract}</p>
-            {/if}
-        </div>
-    </a>
+            <div class="body">
+                {#if summary.thumbnail && !banner}
+                    <img class="portrait" class:diagram={preview.diagram} src={summary.thumbnail.src} alt="" />
+                {/if}
+                <p class="title">{summary.title}</p>
+                {#if summary.description}
+                    <p class="description">{summary.description}</p>
+                {/if}
+                {#if summary.disambiguation}
+                    <p class="extract note">This title may refer to several topics. Open it to see them all.</p>
+                {:else if summary.extract}
+                    <p class="extract">{summary.extract}</p>
+                {/if}
+            </div>
+        </a>
+    </Popover>
 {/if}
 
 <style>
-    .link-preview {
+    /* the shell (card, corners, shadow, entrance) is <Popover>'s; here where it sits, and the card runs edge to edge */
+    :global(div.popover.link-preview) {
         position: fixed;
         z-index: 35;
-        display: block;
         overflow: hidden;
-        box-sizing: border-box;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-panel);
-        background: var(--bg-color);
-        box-shadow:
-            0 1px 2px color-mix(in oklch, var(--shadow-color) 70%, transparent),
-            var(--shadow-popover);
+        padding: 0;
+
+        &:hover {
+            border-color: var(--secondary);
+        }
+    }
+
+    .card {
+        display: block;
         color: var(--text-color);
         text-decoration: none;
-        transform-origin: var(--origin-x, 50%) 0;
-
-        &.above {
-            transform-origin: var(--origin-x, 50%) 100%;
-        }
 
         &:hover {
             color: var(--text-color);
-            border-color: var(--secondary);
         }
     }
 
@@ -415,7 +384,7 @@
         box-sizing: border-box;
         object-fit: contain;
         object-position: center;
-        padding: 10px;
+        padding: var(--space-2);
         background: color-mix(in oklch, var(--secondary) 22%, var(--bg-color));
 
         :global([data-scheme="dark"]) & {
@@ -425,15 +394,15 @@
 
     .body {
         display: flow-root;
-        padding: 0.85rem 1rem 0.95rem;
+        padding: var(--space-3) var(--space-4) var(--space-4);
     }
 
     .portrait {
         float: right;
         width: 64px;
         height: 80px;
-        margin: 0.1rem 0 0.4rem 0.85rem;
-        border-radius: 8px;
+        margin: 0.1rem 0 var(--space-2) var(--space-3);
+        border-radius: var(--media-radius);
         object-fit: cover;
         object-position: 50% 25%;
         background: var(--secondary);
@@ -446,22 +415,22 @@
 
     .title {
         font-family: var(--display-font);
-        font-size: 1.05rem;
-        font-weight: 600;
+        font-size: var(--text-base);
+        font-weight: var(--weight-display-strong);
         line-height: 1.25;
         text-wrap: balance;
     }
 
     .description {
         margin-top: 0.15rem;
-        font-size: 0.78rem;
+        font-size: var(--text-xs);
         line-height: 1.35;
         color: var(--muted);
     }
 
     .extract {
-        margin-top: 0.55rem;
-        font-size: 0.85rem;
+        margin-top: var(--space-2);
+        font-size: var(--text-sm);
         line-height: 1.5;
         text-wrap: pretty;
         display: -webkit-box;
@@ -477,23 +446,23 @@
     }
 
     /* citation previews */
-    .reference {
-        padding: 0.8rem 1rem 0.9rem;
+    :global(div.popover.link-preview.reference) {
+        padding: var(--space-3) var(--space-4);
     }
 
+    /* small caps, like the site's other labels */
     .reference-label {
-        font-size: 0.72rem;
-        font-weight: 650;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-size: var(--text-sm);
+        font-variant-caps: all-small-caps;
+        letter-spacing: 0.06em;
         color: var(--muted);
     }
 
     /* the page a citation points to, under its reference */
     .reference-text :global(.reference-at) {
-        margin: 0.3rem 0 0;
-        font-size: 0.78rem;
-        font-weight: 600;
+        margin: var(--space-1) 0 0;
+        font-size: var(--text-xs);
+        font-weight: var(--weight-strong);
         color: var(--muted);
     }
 
@@ -501,27 +470,27 @@
     .reference-text :global(.reference-item) {
         display: grid;
         grid-template-columns: 1.6rem 1fr;
-        gap: 0.4rem;
+        gap: var(--space-2);
 
         & + :global(.reference-item) {
-            margin-top: 0.55rem;
-            padding-top: 0.55rem;
+            margin-top: var(--space-2);
+            padding-top: var(--space-2);
             border-top: 1px solid color-mix(in oklch, var(--rule) 70%, transparent);
         }
     }
 
     .reference-text :global(.reference-number) {
-        font-weight: 650;
+        font-weight: var(--weight-strong);
         color: var(--muted);
         font-variant-numeric: tabular-nums;
     }
 
     .reference-text {
-        margin-top: 0.35rem;
+        margin-top: var(--space-1);
         max-height: 14rem;
         overflow-y: auto;
         overscroll-behavior: contain;
-        font-size: 0.85rem;
+        font-size: var(--text-sm);
         line-height: 1.5;
         overflow-wrap: break-word;
         text-wrap: pretty;

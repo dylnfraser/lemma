@@ -12,9 +12,11 @@
         /** Ids of the claims flagged as needing a source, in reading order. */
         claims?: string[];
         onJump?: (id: string) => void;
+        /** Whether the reference list it sums up is open: folded, only the summary line and the bar show. */
+        expanded?: boolean;
     }
 
-    let { sources, assessment = null, claims = [], onJump }: Props = $props();
+    let { sources, assessment = null, claims = [], onJump, expanded = true }: Props = $props();
 
     const RATINGS = {
         featured: { icon: "star", label: "Featured article", help: "One of Wikipedia's best articles, as judged by its editors" },
@@ -45,7 +47,7 @@
                 <Icon name={RATINGS[assessment].icon} size="0.95em" />{RATINGS[assessment].label}
             </span>
         {/if}
-        <span class="total"><Icon name="book-open" size="0.95em" />{total.toLocaleString()} sources</span>
+        <span class="total">{total.toLocaleString()} {total === 1 ? "source" : "sources"}</span>
         {#if claims.length > 0 && onJump}
             <button
                 type="button"
@@ -53,16 +55,21 @@
                 title="Claims Wikipedia's editors have flagged as needing a source: go to the next one"
                 onclick={goToNextClaim}
             >
-                <Icon name="flag" size="0.95em" />{claims.length}
+                {claims.length}
                 {claims.length === 1 ? "citation" : "citations"} needed
             </button>
         {/if}
     </div>
-    <div class="bar" aria-hidden="true">
-        {#each kinds as { kind, count } (kind)}
-            <span class="{kind}" style:flex-grow={count}></span>
-        {/each}
-    </div>
+    <!-- the bar and key compare kinds of source: with only one kind there's nothing to compare, and a single solid bar
+         just looks like a scrollbar -->
+    {#if kinds.length > 1}
+        <div class="bar" aria-hidden="true">
+            {#each kinds as { kind, count } (kind)}
+                <span class="{kind}" style:flex-grow={count}></span>
+            {/each}
+        </div>
+    {/if}
+    {#if expanded && kinds.length > 1}
     <!-- plain elements: the article's own list and paragraph styles would reach a <ul> or <p> in here -->
     <div class="key" role="list">
         {#each kinds as { kind, count, percent } (kind)}
@@ -73,35 +80,37 @@
         {/each}
     </div>
     <div class="note">Of {total.toLocaleString()} cited sources, judged from each citation's type and where it links</div>
+    {:else}
+        <span class="sr-only">{kinds.map(({ kind, percent }) => `${SOURCE_LABELS[kind]} ${percent}`).join(", ")}</span>
+    {/if}
 </div>
 
 <style>
     .source-mix {
-        margin: 0.25rem 0 1.5rem;
-        font-size: 0.8rem;
+        margin: var(--space-1) 0 var(--space-5);
+        font-size: var(--text-sm);
     }
 
     .summary {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 0.3rem 1.1rem;
-        margin-bottom: 0.65rem;
+        gap: var(--space-1) var(--space-4);
+        margin-bottom: var(--space-3);
 
         > * {
             display: inline-flex;
             align-items: center;
-            gap: 0.35rem;
+            gap: var(--space-1);
         }
     }
 
     .total {
-        font-weight: 600;
+        font-weight: var(--weight-strong);
     }
 
     .rating {
-        font-weight: 600;
-        color: var(--accent);
+        font-weight: var(--weight-strong);
     }
 
     .flags {
@@ -124,9 +133,9 @@
     .bar {
         display: flex;
         gap: 2px;
-        height: 0.5rem;
+        height: 0.3rem;
         overflow: hidden;
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
 
         span {
             flex: 0 0 0;
@@ -138,15 +147,15 @@
     .key {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.3rem 1.1rem;
-        margin-top: 0.6rem;
+        gap: var(--space-1) var(--space-4);
+        margin-top: var(--space-2);
     }
 
     .item {
         display: inline-flex;
         align-items: center;
-        gap: 0.4rem;
-        font-weight: 550;
+        gap: var(--space-2);
+        font-weight: var(--weight-strong);
     }
 
     .dot {
@@ -157,14 +166,14 @@
     }
 
     .count {
-        font-weight: 400;
+        font-weight: var(--weight-regular);
         color: var(--muted);
         font-variant-numeric: tabular-nums;
     }
 
     .note {
-        margin-top: 0.45rem;
-        font-size: 0.72rem;
+        margin-top: var(--space-2);
+        font-size: var(--text-xs);
         color: var(--muted);
     }
 

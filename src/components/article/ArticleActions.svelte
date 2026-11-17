@@ -4,11 +4,14 @@
     import { isKeyboardClick } from "$lib/focus";
     import { escapeCloses } from "$lib/layers";
     import { library } from "$lib/library.svelte";
-    import { DURATION, EASE_OUT, fold, motion, pop } from "$lib/motion";
+    import { DURATION, EASE_OUT, fold, motion } from "$lib/motion";
     import type { SpokenAudio } from "$lib/article/types";
     import type { Snippet } from "svelte";
     import { slidingTabs } from "$lib/slidingTabs";
+    import { playSound } from "$lib/sound";
     import Icon from "../icons/Icon.svelte";
+    import CopyGlyph from "./CopyGlyph.svelte";
+    import Popover from "../ui/Popover.svelte";
 
     // The row of things to do with an article: keep it, listen to it, cite it, print it.
     interface Props {
@@ -19,7 +22,7 @@
         revisionId: number | null;
         /** When the article was last edited (for the citation's date), once the page has fetched it. */
         lastEdited?: Date | null;
-        /** More pills for the end of the row (the article's languages, its place on a map). */
+        /** More items for the end of the line. */
         children?: Snippet;
     }
 
@@ -49,7 +52,10 @@
     let justSaved = $state(false);
 
     function toggleSaved(event: MouseEvent) {
-        easeLabel(event.currentTarget as Element, () => (justSaved = library.toggleSaved({ title, description, thumbnail })));
+        easeLabel(event.currentTarget as Element, () => {
+            justSaved = library.toggleSaved({ title, description, thumbnail });
+            if (justSaved) playSound("save");
+        });
     }
 
     // ---------- listen ----------
@@ -131,7 +137,7 @@
             getSelection()?.addRange(range);
         }
         clearTimeout(copyTimer);
-        copyTimer = setTimeout(() => easeLabel(citeRoot?.querySelector(".copy"), () => (copied = false)), 1800);
+        copyTimer = setTimeout(() => easeLabel(citeRoot?.querySelector(".copy"), () => (copied = false)), 1500);
     }
 
     function handleTabKeydown(event: KeyboardEvent) {
@@ -158,38 +164,30 @@
 
 <svelte:window onpointerdown={handleWindowPointerDown} />
 
+<!-- one quiet line of text: Save · Cite · Listen. Each item's icon shows in the gap before it on hover or focus (the
+     first one's hangs into the margin), and the bookmark stays once the article is saved. -->
 <div class="actions">
-    <button type="button" class="action-pill save" class:saved class:pop={justSaved && saved} aria-pressed={saved} onclick={toggleSaved}>
-        <span class="save-icon"><Icon name={saved ? "bookmark-filled" : "bookmark"} size="0.95em" /></span>
-        <!-- both labels share one cell, so the button keeps one width; they cross over through a blur -->
+    <button type="button" class="item save" class:saved class:bounce={justSaved && saved} aria-pressed={saved} onclick={toggleSaved}>
+        <!-- the bookmark fills from the bottom when saved, and drains back down when not -->
+        <span class="lead-icon save-icon" aria-hidden="true">
+            <Icon name="bookmark" size="0.95em" />
+            <span class="fill"><Icon name="bookmark-filled" size="0.95em" /></span>
+        </span>
         <span class="label-swap">
             <span class:off={saved} aria-hidden={saved}>Save</span>
             <span class:off={!saved} aria-hidden={!saved}>Saved</span>
         </span>
     </button>
 
-    {#if spoken}
-        <button type="button" class="action-pill" aria-expanded={listening} aria-controls="{uid}-listen" onclick={toggleListening}>
-            <Icon name="headphones" size="0.95em" />
-            Listen{#if spoken.minutes}<span class="detail">{spoken.minutes} min</span>{/if}
-        </button>
-    {/if}
-
     <span class="cite" bind:this={citeRoot}>
-        <button type="button" class="action-pill cite-toggle" aria-expanded={citeOpen} aria-controls="{uid}-cite" onclick={toggleCite}>
-            <Icon name="quote" size="0.9em" />
+        <button type="button" class="item cite-toggle" aria-expanded={citeOpen} aria-controls="{uid}-cite" onclick={toggleCite}>
+            <span class="dot" aria-hidden="true">·</span>
+            <span class="lead-icon" aria-hidden="true"><Icon name="quote" size="0.9em" /></span>
             Cite
         </button>
 
         {#if citeOpen}
-            <div
-                class="cite-panel"
-                bind:this={citePanel}
-                id="{uid}-cite"
-                role="dialog"
-                aria-label="Cite this page"
-                transition:pop
-            >
+            <Popover class="cite-panel" bind:element={citePanel} id="{uid}-cite" label="Cite this page">
                 <div class="tabs segmented" role="tablist" use:slidingTabs={style} aria-label="Citation style">
                     {#each CITATION_STYLES as option}
                         <button
@@ -208,27 +206,26 @@
                 <div class="cite-footer">
                     <span class="note">{revisionId ? "Links to the exact version you're reading" : "Links to the live article"}</span>
                     <button type="button" class="copy" class:copied onclick={copyCitation}>
-                        <!-- icons and labels each share one cell and cross-fade, so nothing shifts -->
-                        <span class="copy-icon swap">
-                            <span class:off={copied}><Icon name="copy" size="0.85em" /></span>
-                            <span class:off={!copied}><Icon name="check" size="0.85em" /></span>
-                        </span>
+                        <CopyGlyph icon="copy" state={copied ? "done" : "idle"} size="0.85em" />
                         <span class="label-swap">
                             <span class:off={copied} aria-hidden={copied}>Copy</span>
                             <span class:off={!copied} aria-hidden={!copied}>Copied</span>
                         </span>
                     </button>
                 </div>
-            </div>
+            </Popover>
         {/if}
     </span>
 
-    {@render children?.()}
+    {#if spoken}
+        <button type="button" class="item" aria-expanded={listening} aria-controls="{uid}-listen" onclick={toggleListening}>
+            <span class="dot" aria-hidden="true">·</span>
+            <span class="lead-icon" aria-hidden="true"><Icon name="headphones" size="0.95em" /></span>
+            Listen{#if spoken.minutes}<span class="detail">&nbsp;({spoken.minutes} min)</span>{/if}
+        </button>
+    {/if}
 
-    <!-- rarely needed (and ⌘P works), so just its icon -->
-    <button type="button" class="action-pill print icon-only" aria-label="Print" title="Print" onclick={() => window.print()}>
-        <Icon name="printer" size="0.95em" />
-    </button>
+    {@render children?.()}
 </div>
 
 {#if spoken && listening}
@@ -253,33 +250,93 @@
     .actions {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
-        gap: 0.4rem;
-        margin-top: 1rem;
-    }
-
-    /* a round button, as tall as it is wide */
-    .icon-only {
-        justify-content: center;
-        width: 1.9rem;
-        padding: 0;
-
-        @media (pointer: coarse) {
-            width: 2.25rem;
-        }
-    }
-
-    .detail {
-        margin-left: 0.15rem;
-        font-weight: 450;
+        align-items: baseline;
+        gap: 0 var(--space-1);
+        font-size: var(--text-sm);
         color: var(--muted);
     }
 
-    /* The showing label sets the width (so the padding matches the other pills); the one fading out lies over it from
-       the same start, out of the layout. */
+    /* plain words, not pills: the focus ring still applies (app.css) */
+    .item {
+        position: relative;
+        display: inline-flex;
+        align-items: baseline;
+        padding: var(--space-1) 0;
+        border: none;
+        background: none;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        transition:
+            color var(--dur-fast) var(--ease-out),
+            var(--press-transition);
+
+        &:hover,
+        &[aria-expanded="true"] {
+            color: var(--text-color);
+        }
+    }
+
+    /* the separator, and in its place on hover or focus the item's icon */
+    .dot {
+        display: inline-block;
+        width: 1.4em;
+        text-align: center;
+        transition: opacity var(--dur-fast) var(--ease-out);
+    }
+
+    .lead-icon {
+        position: absolute;
+        left: 0.22em;
+        top: 50%;
+        display: inline-grid;
+        translate: 0 -50%;
+        opacity: 0;
+        scale: 0.85;
+        transition:
+            opacity var(--dur-fast) var(--ease-out),
+            scale var(--dur-fast) var(--ease-out);
+
+        > :global(*) {
+            grid-area: 1 / 1;
+        }
+    }
+
+    .item:is(:hover, :focus-visible) {
+        .dot {
+            opacity: 0;
+        }
+
+        .lead-icon {
+            opacity: 1;
+            scale: 1;
+        }
+    }
+
+    /* the first item has no separator: its icon hangs in the margin, like hanging punctuation */
+    .save .lead-icon {
+        left: -1.35em;
+    }
+
+    .save.saved .lead-icon {
+        opacity: 1;
+        scale: 1;
+    }
+
+    .save.saved {
+        color: var(--text-color);
+    }
+
+    .detail {
+        color: var(--faint);
+    }
+
+    /* The showing label sets the width; the other lies over it, out of the layout. Changing, the old label slides
+       up and away as the new one slides up into place. */
     .label-swap {
         position: relative;
-        display: grid;
+        display: inline-grid;
+        overflow: hidden;
 
         > span {
             grid-area: 1 / 1;
@@ -287,7 +344,7 @@
             white-space: nowrap;
             transition:
                 opacity var(--dur-base) var(--ease-out),
-                filter var(--dur-base) var(--ease-out);
+                translate var(--dur-base) var(--ease-out);
         }
 
         > .off {
@@ -295,39 +352,33 @@
             top: 0;
             left: 0;
             opacity: 0;
-            filter: blur(4px);
+            translate: 0 0.7em;
+        }
+
+        > span:first-child.off {
+            translate: 0 -0.7em;
         }
     }
 
-    .save-icon {
+    /* the filled bookmark over the outline one, revealed from the bottom up */
+    .save-icon .fill {
         display: inline-flex;
-        transform-origin: 50% 50%;
+        clip-path: inset(100% 0 0 0);
+        transition: clip-path var(--dur-base) var(--ease-out);
     }
 
-    .save.saved {
-        color: var(--accent);
-        border-color: color-mix(in oklch, var(--accent) 40%, var(--rule));
-        background: color-mix(in oklch, var(--accent) 7%, var(--bg-color));
+    .saved .save-icon .fill {
+        clip-path: inset(0 0 0 0);
     }
 
-    /* the bookmark pops in place when saved: from its own centre, out of a blur like the label beside it, and only
-       a touch larger than its resting size so it never crowds the label */
-    .save.pop .save-icon {
-        animation: bookmark-pop var(--dur-slow) var(--ease-spring);
-
-        @media (prefers-reduced-motion: reduce) {
-            animation: none;
-        }
+    /* one small bounce as it fills, only when the reader saves (not when the page opens already saved) */
+    .save.bounce .save-icon {
+        animation: bookmark-bounce var(--dur-base) var(--ease-spring);
     }
 
-    @keyframes bookmark-pop {
-        0% {
-            scale: 0.6;
-            opacity: 0.4;
-            filter: blur(2px);
-        }
-        55% {
-            scale: 1.08;
+    @keyframes bookmark-bounce {
+        50% {
+            scale: 1.15;
         }
     }
 
@@ -337,22 +388,18 @@
         position: relative;
     }
 
-    .cite-panel {
+    /* the shell (card, corners, shadow, entrance) is <Popover>'s; here only where it sits, its size and padding */
+    .cite :global(.cite-panel) {
         position: absolute;
         /* clips the citation while the panel eases between heights (border-box, so those heights include the padding) */
         overflow: hidden;
-        box-sizing: border-box;
         z-index: 15;
-        top: calc(100% + 0.5rem);
+        top: calc(100% + var(--space-2));
         left: 0;
         width: min(30rem, calc(100vw - 2.5rem));
-        padding: 0.6rem;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-panel);
-        background: var(--bg-color);
-        box-shadow: var(--shadow-popover);
-        transform-origin: 1.5rem 0;
-        color: var(--text-color);
+        padding: var(--space-2);
+        /* grown out of the Cite button */
+        --pop-origin: 1.5rem 0;
 
         @media (max-width: 600px) {
             position: fixed;
@@ -361,31 +408,31 @@
             top: auto;
             bottom: calc(1rem + env(safe-area-inset-bottom));
             left: 1.25rem;
-            transform-origin: 50% 100%;
+            --pop-origin: 50% 100%;
         }
     }
 
     /* a segmented control (app.css) */
     .tabs {
-        gap: 0.2rem;
-        padding: 0.2rem;
+        gap: var(--space-1);
+        padding: var(--space-1);
 
         button {
             flex: 1;
-            padding: 0.3rem 0;
-            font-size: 0.78rem;
+            padding: var(--space-1) 0;
+            font-size: var(--text-xs);
         }
     }
 
     .cite-text {
-        margin: 0.6rem 0 0;
-        padding: 0.7rem 0.8rem;
+        margin: var(--space-2) 0 0;
+        padding: var(--space-3) var(--space-3);
         max-height: 12rem;
         overflow: auto;
-        border-radius: 8px;
+        border-radius: var(--radius-md);
         background: var(--page-bg);
         font-family: inherit;
-        font-size: 0.82rem;
+        font-size: var(--text-sm);
         line-height: 1.55;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
@@ -393,7 +440,7 @@
 
         &.code {
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-size: 0.74rem;
+            font-size: var(--text-xs);
         }
     }
 
@@ -401,58 +448,39 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 0.75rem;
-        margin-top: 0.55rem;
+        gap: var(--space-3);
+        margin-top: var(--space-2);
     }
 
     .note {
-        font-size: 0.72rem;
+        font-size: var(--text-xs);
         color: var(--muted);
     }
 
     .copy {
         display: inline-flex;
         align-items: center;
-        gap: 0.3rem;
+        gap: var(--space-1);
         height: 1.8rem;
-        padding: 0 0.75rem;
+        padding: 0 var(--space-3);
         border: none;
-        border-radius: 999px;
-        background: var(--accent);
+        border-radius: var(--radius-pill);
+        background: var(--text-color);
         font: inherit;
-        font-size: 0.78rem;
-        font-weight: 600;
+        font-size: var(--text-xs);
+        font-weight: var(--weight-strong);
         color: var(--bg-color);
         cursor: pointer;
         transition:
             background-color var(--dur-fast),
-            scale var(--dur-instant) var(--ease-out);
+            var(--press-transition);
 
-    }
-
-    .copy-icon {
-        display: inline-grid;
-
-        > span {
-            grid-area: 1 / 1;
-            display: inline-flex;
-            transition:
-                opacity var(--dur-slow) var(--ease-out),
-                filter var(--dur-slow) var(--ease-out),
-                scale var(--dur-slow) var(--ease-out);
-        }
-
-        > .off {
-            opacity: 0;
-            filter: blur(4px);
-            scale: 0.85;
-        }
     }
 
     /* ---------- listen ---------- */
 
     .listen {
-        margin-top: 0.9rem;
+        margin-top: var(--space-4);
 
         audio {
             display: block;
@@ -462,8 +490,8 @@
     }
 
     .recorded {
-        margin: 0.4rem 0 0;
-        font-size: 0.75rem;
+        margin: var(--space-2) 0 0;
+        font-size: var(--text-xs);
         line-height: 1.5;
         color: var(--muted);
 

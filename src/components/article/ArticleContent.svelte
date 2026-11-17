@@ -3,16 +3,18 @@
     import { isFoldableHeadingLevel } from "$lib/article/articleUtils";
     import { enhanceContent } from "$lib/article/enhanceContent";
     import type { ArticleBlock } from "$lib/article/types";
-    import { isKeyboardClick, preventMouseFocus } from "$lib/focus";
-    import { openLightbox } from "$lib/lightbox.svelte";
-    import { DURATION, fold, pop, rise } from "$lib/motion";
+    import { figureNumber } from "$lib/media/figures";
+    import { fold } from "$lib/motion";
     import { handlePronunciationClick, stopPronunciation } from "$lib/pronunciation";
     import ChevronIcon from "../icons/ChevronIcon.svelte";
-    import Icon from "../icons/Icon.svelte";
+    import CopyGlyph from "./CopyGlyph.svelte";
     import ImageFan from "./ImageFan.svelte";
+    import Figure from "./media/Figure.svelte";
     import SourceMix from "./SourceMix.svelte";
     import type { Assessment } from "$lib/api/wikipedia";
     import { totalSources, type SourceMix as Sources } from "$lib/article/sources";
+    import { BACK_MATTER, pullQuote } from "$lib/article/reading";
+    import type { Snippet } from "svelte";
 
     interface Props {
         blocks: ArticleBlock[];
@@ -27,6 +29,12 @@
         assessment?: Assessment | null;
         claimsNeedingSources?: string[];
         onJump?: (id: string) => void;
+        /** The article's length, for deciding on a pull quote. */
+        words?: number;
+        /** Set a lead picture in the text as a print. Off when the infobox's picture is the lead (and the print). */
+        printLead?: boolean;
+        /** Drawn over (and under) the body: highlights, notes, pencil marks (ArticleMarginalia). */
+        children?: Snippet;
     }
 
     let {
@@ -39,6 +47,9 @@
         assessment = null,
         claimsNeedingSources = [],
         onJump,
+        words = 0,
+        printLead = true,
+        children,
     }: Props = $props();
 
     // the summary goes before the first reference list that cites anything (not a list of explanatory notes)
@@ -47,6 +58,12 @@
             ? blocks.findIndex((block) => block.type === "html" && block.kind === "references" && block.html.includes("data-source="))
             : -1,
     );
+
+    // The source summary stays in sight when its section (References) is folded: it goes under that section's heading.
+    let sourcesHeadingId = $derived(sourcesAt >= 0 ? (blocks[sourcesAt].sectionIds[0] ?? "") : "");
+
+    // One sentence lifted out of a long article, set large between two of its middle sections.
+    let pulled = $derived(pullQuote(blocks, words));
 
     // A picture among the first few blocks is on screen as the article opens: it loads straight away, and first.
     const LEAD_BLOCKS = 4;
@@ -70,23 +87,24 @@
 
     $effect(() => stopPronunciation);
 
-    // Sections are told apart by their headings and the space above them; a rule only marks where the reading ends
-    // and the back matter (See also, Notes, References…) begins.
-    const BACK_MATTER =
-        /^(see also|notes|footnotes|explanatory notes|citations|references|notes and references|sources|bibliography|works cited|further reading|external links)$/i;
+    // Sections are told apart by their headings and the space above them, with a small fleuron between them; a
+    // different ornament marks where the reading ends and the back matter (See also, Notes, References…) begins.
     let backMatterId = $derived(
         blocks
             .flatMap((block) => (block.type === "heading" ? [block.heading] : []))
             .find((heading) => heading.level === 2 && BACK_MATTER.test(heading.text.trim()))?.id ?? "",
     );
 
-    // The opening paragraph is styled as a standfirst, with a rule under it. (A stub's back matter can follow it
-    // directly; the back matter's own rule is left off then, rather than two rules in a row.)
+    // The opening paragraph gets the drop cap.
     let leadIndex = $derived(blocks.findIndex((block) => block.type === "html" && block.kind === "paragraph"));
 
     // The blocks showing just before a section heading (an h2), counting folds: they leave the spacing to the heading
     // (see .before-section). Worked out here rather than with a `:has(+ h2)` rule, which Safari re-checks across the
     // whole article whenever a section folds.
+    // The article proper's sections, numbered in the margin (not the back matter)
+    let backMatterIndex = $derived(backMatterId ? blocks.findIndex((block) => block.type === "heading" && block.heading.id === backMatterId) : blocks.length);
+    let firstSectionIndex = $derived(blocks.findIndex((block) => block.type === "heading" && block.heading.level === 2));
+
     let beforeSection = $derived.by(() => {
         const indices = new Set<number>();
         let nextIsSection = false;
@@ -125,7 +143,7 @@
 
         copyStatus = { id, ok };
         clearTimeout(copiedResetTimer);
-        copiedResetTimer = setTimeout(() => (copyStatus = null), 1600);
+        copiedResetTimer = setTimeout(() => (copyStatus = null), 1500);
     }
 
 
@@ -134,6 +152,13 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (delegates clicks on in-article links) -->
 <div class="article-body mw-parser-output" class:skip-offscreen={skipOffscreen} onclick={handleClick} use:templateStyles={styles}>
     {#each blocks as block, i (i)}
+        {#if pulled?.before === i && !isBlockHiddenByCollapsed(block, collapsedSectionIds)}
+            <!-- a repeat of a sentence in the text, for the eye only -->
+            <aside class="pull-quote" aria-hidden="true" transition:fold><p>{pulled.text}</p></aside>
+        {/if}
+        {#if i === backMatterIndex && !isBlockHiddenByCollapsed(block, collapsedSectionIds)}
+            <div class="end-mark" aria-hidden="true"></div>
+        {/if}
         <!-- each element sits directly in its own {#if shown}: Svelte's (local) transitions only play when the
              block immediately around an element is added or removed, so this is what lets folding animate -->
         {@const shown = !isBlockHiddenByCollapsed(block, collapsedSectionIds)}
@@ -142,7 +167,17 @@
             {@const collapsed = collapsedSectionIds.has(heading.id)}
             {#if shown}
                 {@const copied = copyStatus?.id === heading.id ? copyStatus : null}
-                <svelte:element this={heading.tag.toLowerCase()} id={heading.id} class="section-heading" class:before-section={beforeSection.has(i)} class:divided={heading.id === backMatterId && i - 1 !== leadIndex} data-heading transition:fold>
+                <svelte:element
+                    this={heading.tag.toLowerCase()}
+                    id={heading.id}
+                    class="section-heading"
+                    class:before-section={beforeSection.has(i)}
+                    class:numbered={heading.level === 2 && i < backMatterIndex}
+                    class:folded={collapsed}
+                    class:fleuron={heading.level === 2 && i < backMatterIndex && i !== firstSectionIndex && pulled?.before !== i}
+                    data-heading
+                    transition:fold
+                >
                     {#if isFoldableHeadingLevel(heading.level)}
                         <button
                             class="chev"
@@ -162,26 +197,19 @@
                         title="Copy link to section"
                         onclick={() => copySectionLink(heading.id)}
                     >
-                        <!-- the link icon turns into a tick (or a cross), each fading through a blur into the next -->
-                        <span class="copy-icon">
-                            {#key copied ? (copied.ok ? "check" : "x") : "link"}
-                                <span class="copy-glyph" in:pop={{ start: 0.85, duration: DURATION.slow }} out:pop={{ start: 0.85, duration: DURATION.base }}>
-                                    <Icon name={copied ? (copied.ok ? "check" : "x") : "link"} size="0.95em" />
-                                </span>
-                            {/key}
-                        </span>
+                        <!-- the link icon turns into a tick (or a cross) -->
+                        <CopyGlyph icon="link" state={copied ? (copied.ok ? "done" : "failed") : "idle"} size="0.95em" />
                     </button
-                    >{#if copied}
-                        <span class="copy-note" aria-hidden="true" in:rise={{ y: 0, duration: DURATION.slow }} out:rise={{ y: 0, duration: DURATION.base }}
-                            >{copied.ok ? "Copied" : "Couldn't copy"}</span
-                        >
-                    {/if}
+                    ><span class="copy-note" class:on={copied} aria-hidden="true">{copied && !copied.ok ? "Couldn't copy" : "Copied"}</span>
                 </svelte:element>
+            {/if}
+            {#if shown && heading.id === sourcesHeadingId && sources}
+                <SourceMix {sources} {assessment} claims={claimsNeedingSources} {onJump} expanded={!collapsed} />
             {/if}
         {:else if block.type === "images" && block.images.length > 1}
             {#if shown}
                 <div class="block images" class:before-section={beforeSection.has(i)} transition:fold>
-                    <ImageFan images={block.images} caption={block.caption} />
+                    <ImageFan images={block.images} caption={block.caption} number={figureNumber(blocks, block)} />
                 </div>
             {/if}
         {:else if block.type === "images"}
@@ -189,40 +217,14 @@
             {@const caption = image.caption || block.caption}
             {#if shown}
                 <div class="wiki-images" class:before-section={beforeSection.has(i)} transition:fold>
-                    <figure class:sized={image.width && image.height}>
-                        <button
-                            type="button"
-                            class="zoomable"
-                            style:--ar={image.width && image.height ? image.width / image.height : undefined}
-                            style:--max-w={image.pixelWidth ? `${image.pixelWidth}px` : undefined}
-                            aria-label={image.alt ? `View full screen: ${image.alt}` : "View image full screen"}
-                            onmousedown={preventMouseFocus}
-                            onclick={(event) =>
-                                openLightbox([image], 0, [event.currentTarget.querySelector("img")], isKeyboardClick(event))}
-                        >
-                            <img
-                                alt={image.alt}
-                                src={image.src}
-                                width={image.width}
-                                height={image.height}
-                                class:invert-dark={image.invertInDarkMode}
-                                class:light-backing={image.lightBacking}
-                                loading={i === leadImageIndex ? "eager" : "lazy"}
-                                fetchpriority={i === leadImageIndex ? "high" : "auto"}
-                                decoding="async"
-                            />
-                        </button>
-                        {#if caption}
-                            <figcaption>{@html caption}</figcaption>
-                        {/if}
-                    </figure>
+                    <Figure {image} {caption} lead={i === leadImageIndex} print={printLead && i === leadImageIndex} number={figureNumber(blocks, block)} />
                 </div>
             {/if}
         {:else if block.kind === "table"}
             {#if shown}<div class="table-scroll" class:before-section={beforeSection.has(i)} transition:fold use:enhanceContent>{@html block.html}</div>{/if}
         {:else}
             <!-- spacing lives on this wrapper (not the HTML inside) so folding never jumps by a collapsed margin -->
-            {#if shown && i === sourcesAt && sources}
+            {#if shown && i === sourcesAt && sources && !sourcesHeadingId}
                 <SourceMix {sources} {assessment} claims={claimsNeedingSources} {onJump} />
             {/if}
             {#if shown}
@@ -232,6 +234,10 @@
             {/if}
         {/if}
     {/each}
+    {#if backMatterIndex === blocks.length}
+        <div class="end-mark" aria-hidden="true"></div>
+    {/if}
+    {@render children?.()}
 </div>
 
 <p class="sr-only" role="status">
@@ -242,11 +248,22 @@
     /* ---------- body text ---------- */
 
     .article-body {
+        /* the drop cap: the article's colour (its accent, tinted by the lead picture) at low chroma */
+        --drop-cap-color: oklch(0.5 0.07 var(--accent-hue));
+
+        :global([data-scheme="dark"]) & {
+            --drop-cap-color: oklch(0.8 0.06 var(--accent-hue));
+        }
+
+        /* the box the reader's highlights and notes are placed in (ArticleMarginalia); isolated so highlights can sit
+           behind the words without going behind the page */
+        position: relative;
+        isolation: isolate;
         /* fewer lone words on a paragraph's last line (inherited by lists, quotes and captions) */
         text-wrap: pretty;
         /* sans or serif, as the reader chose (reader settings) */
         font-family: var(--body-font);
-        font-size: 1.0625rem;
+        font-size: var(--text-read);
         line-height: var(--leading);
         font-variant-numeric: oldstyle-nums proportional-nums;
         hanging-punctuation: first;
@@ -276,45 +293,47 @@
             font-family: inherit;
         }
 
-        /* The opening paragraph reads as a standfirst: set in the serif of the headings, a little larger, and on wider
-           screens opening with a drop cap. */
-        .lead :global(p) {
-            font-family: var(--display-font);
-            font-size: 1.06em;
-            line-height: 1.6;
-            letter-spacing: 0.003em;
-            /* set as a block; hyphenation keeps the justified lines from opening up wide gaps */
-            text-align: justify;
-            hyphens: auto;
-        }
-
+        /* The opening paragraph is the article's first paragraph, in the same face, size and setting as the rest, so
+           the text reads as one piece; only a drop cap (on wider screens) marks where it starts. */
         @media (min-width: 640px) {
-            .lead :global(p) {
-                font-size: 1.12em;
-                line-height: 1.6;
-            }
 
+            /* three lines deep, in the article's colour (tinted by its lead picture) at low chroma */
             .lead :global(p:first-of-type::first-letter) {
                 float: left;
-                margin: 0.06em 0.1em 0 0;
-                font-size: 3.3em;
-                font-weight: 600;
+                /* clear of the lines beside it by about a word space */
+                margin: 0.06em 0.14em 0 0;
+                font-size: var(--drop-cap-size);
+                font-weight: var(--weight-display-strong);
                 line-height: 0.85;
-                color: var(--accent);
+                color: var(--drop-cap-color);
+            }
+
+            /* where the browser can sink the letter by lines itself, it sits exactly three lines deep */
+            @supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+                .lead :global(p:first-of-type::first-letter) {
+                    float: none;
+                    /* here the letter keeps the text's size, so em is the text's: about a word space and a half */
+                    margin: 0 0.4em 0 0;
+                    font-size: inherit;
+                    line-height: inherit;
+                    -webkit-initial-letter: 3;
+                    initial-letter: 3;
+                }
             }
         }
 
         :global(b),
         :global(strong) {
-            font-weight: 650;
+            font-weight: var(--weight-strong);
         }
 
         :global(cite) {
             font-style: normal;
         }
 
-        /* links: quiet underlines so dense paragraphs stay readable */
-        :global(a) {
+        /* links: quiet underlines so dense paragraphs stay readable (the "Archived" and identifier chips in
+           references are boxed labels instead, app.css) */
+        :global(a:not(.archived, .identifier)) {
             color: inherit;
             text-decoration-line: underline;
             text-decoration-thickness: 1px;
@@ -326,7 +345,7 @@
                 text-decoration-color var(--dur-fast);
         }
 
-        :global(a:hover) {
+        :global(a:not(.archived, .identifier):hover) {
             color: var(--link-hover);
             text-decoration-color: currentColor;
         }
@@ -354,7 +373,7 @@
         :global(sup.reference),
         :global(.mw-ref) {
             line-height: 0;
-            font-size: 0.64em;
+            font-size: var(--em-xs);
             font-variant-numeric: lining-nums tabular-nums;
             padding-left: 0.08em;
         }
@@ -373,7 +392,7 @@
             position: relative;
             color: var(--muted);
             text-decoration: none;
-            font-weight: 550;
+            font-weight: var(--weight-strong);
             transition: color var(--dur-fast) ease;
         }
 
@@ -384,8 +403,36 @@
             inset: -0.9em -0.5em;
         }
 
-        :global(sup.reference a:hover) {
-            color: var(--link-hover);
+        /* reached for, the number lifts a pixel (its preview grows out of it: LinkPreview) */
+        :global(sup.reference a) {
+            top: 0;
+            transition:
+                color var(--dur-fast) ease,
+                top var(--dur-fast) var(--ease-out);
+        }
+
+        :global(sup.reference a:is(:hover, :focus-visible)) {
+            top: -1px;
+            color: var(--text-color);
+        }
+
+        /* "citation needed": an editor's flag, not part of the text. Quiet here; Lemma circles it in pencil. */
+        :global(.Template-Fact) {
+            font-size: var(--em-xs);
+            font-style: italic;
+            color: var(--faint);
+            white-space: nowrap;
+        }
+
+        :global(.Template-Fact a) {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        /* links to articles the reader has read before (from Lemma's history): a dotted underline instead */
+        :global(a.read-before) {
+            text-decoration-style: dotted;
+            text-decoration-thickness: 1.5px;
         }
 
         /* lists */
@@ -413,22 +460,22 @@
         }
 
         :global(dt) {
-            font-weight: 650;
+            font-weight: var(--weight-strong);
         }
 
         :global(dd) {
-            margin-left: 1.5rem;
+            margin-left: var(--space-6);
         }
 
         /* pull quotes */
         :global(blockquote) {
             margin: 1.75em 0;
             padding: 0.1em 0 0.1em 1.25em;
-            border-left: 2px solid color-mix(in oklch, var(--accent) 55%, var(--rule));
+            border-left: 2px solid var(--rule);
             font-family: var(--display-font);
-            font-size: 1.05em;
+            font-size: inherit;
             line-height: 1.6;
-            color: color-mix(in oklch, var(--text-color) 85%, var(--page-bg));
+            color: var(--muted);
 
             /* app.css sets a font on every <p>, so quote paragraphs must opt back into the serif */
             :global(p) {
@@ -443,16 +490,16 @@
             :global(.templatequotecite) {
                 margin-top: 0.5em;
                 font-family: default-sans;
-                font-size: 0.8em;
+                font-size: var(--em-sm);
                 color: var(--muted);
             }
         }
 
         /* references and notes: compact, muted, without the external-link markers */
         :global(ol.references) {
-            font-size: 0.85rem;
+            font-size: var(--text-sm);
             line-height: 1.55;
-            color: color-mix(in oklch, var(--text-color) 80%, var(--page-bg));
+            color: var(--muted);
             padding-left: 2em;
 
             :global(li) {
@@ -474,7 +521,7 @@
             }
 
             :global(.mw-cite-backlink sup) {
-                font-size: 0.75em;
+                font-size: var(--em-xs);
             }
         }
 
@@ -509,7 +556,7 @@
             display: inline-block;
             vertical-align: -0.5em;
             margin: 0 0.1em;
-            font-size: 85%;
+            font-size: var(--em-sm);
             line-height: 1.2;
             text-align: center;
         }
@@ -525,8 +572,7 @@
     }
 
     :global([data-scheme="dark"]) .article-body :global(img.mw-invert),
-    :global([data-scheme="dark"]) .article-body :global(img.skin-invert),
-    :global([data-scheme="dark"]) .wiki-images img.invert-dark {
+    :global([data-scheme="dark"]) .article-body :global(img.skin-invert) {
         filter: invert(1) hue-rotate(180deg);
     }
 
@@ -536,7 +582,7 @@
         position: relative;
         margin: 0.25em 0 1.9em;
         padding-left: 1.35em;
-        font-size: 0.88em;
+        font-size: var(--em-sm);
         line-height: 1.5;
         color: var(--muted);
         /* an opening quote mustn't hang toward the arrow (the body text hangs its punctuation) */
@@ -589,9 +635,8 @@
             display: block;
             width: 100%;
             max-height: 70dvh;
-            border-radius: 10px;
+            border-radius: var(--media-radius);
             background: black;
-            box-shadow: 0 10px 30px -14px var(--shadow-color);
         }
 
         :global(audio) {
@@ -602,22 +647,22 @@
         }
 
         :global(figcaption) {
-            margin-top: 0.6rem;
-            font-size: 0.8rem;
+            margin-top: var(--space-2);
+            font-size: var(--text-sm);
             line-height: 1.5;
             text-align: center;
             color: var(--muted);
         }
 
         :global(.media-audio) {
-            padding: 0.75rem 0.85rem;
+            padding: var(--space-3) var(--space-3);
             border: 1px solid var(--rule);
-            border-radius: 12px;
+            border-radius: var(--radius-md);
             background: color-mix(in oklch, var(--secondary) 14%, var(--bg-color));
         }
 
         :global(.media-audio figcaption) {
-            margin-top: 0.5rem;
+            margin-top: var(--space-2);
             text-align: left;
         }
     }
@@ -639,7 +684,7 @@
         transition:
             color var(--dur-fast),
             border-color var(--dur-fast),
-            scale var(--dur-instant) var(--ease-out);
+            var(--press-transition);
 
         &::before {
             content: "";
@@ -654,8 +699,8 @@
 
     .article-body :global(button.pronounce:hover),
     .article-body :global(button.pronounce.playing) {
-        color: var(--accent);
-        border-color: color-mix(in oklch, var(--accent) 50%, var(--rule));
+        color: var(--text-color);
+        border-color: var(--muted);
     }
 
     .article-body :global(button.pronounce.playing::before) {
@@ -680,7 +725,7 @@
     .article-body :global(.layout-columns) {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
-        column-gap: 1.5rem;
+        column-gap: var(--space-6);
     }
 
     .block.figure {
@@ -698,8 +743,8 @@
 
         :global(.thumbcaption) {
             max-width: 52ch;
-            margin-top: 0.6rem;
-            font-size: 0.8rem;
+            margin-top: var(--space-2);
+            font-size: var(--text-sm);
             line-height: 1.5;
             text-align: center;
             color: var(--muted);
@@ -743,12 +788,12 @@
 
     .article-body :global(th[aria-sort="ascending"] .sort-button::after) {
         rotate: -90deg;
-        background-color: var(--accent);
+        background-color: var(--text-color);
     }
 
     .article-body :global(th[aria-sort="descending"] .sort-button::after) {
         rotate: 90deg;
-        background-color: var(--accent);
+        background-color: var(--text-color);
     }
 
     .article-body :global(.collapse-toggle) {
@@ -756,11 +801,11 @@
         margin-left: 0.75em;
         padding: 0.05em 0.6em;
         border: 1px solid var(--rule);
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
         background: var(--bg-color);
         font: inherit;
-        font-size: 0.75rem;
-        font-weight: 600;
+        font-size: var(--text-xs);
+        font-weight: var(--weight-strong);
         line-height: 1.6;
         color: var(--muted);
         cursor: pointer;
@@ -812,14 +857,14 @@
         max-height: 1.35em;
         vertical-align: -0.25em;
         margin-inline-end: 0.35em;
-        border-radius: 2px;
+        border-radius: var(--radius-sm);
     }
 
     /* "See also" portal box: a row of chips, each icon in the same-sized slot */
     .article-body :global(ul.portalbox) {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.5rem;
+        gap: var(--space-2);
         padding: 0;
         list-style: none;
     }
@@ -828,21 +873,21 @@
         position: relative;
         display: inline-flex;
         align-items: center;
-        gap: 0.55rem;
+        gap: var(--space-2);
         margin: 0;
-        padding: 0.35rem 0.9rem 0.35rem 0.45rem;
+        padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2);
         border: 1px solid var(--rule);
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
         background: color-mix(in oklch, var(--secondary) 18%, transparent);
-        font-size: 0.9em;
+        font-size: var(--em-sm);
         line-height: 1.3;
         transition:
             border-color var(--dur-fast),
             background-color var(--dur-fast);
 
         &:hover {
-            border-color: color-mix(in oklch, var(--accent) 45%, var(--rule));
-            background: color-mix(in oklch, var(--accent) 8%, transparent);
+            border-color: var(--secondary);
+            background: var(--hover-fill);
         }
 
         &:has(a:focus-visible) {
@@ -870,7 +915,7 @@
     }
 
     .article-body :global(.portalbox-link a) {
-        font-weight: 550;
+        font-weight: var(--weight-strong);
         text-decoration: none;
 
         /* the whole chip is the link */
@@ -900,7 +945,7 @@
     }
 
     .article-body > .block:is(.paragraph, .list, .references, .bibliography):not(.lead) {
-        padding-inline: 1rem;
+        padding-inline: var(--space-4);
         margin-inline: -1rem;
 
         > :global(:first-child) {
@@ -922,16 +967,6 @@
     .block {
         margin: 0 0 1.15em;
 
-        /* the standfirst is set apart from the article below by a rule, with equal space on either side */
-        &.lead {
-            margin-bottom: 2em;
-            padding-bottom: 2em;
-            border-bottom: 1px solid var(--rule);
-
-            > :global(:last-child) {
-                margin-bottom: 0;
-            }
-        }
 
         &.quote {
             margin: 1.75em 0;
@@ -968,53 +1003,181 @@
 
     .article-body :global(h2) {
         margin-top: 3.25rem;
-        font-size: 1.85rem;
-        font-weight: 550;
+        font-size: var(--text-xl);
+        font-weight: var(--weight-display);
         letter-spacing: -0.005em;
     }
 
-    /* Where the back matter begins, a rule: the h2's top border, with the same space above it (to the text before)
-       as below it (to the heading's text). */
-    .article-body :global(h2.divided) {
-        --rule-gap: 2.25rem;
-        margin-top: var(--rule-gap);
-        padding-top: var(--rule-gap);
-        border-top: 1px solid var(--rule);
-    }
+    /* ---------- ornaments, numbers, the end ---------- */
 
-    /* The rule is the h2's own border: flash only the heading text below it, not the rule and padding. */
-    .article-body :global(h2.divided.jump-flash) {
-        isolation: isolate;
-        border-radius: 0;
-        animation: none;
+    /* a small fleuron in the space above each major section after the first */
+    .article-body :global(h2.fleuron) {
+        margin-top: 5rem;
 
         &::before {
-            content: "";
+            content: "❧";
             position: absolute;
-            inset: calc(var(--rule-gap) + 1px) 0 0;
-            z-index: -1;
-            border-radius: 2px;
-            animation: jump-flash 1.6s var(--ease-out);
+            left: 0;
+            right: 0;
+            bottom: calc(100% + 1.4rem);
+            font-family: var(--display-font);
+            font-size: var(--text-base);
+            font-weight: var(--weight-regular);
+            line-height: 1;
+            text-align: center;
+            color: var(--faint);
+            pointer-events: none;
+        }
+    }
+
+    /* Section numbers hung in the left margin, light and in old-style figures, where the fold button sits; it takes
+       their place when the heading is hovered or folded. Wide screens only (narrow ones have no margin). */
+    .article-body {
+        counter-reset: section;
+    }
+
+    .article-body :global(h2.numbered) {
+        counter-increment: section;
+    }
+
+    @media (min-width: 1051px) {
+        .article-body :global(h2.numbered::after) {
+            content: counter(section);
+            position: absolute;
+            top: 0;
+            right: calc(100% + 0.85rem);
+            font-weight: var(--weight-regular);
+            font-variant-numeric: oldstyle-nums;
+            color: var(--faint);
+            pointer-events: none;
+            transition: opacity var(--dur-fast) var(--ease-out);
+        }
+
+        .article-body :global(h2.numbered:is(:hover, :focus-within, .folded)::after) {
+            opacity: 0;
+        }
+
+        .article-body :global(h2.numbered:not(:hover, :focus-within, .folded) .chev) {
+            opacity: 0;
+        }
+    }
+
+    /* the end of the article proper, before the back matter: nothing to see, just the point reading progress is
+       measured to (ArticleView) */
+    .end-mark {
+        height: 0;
+    }
+
+    /* ---------- pull quote ---------- */
+
+    .pull-quote {
+        margin: 4rem 0 0;
+        padding: 0 var(--space-5);
+
+        p {
+            margin: 0;
+            font-family: var(--display-font);
+            font-size: var(--text-xl);
+            font-style: italic;
+            font-weight: var(--weight-display);
+            line-height: 1.35;
+            letter-spacing: -0.005em;
+            text-align: center;
+            text-wrap: balance;
+            color: var(--muted);
+        }
+
+        /* a short rule with a dot in it, under the quote */
+        &::after {
+            content: "";
+            display: block;
+            width: 4.5rem;
+            height: 6px;
+            margin: var(--space-5) auto 0;
+            background:
+                radial-gradient(circle, var(--faint) 0 2px, transparent 2.5px) center / 6px 6px no-repeat,
+                linear-gradient(to right, var(--rule) 0 38%, transparent 38% 62%, var(--rule) 62%) center / 100% 1px no-repeat;
+        }
+    }
+
+    .article-body > .pull-quote + :global(h2) {
+        margin-top: var(--space-8);
+    }
+
+    /* ---------- J / K: the heading jumped to gets a highlighter sweep, left to right, that fades ---------- */
+
+    @property --sweep {
+        syntax: "<percentage>";
+        inherits: false;
+        initial-value: 0%;
+    }
+
+    @property --sweep-ink {
+        syntax: "<number>";
+        inherits: false;
+        initial-value: 0;
+    }
+
+    .article-body :global(.section-heading.jump-flash) {
+        border-radius: var(--radius-sm);
+        background-image: linear-gradient(
+            to right,
+            color-mix(in oklch, var(--highlighter) calc(var(--sweep-ink) * 100%), transparent) var(--sweep),
+            transparent var(--sweep)
+        );
+        animation: heading-sweep 1.5s var(--ease-out);
+
+        @media (prefers-reduced-motion: reduce) {
+            animation-name: heading-fade;
+        }
+    }
+
+    @keyframes heading-sweep {
+        from {
+            --sweep: 0%;
+            --sweep-ink: 1;
+        }
+
+        18% {
+            --sweep: 100%;
+            --sweep-ink: 1;
+        }
+
+        to {
+            --sweep: 100%;
+            --sweep-ink: 0;
+        }
+    }
+
+    @keyframes heading-fade {
+        from {
+            --sweep: 100%;
+            --sweep-ink: 1;
+        }
+
+        to {
+            --sweep: 100%;
+            --sweep-ink: 0;
         }
     }
 
     .article-body :global(h3) {
         margin-top: 2em;
-        font-size: 1.4rem;
-        font-weight: 550;
+        font-size: var(--text-h3);
+        font-weight: var(--weight-display);
     }
 
     .article-body :global(h4) {
         margin-top: 1.75em;
-        font-size: 1.15rem;
-        font-weight: 600;
+        font-size: var(--text-lg);
+        font-weight: var(--weight-strong);
     }
 
     .article-body :global(:is(h5, h6)) {
         margin-top: 1.5em;
         font-family: default-sans;
-        font-size: 0.8rem;
-        font-weight: 650;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-strong);
         letter-spacing: 0.06em;
         text-transform: uppercase;
         color: var(--muted);
@@ -1036,14 +1199,15 @@
         height: 1.5rem;
         padding: 0;
         border: none;
-        border-radius: 6px;
+        border-radius: var(--radius-md);
         background: none;
         color: var(--muted);
         cursor: pointer;
         transition:
+            opacity var(--dur-fast) var(--ease-out),
             color var(--dur-base) var(--ease-out),
             background-color var(--dur-base) var(--ease-out),
-            scale var(--dur-instant) var(--ease-out);
+            var(--press-transition);
 
         /* hover-capable pointers only: a tap would leave the background stuck on */
         @media (hover: hover) {
@@ -1070,9 +1234,9 @@
         height: 1.6rem;
         padding: 0;
         border: none;
-        border-radius: 7px;
+        border-radius: var(--radius-md);
         background: none;
-        font-size: 1rem;
+        font-size: var(--text-base);
         color: var(--muted);
         cursor: pointer;
         opacity: 0;
@@ -1080,7 +1244,7 @@
             opacity var(--dur-base) var(--ease-out),
             color var(--dur-base) var(--ease-out),
             background-color var(--dur-base) var(--ease-out),
-            scale var(--dur-instant) var(--ease-out);
+            var(--press-transition);
 
         @media (hover: hover) {
             &:hover {
@@ -1101,7 +1265,7 @@
             bottom: auto;
             display: inline-grid;
             vertical-align: middle;
-            margin: -0.2em 0 0 0.3rem;
+            margin: -0.2em 0 0 var(--space-1);
         }
     }
 
@@ -1119,18 +1283,7 @@
     }
 
     .copy-section.copied {
-        color: var(--accent);
-    }
-
-    /* the old and new icons share one cell, so they cross over in place */
-    .copy-icon {
-        display: grid;
-
-        > :global(*) {
-            grid-area: 1 / 1;
-            display: grid;
-            place-items: center;
-        }
+        color: var(--text-color);
     }
 
     /* "Copied", just left of the button's icon */
@@ -1142,13 +1295,23 @@
         align-items: center;
         height: 1.6rem;
         font-family: default-sans;
-        font-size: 0.78rem;
-        font-weight: 600;
+        font-size: var(--text-xs);
+        font-weight: var(--weight-strong);
         letter-spacing: normal;
         text-transform: none;
         white-space: nowrap;
-        color: var(--accent);
+        color: var(--muted);
         pointer-events: none;
+        opacity: 0;
+        translate: 0 0.4em;
+        transition:
+            opacity var(--dur-base) var(--ease-out),
+            translate var(--dur-base) var(--ease-out);
+
+        &.on {
+            opacity: 1;
+            translate: none;
+        }
 
         /* wide screens: the tick alone says it */
         @media (min-width: 1051px) {
@@ -1161,6 +1324,11 @@
             display: inline-flex;
             vertical-align: middle;
             margin: -0.2em 0 0 0;
+
+            /* out of the line while hidden, so the heading doesn't carry its space */
+            &:not(.on) {
+                position: absolute;
+            }
         }
     }
 
@@ -1182,7 +1350,7 @@
     .article-body :global(ul.see-also) {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
-        gap: 0.5rem;
+        gap: var(--space-2);
         padding: 0;
         list-style: none;
 
@@ -1191,19 +1359,19 @@
             align-content: center;
             gap: 0.1rem;
             margin: 0;
-            padding: 0.55rem 0.8rem;
+            padding: var(--space-2) var(--space-3);
             border: 1px solid var(--rule);
-            border-radius: 10px;
+            border-radius: var(--radius-md);
             background: var(--bg-color);
             line-height: 1.35;
         }
 
         :global(li > a:first-child) {
-            font-weight: 600;
+            font-weight: var(--weight-strong);
         }
 
         :global(.see-also-description) {
-            font-size: 0.82em;
+            font-size: var(--em-sm);
             color: var(--muted);
         }
     }
@@ -1211,7 +1379,7 @@
     /* "External links": the site each one goes to, in small type after it */
     .article-body :global(ul.external-links .site) {
         margin-left: 0.15em;
-        font-size: 0.78em;
+        font-size: var(--em-xs);
         color: var(--muted);
         white-space: nowrap;
     }
@@ -1229,16 +1397,16 @@
         }
 
         :global(.year) {
-            font-weight: 600;
+            font-weight: var(--weight-strong);
             font-variant-numeric: tabular-nums lining-nums;
             color: var(--muted);
         }
     }
 
     .block.bibliography {
-        font-size: 0.85rem;
+        font-size: var(--text-sm);
         line-height: 1.55;
-        color: color-mix(in oklch, var(--text-color) 80%, var(--page-bg));
+        color: var(--muted);
 
         :global(ul),
         :global(ol) {
@@ -1276,91 +1444,11 @@
 
     /* ---------- figures ---------- */
 
-    /*
-     * Images take their final size before they load (from Wikipedia's width/height), so the page never jumps as they
-     * arrive: as wide as fits, no taller than the height cap, never stretched past the file's own pixels. The size is
-     * set on the image's button (the image fills it), since a percentage width on the image itself would depend on
-     * the button's, which depends on the image.
-     */
-    /* (a class rather than a :has() rule: Safari would re-check that on every style change in the article) */
-    .wiki-images figure.sized {
-        width: 100%;
-    }
-
-    .wiki-images .zoomable[style*="--ar"] {
-        width: min(100%, var(--max-w, 100%), calc(min(28rem, 65dvh) * var(--ar)));
-
-        img {
-            width: 100%;
-            height: auto;
-            aspect-ratio: var(--ar);
-        }
-    }
-
+    /* a single picture (Figure.svelte sizes and sets it) */
     .wiki-images {
         display: flex;
         justify-content: center;
-        align-items: flex-start;
-        flex-wrap: wrap;
-        gap: 1.25rem;
         margin: 2.25rem 0;
-
-        figure {
-            margin: 0;
-            max-width: 100%;
-        }
-
-        img {
-            display: block;
-            max-width: 100%;
-            /* a single photo shouldn't take over the screen */
-            max-height: min(28rem, 65dvh);
-            width: auto;
-            height: auto;
-            margin-inline: auto;
-            object-fit: contain;
-            border-radius: 8px;
-            outline: 1px solid var(--image-edge);
-            outline-offset: -1px;
-            box-shadow: 0 10px 30px -14px var(--shadow-color);
-        }
-
-        figcaption {
-            max-width: 52ch;
-            margin: 0.75rem auto 0;
-            font-size: 0.8rem;
-            line-height: 1.5;
-            text-align: center;
-            /* wrapping is inherited from .article-body: pretty, except in Safari */
-            color: var(--muted);
-
-            :global(a) {
-                text-decoration-color: color-mix(in oklch, currentColor 35%, transparent);
-            }
-        }
-    }
-
-    .zoomable {
-        display: block;
-        max-width: 100%;
-        margin-inline: auto;
-        padding: 0;
-        border: none;
-        border-radius: 8px;
-        background: none;
-        cursor: zoom-in;
-    }
-
-    /* on hover it grows a touch, in place (its shadow grows with it: only the transform animates, which needs no
-       repainting, where a changing shadow repaints the whole picture's surroundings every frame) */
-    .wiki-images .zoomable img {
-        transition: transform var(--dur-slow) var(--ease-out);
-    }
-
-    @media (hover: hover) {
-        .wiki-images .zoomable:is(:hover, :focus-visible) img {
-            transform: scale(1.02);
-        }
     }
 
     /* ---------- tables ---------- */
@@ -1368,10 +1456,10 @@
     .table-scroll {
         width: fit-content;
         max-width: 100%;
-        margin: 2rem auto;
+        margin: var(--space-7) auto;
         overflow-x: auto;
         border: 1px solid var(--rule);
-        border-radius: 10px;
+        border-radius: var(--radius-sm);
         /* edge shadows appear only while there's more table to scroll to */
         background:
             linear-gradient(to right, var(--page-bg) 30%, transparent) left / 2.5rem 100% no-repeat local,
@@ -1388,7 +1476,7 @@
             /* small tables (a few narrow columns) shouldn't read as a sliver down the page */
             min-width: min(20rem, calc(100vw - 3rem));
             border-collapse: collapse;
-            font-size: 0.85rem;
+            font-size: var(--text-sm);
             line-height: 1.45;
             font-variant-numeric: lining-nums tabular-nums;
         }
@@ -1407,14 +1495,14 @@
         }
 
         :global(caption) {
-            padding: 0.7rem 0.85rem 0.6rem;
-            font-weight: 600;
+            padding: var(--space-3) var(--space-3) var(--space-2);
+            font-weight: var(--weight-strong);
             text-align: left;
             border-bottom: 1px solid var(--rule);
         }
 
         :global(:is(th, td)) {
-            padding: 0.45rem 0.7rem;
+            padding: var(--space-2) var(--space-3);
             border: 1px solid var(--rule);
             vertical-align: top;
         }
@@ -1438,7 +1526,7 @@
 
         :global(th) {
             background: color-mix(in oklch, var(--secondary) 30%, transparent);
-            font-weight: 600;
+            font-weight: var(--weight-strong);
             text-align: left;
         }
 
@@ -1450,14 +1538,14 @@
         :global(td hr),
         :global(th hr) {
             height: 0;
-            margin: 0.45rem 0;
+            margin: var(--space-2) 0;
             border: none;
             border-top: 1px solid var(--rule);
         }
 
         /* lists and definitions inside cells sit flush, without the page's indents */
         :global(:is(td, th) :is(ul, ol)) {
-            margin: 0.2rem 0;
+            margin: var(--space-1) 0;
             padding-left: 1.1em;
         }
 
@@ -1466,7 +1554,7 @@
         }
 
         :global(:is(td, th) dd) {
-            margin: 0 0 0.2rem;
+            margin: 0 0 var(--space-1);
         }
     }
 

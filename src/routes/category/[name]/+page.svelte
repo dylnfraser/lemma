@@ -5,6 +5,7 @@
     import ErrorState from "../../../components/ErrorState.svelte";
     import ReaderLayout from "../../../components/ReaderLayout.svelte";
     import Icon from "../../../components/icons/Icon.svelte";
+    import PageHeader from "../../../components/ui/PageHeader.svelte";
 
     let { data } = $props();
 
@@ -69,9 +70,7 @@
 </svelte:head>
 
 <ReaderLayout>
-    <header class="page-header">
-        <p class="kicker"><Icon name="folder" size="1.05em" /> Category</p>
-        <h1>{data.name}</h1>
+    <PageHeader class="category-header" title={data.name} eyebrow="Category">
         {#if status === "ready" && !empty}
             <p class="meta">
                 {pages.length}{next ? "+" : ""}
@@ -83,7 +82,7 @@
                 >
             </p>
         {/if}
-    </header>
+    </PageHeader>
 
     {#if status === "error"}
         <div class="error">
@@ -156,36 +155,25 @@
 </ReaderLayout>
 
 <style>
-    .page-header {
-        margin: 1.5rem 0 1.5rem;
-        padding-bottom: 1.25rem;
+    /* the same header as an article's: on the column's edge, ruled off below */
+    :global(.category-header) {
+        margin: var(--space-6) 0 var(--space-6);
+        padding-bottom: var(--space-5);
         border-bottom: 1px solid var(--rule);
     }
 
-    .kicker {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        margin: 0 0 0.5rem;
-        font-size: 0.72rem;
-        font-weight: 650;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--muted);
-    }
-
-    h1 {
-        margin: 0;
-        font-size: clamp(1.9rem, 1.5rem + 1.6vw, 2.5rem);
-        font-weight: 600;
+    :global(.category-header h1) {
+        font-family: var(--display-font);
+        font-style: italic;
+        font-weight: var(--weight-display);
         line-height: 1.15;
-        text-wrap: balance;
+        letter-spacing: -0.02em;
     }
 
     .meta {
-        margin: 0.8rem 0 0;
-        font-size: 0.8rem;
-        font-weight: 500;
+        margin: var(--space-3) 0 0;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-regular);
         color: var(--muted);
 
         a {
@@ -199,12 +187,12 @@
     }
 
     h2 {
-        margin: 1.75rem 0 0.75rem;
+        margin: 1.75rem 0 var(--space-3);
         padding: 0;
         border: none;
         font-family: default-sans;
-        font-size: 0.72rem;
-        font-weight: 650;
+        font-size: var(--text-xs);
+        font-weight: var(--weight-strong);
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--muted);
@@ -217,8 +205,8 @@
     }
 
     li {
-        animation: enter var(--dur-slow) var(--ease-out) backwards;
-        animation-delay: calc(min(var(--i), 10) * var(--stagger));
+        animation: enter var(--dur-enter) var(--ease-out) backwards;
+        animation-delay: min(min(var(--i), 10) * var(--stagger), var(--stagger-max));
 
         @media (prefers-reduced-motion: reduce) {
             animation: none;
@@ -229,7 +217,7 @@
     .subcategories {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.4rem;
+        gap: var(--space-2);
 
         /* chips (app.css) with a folder icon */
         a :global(.icon) {
@@ -240,15 +228,15 @@
     .pages {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
-        gap: 0.25rem 1rem;
+        gap: var(--space-1) var(--space-4);
 
         a {
             display: flex;
             align-items: center;
-            gap: 0.75rem;
-            padding: 0.45rem 0.5rem;
+            gap: var(--space-3);
+            padding: var(--space-2) var(--space-2);
             margin-inline: -0.5rem;
-            border-radius: 10px;
+            border-radius: var(--radius-md);
             color: inherit;
             text-decoration: none;
             transition: background-color var(--dur-fast);
@@ -272,7 +260,7 @@
             flex: none;
             width: 44px;
             height: 44px;
-            border-radius: 8px;
+            border-radius: var(--media-radius);
             object-fit: cover;
             background: var(--secondary);
             outline: 1px solid var(--image-edge);
@@ -284,7 +272,7 @@
             display: grid;
             place-items: center;
             font-family: var(--display-font);
-            font-weight: 600;
+            font-weight: var(--weight-display-strong);
             color: var(--muted);
         }
     }
@@ -300,8 +288,8 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         font-family: var(--display-font);
-        font-size: 0.98rem;
-        font-weight: 600;
+        font-size: var(--text-base);
+        font-weight: var(--weight-display-strong);
         transition: color var(--dur-fast);
     }
 
@@ -309,25 +297,25 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 0.78rem;
+        font-size: var(--text-xs);
         color: var(--muted);
     }
 
     .skeleton-row {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
-        padding: 0.45rem 0;
+        gap: var(--space-3);
+        padding: var(--space-2) 0;
     }
 
     .lines {
         display: grid;
         flex: 1;
-        gap: 0.45rem;
+        gap: var(--space-2);
     }
 
     .skeleton {
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
         background: linear-gradient(
             90deg,
             color-mix(in oklch, var(--secondary) 65%, transparent) 25%,
@@ -342,7 +330,7 @@
         }
 
         &.thumb {
-            border-radius: 8px;
+            border-radius: var(--media-radius);
         }
 
         &.bar {
@@ -355,23 +343,23 @@
     .more {
         display: flex;
         justify-content: center;
-        margin-top: 1.5rem;
+        margin-top: var(--space-6);
 
         button {
             height: 2.25rem;
-            padding: 0 1.1rem;
+            padding: 0 var(--space-4);
             border: 1px solid var(--rule);
-            border-radius: 999px;
+            border-radius: var(--radius-pill);
             background: var(--bg-color);
             font: inherit;
-            font-size: 0.85rem;
-            font-weight: 550;
+            font-size: var(--text-sm);
+            font-weight: var(--weight-strong);
             color: var(--muted);
             cursor: pointer;
             transition:
                 color var(--dur-fast),
                 border-color var(--dur-fast),
-                scale var(--dur-instant) var(--ease-out);
+                var(--press-transition);
 
             &:hover:not(:disabled) {
                 color: var(--text-color);

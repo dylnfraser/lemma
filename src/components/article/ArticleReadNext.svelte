@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { onMount } from "svelte";
+    import { onMount, tick } from "svelte";
+    import { DURATION, EASE_OUT, motion, rise } from "$lib/motion";
     import { fetchRelatedArticles, type RelatedArticle } from "$lib/api/wikipedia";
     import { getArticlePath, getCategoryPath } from "$lib/article/articleUtils";
     import type { SisterLink } from "$lib/article/types";
@@ -13,6 +14,29 @@
     const CATEGORY_PREVIEW = 12;
     let showAllCategories = $state(false);
     let shownCategories = $derived(showAllCategories ? categories : categories.slice(0, CATEGORY_PREVIEW));
+    let categoryList = $state<HTMLElement>();
+    // the extra chips rise in one after another on "Show all" (not on first render, nor on "Show fewer")
+    let revealing = $state(false);
+
+    /**
+     * Showing all (or fewer) categories: the list grows or shrinks to its new height in one smooth change, rather
+     * than jumping, while the extra chips rise in a few at a time.
+     */
+    async function toggleCategories() {
+        const list = categoryList;
+        const from = list?.offsetHeight ?? 0;
+        revealing = !showAllCategories;
+        showAllCategories = !showAllCategories;
+        await tick();
+        if (!list) return;
+        const to = list.offsetHeight;
+        const duration = motion(DURATION.slow);
+        if (!duration || from === to) return;
+        list.animate([{ height: `${from}px`, overflow: "clip" }, { height: `${to}px`, overflow: "clip" }], {
+            duration,
+            easing: EASE_OUT,
+        });
+    }
 
     let section = $state<HTMLElement>();
     let related = $state<RelatedArticle[] | null>(null);
@@ -84,15 +108,15 @@
 
     {#if categories.length > 0}
         <h2>Categories</h2>
-        <ul class="categories">
-            {#each shownCategories as category}
-                <li>
+        <ul class="categories" bind:this={categoryList}>
+            {#each shownCategories as category, i (category)}
+                <li in:rise={{ y: 6, delay: revealing ? Math.min((i - CATEGORY_PREVIEW) * 18, 240) : 0, duration: revealing ? DURATION.base : 0 }}>
                     <a class="chip" href={getCategoryPath(category)}>{category}</a>
                 </li>
             {/each}
             {#if categories.length > CATEGORY_PREVIEW}
                 <li>
-                    <button type="button" class="more" aria-expanded={showAllCategories} onclick={() => (showAllCategories = !showAllCategories)}>
+                    <button type="button" class="more" aria-expanded={showAllCategories} onclick={toggleCategories}>
                         {showAllCategories ? "Show fewer" : `Show all ${categories.length}`}
                     </button>
                 </li>
@@ -103,16 +127,16 @@
 
 <style>
     .read-next {
-        margin-top: 3rem;
+        margin-top: var(--space-8);
     }
 
     h2 {
-        margin: 2rem 0 0.75rem;
+        margin: var(--space-7) 0 var(--space-3);
         padding: 0;
         border: none;
         font-family: default-sans;
-        font-size: 0.72rem;
-        font-weight: 650;
+        font-size: var(--text-xs);
+        font-weight: var(--weight-strong);
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--muted);
@@ -127,7 +151,7 @@
     .cards {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
-        gap: 0.6rem;
+        gap: var(--space-2);
     }
 
     /* every card the same height: room for a title and a two-line description, shorter ones centred in it */
@@ -138,12 +162,12 @@
     .card {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
+        gap: var(--space-3);
         height: var(--card-height);
-        padding: 0.6rem;
+        padding: var(--space-2);
         box-sizing: border-box;
         border: 1px solid var(--rule);
-        border-radius: 12px;
+        border-radius: var(--radius-sm);
         background: var(--bg-color);
         color: inherit;
         text-decoration: none;
@@ -156,7 +180,7 @@
             color: inherit;
             border-color: var(--secondary);
             translate: 0 -1px;
-            box-shadow: 0 10px 24px -16px var(--shadow-color);
+            box-shadow: var(--shadow-1);
 
             img {
                 scale: 1.05;
@@ -170,8 +194,8 @@
 
     /* loaded cards replace the skeletons in a short cascade */
     .arrived {
-        animation: enter var(--dur-slow) var(--ease-out) backwards;
-        animation-delay: calc(var(--i) * var(--stagger));
+        animation: enter var(--dur-enter) var(--ease-out) backwards;
+        animation-delay: min(var(--i) * var(--stagger), var(--stagger-max));
 
         @media (prefers-reduced-motion: reduce) {
             animation: none;
@@ -184,7 +208,7 @@
         flex: none;
         width: 48px;
         height: 48px;
-        border-radius: 8px;
+        border-radius: var(--radius-sm);
         object-fit: cover;
         background: var(--secondary);
         outline: 1px solid var(--image-edge);
@@ -196,7 +220,7 @@
         display: grid;
         place-items: center;
         font-family: var(--display-font);
-        font-weight: 600;
+        font-weight: var(--weight-display-strong);
         color: var(--muted);
     }
 
@@ -209,8 +233,8 @@
     .title {
         overflow: hidden;
         font-family: var(--display-font);
-        font-size: 0.95rem;
-        font-weight: 600;
+        font-size: var(--text-base);
+        font-weight: var(--weight-display-strong);
         text-overflow: ellipsis;
         white-space: nowrap;
         transition: color var(--dur-base) var(--ease-out);
@@ -222,7 +246,7 @@
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         line-clamp: 2;
-        font-size: 0.78rem;
+        font-size: var(--text-xs);
         color: var(--muted);
     }
 
@@ -240,17 +264,17 @@
     .sisters {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.4rem;
+        gap: var(--space-2);
 
         a {
             display: inline-flex;
             align-items: baseline;
-            gap: 0.35rem;
-            padding: 0.4rem 0.8rem;
+            gap: var(--space-1);
+            padding: var(--space-2) var(--space-3);
             border: 1px solid var(--rule);
-            border-radius: 10px;
+            border-radius: var(--radius-md);
             background: var(--bg-color);
-            font-size: 0.82rem;
+            font-size: var(--text-sm);
             color: inherit;
             text-decoration: none;
             transition:
@@ -279,7 +303,7 @@
     }
 
     .sister-what {
-        font-weight: 600;
+        font-weight: var(--weight-strong);
     }
 
     .sister-where {
@@ -289,24 +313,24 @@
     .categories {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.4rem;
+        gap: var(--space-2);
     }
 
     /* sized like the chips beside it (app.css) */
     .more {
-        padding: 0.25rem 0.75rem;
+        padding: var(--space-1) var(--space-3);
         border: 1px dashed var(--rule);
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
         background: none;
         font: inherit;
-        font-size: 0.82rem;
-        font-weight: 600;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-strong);
         color: var(--muted);
         cursor: pointer;
         transition:
             color var(--dur-base) var(--ease-out),
             border-color var(--dur-base) var(--ease-out),
-            scale var(--dur-instant) var(--ease-out);
+            var(--press-transition);
 
         &:hover {
             color: var(--text-color);

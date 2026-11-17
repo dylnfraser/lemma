@@ -4,9 +4,9 @@
     import { isKeyboardClick } from "$lib/focus";
     import { languageTag } from "$lib/languageTags";
     import { escapeCloses } from "$lib/layers";
-    import { DURATION, pop } from "$lib/motion";
     import Icon from "../icons/Icon.svelte";
     import SearchIcon from "../icons/SearchIcon.svelte";
+    import Popover from "../ui/Popover.svelte";
 
     // "Read in another language": the same article on other Wikipedias. Lemma reads English Wikipedia, so these open
     // the other edition in a new tab.
@@ -100,15 +100,7 @@
 
     {#if open}
         <!-- svelte-ignore a11y_no_noninteractive_element_interactions (arrow keys move between the field and the links inside) -->
-        <div
-            class="panel"
-            id="{uid}-panel"
-            role="dialog"
-            aria-label="Read in another language"
-            tabindex="-1"
-            onkeydown={handlePanelKeydown}
-            transition:pop={{ y: -4, duration: DURATION.base }}
-        >
+        <Popover class="panel" id="{uid}-panel" label="Read in another language" tabindex={-1} onkeydown={handlePanelKeydown}>
             <label class="field">
                 <SearchIcon size={16} />
                 <input
@@ -140,7 +132,7 @@
             </ul>
 
             <p class="note"><Icon name="arrow-up-right" size="0.9em" />Opens Wikipedia in that language</p>
-        </div>
+        </Popover>
     {/if}
 </span>
 
@@ -149,24 +141,21 @@
         position: relative;
     }
 
-    /* grows out of the pill it belongs to */
-    .panel {
+    /* the shell (card, corners, shadow, entrance) is <Popover>'s; here where it sits and its size. It grows out of the
+       pill it belongs to, and its rows run to its edges (no padding of its own). */
+    .languages :global(.panel) {
         position: absolute;
         z-index: 15;
-        top: calc(100% + 0.5rem);
+        top: calc(100% + var(--space-2));
         left: 0;
         display: flex;
         flex-direction: column;
         width: min(19rem, calc(100vw - 2.5rem));
         overflow: hidden;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-panel);
-        background: var(--bg-color);
-        box-shadow: var(--shadow-popover);
-        transform-origin: 1.5rem 0;
+        padding: 0;
+        --pop-origin: 1.5rem 0;
         font-style: normal;
         letter-spacing: normal;
-        color: var(--text-color);
 
         /* on phones the pill may sit near the right edge: the panel becomes a sheet under the navbar instead (at the
            top, so the on-screen keyboard can't cover its field) */
@@ -179,7 +168,7 @@
             right: max(1.25rem, env(safe-area-inset-right));
             width: auto;
             max-height: min(34rem, calc(100dvh - var(--nav-height) - 6rem));
-            transform-origin: 50% 0;
+            --pop-origin: 50% 0;
 
             ul {
                 max-height: none;
@@ -191,8 +180,8 @@
     .field {
         display: flex;
         align-items: center;
-        gap: 0.55rem;
-        padding: 0 0.85rem;
+        gap: var(--space-2);
+        padding: 0 var(--space-3);
         height: 2.75rem;
         border-bottom: 1px solid var(--rule);
         color: var(--muted);
@@ -212,12 +201,12 @@
             outline: none;
             background: none;
             font: inherit;
-            font-size: 0.88rem;
+            font-size: var(--text-sm);
             color: var(--text-color);
 
             /* iOS zooms into fields smaller than 16px */
             @media (pointer: coarse) {
-                font-size: 16px;
+                font-size: var(--text-fixed);
             }
 
             &::placeholder {
@@ -239,7 +228,7 @@
         margin-right: -0.4rem;
         padding: 0;
         border: none;
-        border-radius: 8px;
+        border-radius: var(--radius-md);
         background: none;
         color: var(--muted);
         cursor: pointer;
@@ -252,7 +241,7 @@
     ul {
         max-height: min(17rem, 50dvh);
         margin: 0;
-        padding: 0.35rem;
+        padding: var(--space-1);
         overflow-y: auto;
         list-style: none;
         overscroll-behavior: contain;
@@ -269,17 +258,17 @@
     }
 
     li.cascade {
-        animation: enter var(--dur-base) var(--ease-out) backwards;
-        animation-delay: calc(var(--i) * var(--stagger) * 0.4 + var(--stagger));
+        animation: enter var(--dur-enter) var(--ease-out) backwards;
+        animation-delay: min(var(--i) * var(--stagger) * 0.4 + var(--stagger), var(--stagger-max));
     }
 
     a {
         display: flex;
         align-items: baseline;
-        gap: 0.75rem;
-        padding: 0.4rem 0.6rem;
-        border-radius: 8px;
-        font-size: 0.88rem;
+        gap: var(--space-3);
+        padding: var(--space-2) var(--space-2);
+        border-radius: var(--radius-md);
+        font-size: var(--text-sm);
         color: inherit;
         text-decoration: none;
         outline: none;
@@ -304,31 +293,31 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-weight: 550;
+        font-weight: var(--weight-strong);
     }
 
     .name {
         flex: none;
-        font-size: 0.78rem;
+        font-size: var(--text-xs);
         color: var(--muted);
         transition: color var(--dur-base) var(--ease-out);
     }
 
     .empty {
-        padding: 0.9rem 0.6rem;
-        font-size: 0.85rem;
+        padding: var(--space-4) var(--space-2);
+        font-size: var(--text-sm);
         color: var(--muted);
-        animation: fade-in var(--dur-base) var(--ease-out) backwards;
+        animation: fade-in var(--dur-enter) var(--ease-out) backwards;
     }
 
     .note {
         display: flex;
         align-items: center;
-        gap: 0.35rem;
+        gap: var(--space-1);
         margin: 0;
-        padding: 0.55rem 0.85rem;
+        padding: var(--space-2) var(--space-3);
         border-top: 1px solid var(--rule);
-        font-size: 0.74rem;
+        font-size: var(--text-xs);
         color: var(--muted);
     }
 </style>

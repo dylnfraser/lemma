@@ -57,16 +57,16 @@
 
 <style>
     .related {
-        margin: 3rem 0 0;
-        padding-top: 1.25rem;
+        margin: var(--space-8) 0 0;
+        padding-top: var(--space-5);
         border-top: 1px solid var(--rule);
     }
 
     h2 {
-        margin: 0 0 0.75rem;
+        margin: 0 0 var(--space-3);
         font-family: default-sans;
-        font-size: 0.72rem;
-        font-weight: 650;
+        font-size: var(--text-xs);
+        font-weight: var(--weight-strong);
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--muted);
@@ -81,10 +81,10 @@
         position: relative;
         display: flex;
         align-items: center;
-        gap: 0.75rem;
-        padding: 0.7rem 0;
+        gap: var(--space-3);
+        padding: var(--space-3) 0;
         cursor: pointer;
-        font-weight: 600;
+        font-weight: var(--weight-strong);
         line-height: 1.35;
 
         &:hover .chevron {
@@ -103,7 +103,7 @@
         height: 1.5rem;
         padding: 0;
         border: none;
-        border-radius: 6px;
+        border-radius: var(--radius-md);
         background: none;
         color: var(--muted);
         cursor: pointer;
@@ -141,11 +141,11 @@
 
     .count {
         flex: none;
-        padding: 0.05rem 0.5rem;
-        border-radius: 999px;
+        padding: 0.05rem var(--space-2);
+        border-radius: var(--radius-pill);
         background: color-mix(in oklch, var(--secondary) 40%, transparent);
-        font-size: 0.72rem;
-        font-weight: 600;
+        font-size: var(--text-xs);
+        font-weight: var(--weight-strong);
         /* a shade darker than other secondary text: it sits on a tinted pill */
         color: color-mix(in oklch, var(--muted), var(--text-color));
         font-variant-numeric: tabular-nums;
@@ -153,16 +153,16 @@
 
     .groups {
         display: grid;
-        gap: 0.9rem;
-        padding: 0.15rem 0 1.25rem;
-        font-size: 0.88rem;
+        gap: var(--space-4);
+        padding: 0.15rem 0 var(--space-5);
+        font-size: var(--text-sm);
         line-height: 1.75;
     }
 
     .group {
         display: grid;
         grid-template-columns: minmax(6rem, 9rem) 1fr;
-        gap: 1rem;
+        gap: var(--space-4);
 
         &.unlabelled {
             grid-template-columns: 1fr;
@@ -170,13 +170,13 @@
 
         @media (max-width: 560px) {
             grid-template-columns: 1fr;
-            gap: 0.2rem;
+            gap: var(--space-1);
         }
     }
 
     .label {
-        font-size: 0.78rem;
-        font-weight: 600;
+        font-size: var(--text-xs);
+        font-weight: var(--weight-strong);
         line-height: 1.5;
         color: var(--muted);
         padding-top: 0.1rem;
@@ -208,8 +208,8 @@
         :global(li:not(:last-child)::after) {
             content: "·";
             margin-inline: 0.45em;
-            color: color-mix(in oklch, var(--muted) 70%, transparent);
-            font-weight: 700;
+            color: var(--faint);
+            font-weight: var(--weight-strong);
         }
 
         /* nested lists ("Novels (Book A · Book B)") read as a parenthesised run */
