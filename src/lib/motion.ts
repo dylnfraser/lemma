@@ -2,10 +2,16 @@ import { prefersReducedMotion } from "svelte/motion";
 import { cubicOut, quintOut } from "svelte/easing";
 import { slide, type TransitionConfig } from "svelte/transition";
 
-/** JS-side counterparts of the motion tokens in app.css, for Svelte transitions and the Web Animations API. */
-export const DURATION = { instant: 90, fast: 200, base: 260, slow: 420 } as const;
-/** Matches --blur: how blurred things are as they appear. */
+/**
+ * JS-side counterparts of the motion tokens in app.css, for Svelte transitions and the Web Animations API. The
+ * vocabulary (see app.css): things arrive by fading up a short rise, popovers grow from their trigger, and only the
+ * tagline and the home wordmark come out of a blur. Entrances stay within DURATION.enter.
+ */
+export const DURATION = { instant: 90, fast: 200, enter: 240, base: 260, slow: 420 } as const;
+/** Matches --blur: for the tagline and wordmark only (the one place things arrive out of a blur). */
 export const BLUR_PX = 4;
+/** Matches --rise: how far blocks rise as they arrive. */
+export const RISE_PX = 3;
 export const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 export const EASE_SPRING = "cubic-bezier(0.34, 1.4, 0.64, 1)";
 export { cubicOut, quintOut };
@@ -45,32 +51,39 @@ function isNearViewport(node: Element, margin = 200): boolean {
 }
 
 /**
- * Popovers, panels and dialogs: they grow out of where they're anchored (set transform-origin on the element) while
- * fading in from a blur. The site-wide counterpart of the `enter` keyframes.
+ * Popovers, panels and dialogs: they grow out of the control that opened them. Set transform-origin on the element
+ * (or pass `origin`, e.g. "top right") to where the trigger is. The transition counterpart of the `.pop-in` class.
  */
 export function pop(
-  _node: Element,
-  { duration = DURATION.base, start = 0.96, y = 0, delay = 0 }: { duration?: number; start?: number; y?: number; delay?: number } = {},
+  node: Element,
+  {
+    duration = DURATION.fast,
+    start = 0.96,
+    y = 0,
+    delay = 0,
+    origin,
+  }: { duration?: number; start?: number; y?: number; delay?: number; origin?: string } = {},
 ): TransitionConfig {
+  if (origin) (node as HTMLElement).style.transformOrigin = origin;
   return {
     duration: motion(duration),
     delay,
     easing: cubicOut,
     // transform, not translate/scale: popovers often centre themselves with `translate`, which must keep working
-    css: (t, u) => `opacity: ${t}; transform: translateY(${u * y}px) scale(${start + (1 - start) * t}); filter: blur(${u * BLUR_PX}px);`,
+    css: (t, u) => `opacity: ${t}; transform: translateY(${u * y}px) scale(${start + (1 - start) * t});`,
   };
 }
 
-/** Toasts, bars and rows: a short rise (or drop, with a negative `y`) out of a blur. */
+/** Toasts, bars and rows: a short rise (or drop, with a negative `y`). */
 export function rise(
   _node: Element,
-  { duration = DURATION.base, y = 8, delay = 0 }: { duration?: number; y?: number; delay?: number } = {},
+  { duration = DURATION.enter, y = 6, delay = 0 }: { duration?: number; y?: number; delay?: number } = {},
 ): TransitionConfig {
   return {
     duration: motion(duration),
     delay,
     easing: cubicOut,
-    css: (t, u) => `opacity: ${t}; transform: translateY(${u * y}px); filter: blur(${u * BLUR_PX}px);`,
+    css: (t, u) => `opacity: ${t}; transform: translateY(${u * y}px);`,
   };
 }
 
@@ -84,6 +97,6 @@ export function fold(node: Element, { duration = DURATION.base }: { duration?: n
   const slideConfig = slide(node, { duration: motion(duration), easing: cubicOut });
   return {
     ...slideConfig,
-    css: (t, u) => `${slideConfig.css?.(t, u) ?? ""};opacity: ${cubicOut(t)};filter: blur(${u * (BLUR_PX / 2)}px);`,
+    css: (t, u) => `${slideConfig.css?.(t, u) ?? ""};opacity: ${cubicOut(t)};`,
   };
 }
