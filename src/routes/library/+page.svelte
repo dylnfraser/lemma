@@ -1,44 +1,137 @@
 <script lang="ts">
-    import { flip } from "svelte/animate";
-    import { getArticlePath, LIBRARY_THUMB_WIDTH, resizeWikimediaThumb } from "$lib/article/articleUtils";
-    import { library, type LibraryEntry } from "$lib/library.svelte";
-    import { DURATION, cubicOut, motion, rise } from "$lib/motion";
+    import { onMount, tick } from "svelte";
+    import { page } from "$app/state";
+    import { library, type HistorySnapshot } from "$lib/library.svelte";
+    import { notes } from "$lib/notes.svelte";
+    import { slidingTabs } from "$lib/slidingTabs";
+    import { DURATION, EASE_OUT, motion } from "$lib/motion";
+    import { pick } from "$lib/voice";
+    import Icon from "../../components/icons/Icon.svelte";
+    import HistoryLedger from "../../components/library/HistoryLedger.svelte";
+    import NotesList from "../../components/library/NotesList.svelte";
+    import { monthInProse } from "../../components/library/readingProse";
+    import SavedCards from "../../components/library/SavedCards.svelte";
     import LibraryEmpty from "../../components/LibraryEmpty.svelte";
     import ReaderLayout from "../../components/ReaderLayout.svelte";
-    import { slidingTabs } from "$lib/slidingTabs";
-    import Icon from "../../components/icons/Icon.svelte";
+    import Button from "../../components/ui/Button.svelte";
+    import PageHeader from "../../components/ui/PageHeader.svelte";
 
-    type Tab = "saved" | "history";
-    let tab = $state<Tab>(library.saved.length > 0 || library.history.length === 0 ? "saved" : "history");
-    let confirmingClear = $state(false);
+    type Tab = "saved" | "history" | "notes";
+    const requested = page.url.searchParams.get("tab");
+    let tab = $state<Tab>(
+        requested === "saved" || requested === "history" || requested === "notes"
+            ? requested
+            : library.saved.length > 0 || library.history.length === 0
+              ? "saved"
+              : "history",
+    );
 
-    let entries = $derived<readonly LibraryEntry[]>(tab === "saved" ? library.saved : library.history);
+    // Reading 100 articles hangs a small ribbon on the heading, once: it's shown on this visit and never again.
+    const ribbon = library.ribbonDue;
+    onMount(() => {
+        if (ribbon) library.markRibbonShown();
+    });
 
-    const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-    function when(at: number): string {
-        const minutes = Math.round((at - Date.now()) / 60_000);
-        if (minutes > -1) return "just now";
-        if (minutes > -60) return relative.format(minutes, "minute");
-        const hours = Math.round(minutes / 60);
-        if (hours > -24) return relative.format(hours, "hour");
-        const days = Math.round(hours / 24);
-        if (days > -7) return relative.format(days, "day");
-        return new Date(at).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" });
+    let month = $derived(monthInProse(library.readIn()));
+
+    // ---------- clear history, with undo instead of a confirmation ----------
+
+    const UNDO_MS = 8000;
+    let cleared = $state<{ snapshot: HistorySnapshot; message: string } | null>(null);
+    let undoTimer: ReturnType<typeof setTimeout> | undefined;
+
+    let clearing = false;
+    let panelArea = $state<HTMLElement>();
+
+    /**
+     * Swaps what the tab shows (the ledger for the empty page, or back) without a jump: the area eases from the old
+     * content's height to the new one's while the new content fades in.
+     */
+    async function morphPanel(change: () => void) {
+        const area = panelArea;
+        const from = area?.offsetHeight ?? 0;
+        change();
+        await tick();
+        if (!area) return;
+        const to = area.offsetHeight;
+        const duration = motion(DURATION.slow);
+        if (!duration || from === to) return;
+        area.animate([{ height: `${from}px`, overflow: "clip" }, { height: `${to}px`, overflow: "clip" }], {
+            duration,
+            easing: EASE_OUT,
+        });
     }
 
-    function remove(entry: LibraryEntry) {
-        if (tab === "saved") library.toggleSaved(entry);
-        else library.removeFromHistory(entry.title);
-    }
-
-    function clearHistory() {
-        if (!confirmingClear) {
-            confirmingClear = true;
-            return;
+    /**
+     * Clearing animates before it happens: the rows on screen fade and lift away one after another, top to bottom;
+     * then the history is cleared and the area eases to the empty page's height as it fades in. Rows off screen just
+     * go. With reduced motion, it clears at once.
+     */
+    async function clearHistory() {
+        if (clearing) return;
+        const ledger = document.querySelector<HTMLElement>(".ledger");
+        const duration = motion(240);
+        if (ledger && duration) {
+            clearing = true;
+            const rows = [...ledger.querySelectorAll<HTMLElement>("li, section > :is(h2, .month)")].filter((row) => {
+                const box = row.getBoundingClientRect();
+                return box.bottom > 0 && box.top < innerHeight;
+            });
+            const STAGGER = 30;
+            await Promise.allSettled(
+                rows.slice(0, 14).map((row, i) =>
+                    row.animate([{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 -6px" }], {
+                        duration,
+                        delay: i * STAGGER,
+                        easing: "cubic-bezier(0.4, 0, 1, 1)",
+                        fill: "forwards",
+                    }).finished,
+                ),
+            );
+            clearing = false;
         }
-        library.clearHistory();
-        confirmingClear = false;
+        const count = library.history.length;
+        await morphPanel(() => {
+            const snapshot = library.clearHistory();
+            const articles = `${count} ${count === 1 ? "article" : "articles"}`;
+            cleared = { snapshot, message: pick([`Cleared ${articles}`, `Cleared ${articles} from your history`, `History cleared, ${articles}`]) };
+        });
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(() => (cleared = null), UNDO_MS);
     }
+
+    // switching tabs: the area eases to the new tab's height rather than jumping
+    function selectTab(next: Tab) {
+        if (next === tab) return;
+        morphPanel(() => (tab = next));
+    }
+
+    function undo() {
+        if (!cleared) return;
+        const { snapshot } = cleared;
+        clearTimeout(undoTimer);
+        morphPanel(() => {
+            library.restoreHistory(snapshot);
+            cleared = null;
+        });
+    }
+
+    onMount(() => () => clearTimeout(undoTimer));
+
+    // ---------- export ----------
+
+    function exportLibrary() {
+        const data = { from: "Lemma", version: 1, exportedAt: new Date().toISOString(), ...library.snapshot(), notes: $state.snapshot(notes.all) };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = Object.assign(document.createElement("a"), { href: url, download: `lemma-library-${new Date().toISOString().slice(0, 10)}.json` });
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    let hasAnything = $derived(library.saved.length + library.history.length + notes.all.length > 0);
 </script>
 
 <svelte:head>
@@ -47,305 +140,196 @@
 </svelte:head>
 
 <ReaderLayout>
-    <header class="page-header">
-        <h1>Your library</h1>
-        <p class="note">Kept only in this browser. Nothing here is sent anywhere.</p>
-    </header>
+    <PageHeader title="Your library" description="Kept only in this browser. Nothing here is sent anywhere.">
+        {#snippet titleContent()}
+            Your library
+            {#if ribbon}
+                <!-- a thank-you for the 100th article: shown once -->
+                <span class="ribbon" title="100 articles read. Thank you for reading."><span>100</span></span>
+            {/if}
+        {/snippet}
+    </PageHeader>
 
     <div class="toolbar">
         <div class="tabs segmented" role="tablist" use:slidingTabs={tab} aria-label="Library">
-            <button type="button" role="tab" aria-selected={tab === "saved"} onclick={() => ((tab = "saved"), (confirmingClear = false))}>
-                <Icon name="bookmark" size="0.9em" /> Saved <span class="count">{library.saved.length}</span>
+            <button type="button" role="tab" aria-selected={tab === "saved"} onclick={() => selectTab("saved")}>
+                Saved <span class="count">{library.saved.length}</span>
             </button>
-            <button type="button" role="tab" aria-selected={tab === "history"} onclick={() => (tab = "history")}>
-                <Icon name="history" size="0.9em" /> History <span class="count">{library.history.length}</span>
+            <button type="button" role="tab" aria-selected={tab === "history"} onclick={() => selectTab("history")}>
+                History <span class="count">{library.history.length}</span>
+            </button>
+            <button type="button" role="tab" aria-selected={tab === "notes"} onclick={() => selectTab("notes")}>
+                Notes <span class="count">{notes.all.length}</span>
             </button>
         </div>
-        {#if tab === "history" && library.history.length > 0}
-            <button type="button" class="clear" class:confirming={confirmingClear} onclick={clearHistory} onblur={() => (confirmingClear = false)}>
-                {confirmingClear ? "Clear all history?" : "Clear history"}
-            </button>
-        {/if}
+
+        <div class="actions">
+            {#if tab === "history" && library.history.length > 0}
+                <Button variant="quiet" size="sm" onclick={clearHistory}>Clear history</Button>
+            {/if}
+            {#if hasAnything}
+                <Button variant="quiet" size="sm" onclick={exportLibrary} title="Download your saved articles, history and notes as JSON">
+                    <Icon name="arrow-down" size="0.9em" /> Export
+                </Button>
+            {/if}
+        </div>
     </div>
 
-    <div role="tabpanel">
-        {#if entries.length === 0}
+    <div class="panel-area" bind:this={panelArea}>
+        <p class="undo" class:shown={cleared && tab === "history"} role="status">
+            {#if cleared && tab === "history"}
+                <span>{cleared.message}</span>
+                <span class="dot" aria-hidden="true">·</span>
+                <button type="button" onclick={undo}>Undo</button>
+            {/if}
+        </p>
+
+        <div role="tabpanel">
             {#key tab}
-                <LibraryEmpty kind={tab} />
+                {#if tab === "saved"}
+                    {#if library.saved.length === 0}<LibraryEmpty kind="saved" />{:else}<SavedCards entries={library.saved} />{/if}
+                {:else if tab === "history"}
+                    {#if library.history.length === 0}<LibraryEmpty kind="history" />{:else}<HistoryLedger entries={library.history} />{/if}
+                {:else if notes.all.length === 0}
+                    <LibraryEmpty kind="notes" />
+                {:else}
+                    <NotesList entries={notes.all} />
+                {/if}
             {/key}
-        {:else}
-            <ul class="entries">
-                {#each entries as entry, i (entry.title)}
-                    {@const position = library.position(entry.title)}
-                    <li
-                        style:--i={Math.min(i, 12)}
-                        animate:flip={{ duration: motion(DURATION.base), easing: cubicOut }}
-                        out:rise={{ duration: DURATION.base }}
-                    >
-                        <a href={getArticlePath(entry.title)}>
-                            {#if entry.thumbnail}
-                                <!-- resized here too: entries saved earlier asked for a width Wikimedia no longer serves -->
-                                <img src={resizeWikimediaThumb(entry.thumbnail, LIBRARY_THUMB_WIDTH)} alt="" loading="lazy" decoding="async" />
-                            {:else}
-                                <span class="placeholder" aria-hidden="true">{entry.title.slice(0, 1)}</span>
-                            {/if}
-                            <span class="text">
-                                <span class="title">{entry.title}</span>
-                                <span class="meta">
-                                    {#if entry.description}<span class="description">{entry.description}</span>{/if}
-                                    <span class="when">{tab === "saved" ? "Saved" : "Read"} {when(entry.at)}</span>
-                                </span>
-                            </span>
-                            {#if position && position.progress < 0.97}
-                                <span class="progress" title="{Math.round(position.progress * 100)}% read">
-                                    <span style:--progress={position.progress}></span>
-                                </span>
-                            {/if}
-                        </a>
-                        <button
-                            type="button"
-                            class="remove"
-                            aria-label={tab === "saved" ? `Remove ${entry.title} from saved` : `Remove ${entry.title} from history`}
-                            title="Remove"
-                            onclick={() => remove(entry)}
-                        >
-                            <Icon name="x" size="0.8em" />
-                        </button>
-                    </li>
-                {/each}
-            </ul>
-        {/if}
+        </div>
     </div>
+
+    {#if month}
+        <p class="month">{month}</p>
+    {/if}
 </ReaderLayout>
 
 <style>
-    .page-header {
-        margin: 1.5rem 0 1.25rem;
-    }
-
-    h1 {
-        margin: 0;
-        font-size: clamp(1.9rem, 1.5rem + 1.6vw, 2.5rem);
-        font-weight: 600;
-        line-height: 1.15;
-    }
-
-    .note {
-        margin: 0.5rem 0 0;
-        font-size: 0.85rem;
-        color: var(--muted);
-    }
-
     .toolbar {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 0.75rem;
-        padding-bottom: 0.9rem;
-        margin-bottom: 0.5rem;
+        gap: var(--space-3);
+        padding-bottom: var(--space-3);
         border-bottom: 1px solid var(--rule);
     }
 
     .tabs {
         /* a segmented control (app.css) */
-        gap: 0.2rem;
-        padding: 0.2rem;
+        gap: var(--space-1);
+        padding: var(--space-1);
 
         button {
             display: inline-flex;
             align-items: center;
-            gap: 0.35rem;
-            padding: 0.35rem 0.8rem;
-            font-size: 0.85rem;
+            gap: var(--space-2);
+            padding: var(--space-2) var(--space-3);
+            font-size: var(--text-sm);
         }
 
         .count {
-            font-weight: 450;
-            color: var(--muted);
+            font-weight: var(--weight-regular);
+            color: var(--faint);
             font-variant-numeric: tabular-nums;
         }
     }
 
-    .clear {
-        height: 2.25rem;
-        padding: 0 1.1rem;
-        border: 1px solid var(--rule);
-        border-radius: 999px;
-        background: none;
-        font: inherit;
-        font-size: 0.85rem;
-        font-weight: 550;
-        color: var(--muted);
-        cursor: pointer;
-        transition:
-            color var(--dur-fast),
-            border-color var(--dur-fast),
-            background-color var(--dur-fast);
-
-        &:hover {
-            color: var(--text-color);
-            border-color: var(--secondary);
-        }
-
-        &.confirming {
-            color: var(--danger);
-            border-color: color-mix(in oklch, var(--danger) 45%, var(--rule));
-            background: color-mix(in oklch, var(--danger) 7%, transparent);
-        }
+    .actions {
+        display: flex;
+        gap: var(--space-3);
     }
 
-    .entries {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    li {
+    /* what the tab shows, and the undo line over its top */
+    .panel-area {
         position: relative;
+    }
+
+    /* the undo line: always there (so screen readers hear it arrive), empty most of the time. It floats in the empty
+       page's top margin rather than taking a line of its own, so showing it moves nothing. */
+    .undo {
+        position: absolute;
+        z-index: 1;
+        top: var(--space-3);
+        left: 0;
         display: flex;
-        align-items: center;
-        border-bottom: 1px solid color-mix(in oklch, var(--rule) 60%, transparent);
-        animation: enter var(--dur-slow) var(--ease-out) backwards;
-        animation-delay: calc(var(--i) * var(--stagger));
-
-        @media (prefers-reduced-motion: reduce) {
-            animation: none;
-        }
-
-        &:hover .remove,
-        &:focus-within .remove {
-            opacity: 1;
-        }
-    }
-
-
-    li a {
-        display: flex;
-        flex: 1;
-        align-items: center;
-        gap: 0.85rem;
-        min-width: 0;
-        padding: 0.75rem 0;
-        color: inherit;
-        text-decoration: none;
-
-        &:hover .title {
-            color: var(--link-hover);
-        }
-    }
-
-    img,
-    .placeholder {
-        flex: none;
-        width: 48px;
-        height: 48px;
-        border-radius: 8px;
-        object-fit: cover;
-        background: var(--secondary);
-        outline: 1px solid var(--image-edge);
-        outline-offset: -1px;
-    }
-
-    .placeholder {
-        display: grid;
-        place-items: center;
-        font-family: var(--display-font);
-        font-weight: 600;
+        align-items: baseline;
+        gap: var(--space-2);
+        margin: 0;
+        font-size: var(--text-sm);
         color: var(--muted);
-    }
 
-    .text {
-        display: grid;
-        flex: 1;
-        min-width: 0;
-        gap: 0.1rem;
-        line-height: 1.35;
-    }
+        span:first-child {
+            animation: enter var(--dur-enter) var(--ease-out) backwards;
+        }
 
-    .title {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-family: var(--display-font);
-        font-size: 1.05rem;
-        font-weight: 600;
-        transition: color var(--dur-fast);
-    }
+        .dot {
+            color: var(--faint);
+        }
 
-    .meta {
-        display: flex;
-        gap: 0.5rem;
-        min-width: 0;
-        font-size: 0.78rem;
-        color: var(--muted);
-    }
+        button {
+            padding: 0;
+            border: none;
+            background: none;
+            font: inherit;
+            font-weight: var(--weight-strong);
+            color: var(--accent);
+            text-decoration: underline;
+            text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
+            text-underline-offset: 0.22em;
+            cursor: pointer;
 
-    .description {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .when {
-        flex: none;
-
-        .description + & {
-            &::before {
-                content: "·";
-                margin-right: 0.5rem;
+            &:hover {
+                color: var(--link-hover);
             }
         }
     }
 
-    .progress {
-        flex: none;
-        width: 3.5rem;
-        height: 4px;
-        border-radius: 999px;
-        overflow: hidden;
-        background: color-mix(in oklch, var(--secondary) 55%, transparent);
+    /* the month's reading, in a sentence, closing the page */
+    .month {
+        margin: var(--space-8) 0 var(--space-4);
+        padding-top: var(--space-4);
+        border-top: 1px solid color-mix(in oklch, var(--rule) 60%, transparent);
+        font-family: var(--display-font);
+        font-style: italic;
+        color: var(--muted);
+        text-align: center;
+        text-wrap: balance;
+    }
+
+    /* the 100th-article ribbon: a little bookmark hung off the title */
+    .ribbon {
+        display: inline-grid;
+        place-items: start center;
+        width: 1.5em;
+        height: 1.9em;
+        margin-left: var(--space-2);
+        padding-top: 0.25em;
+        box-sizing: border-box;
+        vertical-align: top;
+        background: var(--accent);
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+        font-family: default-sans;
+        font-size: var(--em-xs);
+        font-weight: var(--weight-strong);
+        font-variant-numeric: lining-nums tabular-nums;
+        color: var(--page-bg);
+        transform-origin: top center;
+        animation: ribbon-drop var(--dur-slow) var(--ease-spring) 300ms backwards;
 
         span {
-            display: block;
-            height: 100%;
-            width: calc(var(--progress) * 100%);
-            border-radius: inherit;
-            background: var(--accent);
+            font-size: var(--em-sm);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
         }
     }
 
-    .remove {
-        display: grid;
-        place-items: center;
-        flex: none;
-        width: 1.9rem;
-        height: 1.9rem;
-
-        @media (pointer: coarse) {
-            width: 2.6rem;
-            height: 2.6rem;
-        }
-        margin-left: 0.6rem;
-        padding: 0;
-        border: none;
-        border-radius: 8px;
-        background: none;
-        color: var(--muted);
-        cursor: pointer;
-        opacity: 0;
-        transition:
-            opacity var(--dur-fast),
-            background-color var(--dur-fast),
-            color var(--dur-fast);
-
-        &:hover {
-            background: var(--hover-fill);
-            color: var(--text-color);
-        }
-
-        @media (hover: none) {
-            opacity: 1;
+    @keyframes ribbon-drop {
+        from {
+            translate: 0 -60%;
+            opacity: 0;
         }
     }
 </style>

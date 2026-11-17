@@ -1,60 +1,59 @@
 <script lang="ts">
-    import Icon from "./icons/Icon.svelte";
+    import { pick } from "$lib/voice";
+    import RandomButton from "./RandomButton.svelte";
 
-    // The library's empty states: a small hand-drawn scene, a line of what goes here, and how to put it there.
-    let { kind }: { kind: "saved" | "history" } = $props();
+    // The library's empty states: a small pencil drawing, one plain sentence, and what to do.
+    let { kind }: { kind: "saved" | "history" | "notes" } = $props();
+
+    const historyLine = pick(["A blank page. Start anywhere.", "Nothing read yet. Start anywhere.", "A blank page. Anywhere is a fine place to start."]);
 </script>
 
 <div class="empty">
-    <svg class="scene" viewBox="0 0 220 150" fill="none" aria-hidden="true">
-        <!-- doodles around the edge: drawn in the muted ink, drifting and twinkling on their own clocks -->
-        <g class="doodles" stroke-linecap="round" stroke-linejoin="round">
-            <path class="twinkle" style:--d="0s" d="M34 38v14M27 45h14" />
-            <path class="twinkle small" style:--d="1.3s" d="M186 104v9M181.5 108.5h9" />
-            <path class="drift" style:--d="0.4s" d="M168 30c4-5 9-5 12 0s8 5 12 0" />
-            <path class="drift" style:--d="1.8s" d="M22 104c3 4 7 4 10 0s7-4 10 0" />
-            <circle class="twinkle" style:--d="0.8s" cx="182" cy="62" r="2.5" />
-            <circle class="twinkle" style:--d="2.2s" cx="46" cy="76" r="2" />
-            <circle class="twinkle small" style:--d="1.6s" cx="150" cy="16" r="1.6" />
-        </g>
-
+    <svg class="scene" viewBox="0 0 220 130" fill="none" aria-hidden="true">
         {#if kind === "saved"}
-            <!-- two article cards, the front one marked with a bookmark ribbon -->
-            <g class="float">
-                <g transform="rotate(-9 92 82)">
-                    <rect class="card back" x="62" y="34" width="62" height="86" rx="9" />
-                    <path class="lines" d="M73 54h36M73 64h40M73 74h28" />
-                </g>
-                <g transform="rotate(6 128 78)">
-                    <rect class="card" x="96" y="28" width="66" height="92" rx="9" />
-                    <rect class="picture" x="106" y="40" width="46" height="26" rx="5" />
-                    <path class="lines" d="M106 78h40M106 88h46M106 98h30" />
-                    <path class="ribbon" d="M140 22h14v26l-7-5-7 5z" />
-                </g>
+            <!-- an empty bookshelf: one book left, leaning against the end -->
+            <g class="ink">
+                <path d="M22 104.6c40-.8 120-.4 176 .3" />
+                <path d="M24 111.4c36-.5 110-.3 172 .4" />
+                <path d="M22 104.6l2 6.8M198 104.9l-2 6.9" />
+                <path d="M196.6 104.6c.4-22 .2-60-.3-84.2" />
+                <path d="M188.4 104.8c.3-21 .6-58 .2-84.1" />
+                <path d="M188.6 20.6c2.7-.4 5.3-.4 8 0" />
             </g>
+            <g class="book" transform="rotate(-17 186 104)">
+                <rect x="166.5" y="40" width="19" height="64.5" rx="2" />
+                <path class="ink" d="M170 52.5c4-.3 8.4-.2 12.4.2M170 92c4-.2 8.4-.3 12.4 0" />
+            </g>
+            <path class="ink faint" d="M40 98.6c10-.2 26-.3 38 .2M96 99c6 0 12-.1 18 .3" />
+        {:else if kind === "history"}
+            <!-- a blank sheet, a corner turned down -->
+            <g class="ink">
+                <path d="M68 16.4c26-.6 52-.4 72 .2l13 13.2c.5 28 .2 62-.4 88.6-28 .6-58 .4-84.6-.2-.5-34-.3-70 0-101.8z" />
+                <path d="M140 16.6c.3 4.8.1 9.4.6 13.4 4.2-.4 8.4-.3 12.4-.2" />
+            </g>
+            <path class="ink faint" d="M82 46c18-.3 36-.2 54 .3" />
         {:else}
-            <!-- a clock, its hands at rest, with a trail looping back around it -->
-            <g class="float">
-                <circle class="card" cx="110" cy="76" r="40" />
-                <path class="lines" d="M110 52v24l15 9" />
-                <circle class="hub" cx="110" cy="76" r="3" />
-                <path class="trail" d="M60 110c-18-30-6-70 30-80" />
-                <path class="ribbon-stroke" d="M84 24l9 6-7 9" />
-                <path class="lines faint" d="M110 40v4M146 76h-4M110 112v-4M74 76h4" />
+            <!-- a sheet with one line marked, and a pencil resting on it -->
+            <g class="ink">
+                <path d="M62 18.2c30-.5 64-.3 94 .3.6 33 .4 66-.3 98.4-31 .5-63 .3-93.5-.3-.6-33-.5-66-.2-98.4z" />
+                <path class="faint" d="M76 42c22-.3 44-.2 66 .2M76 56c20-.2 42-.1 62 .3M76 84c22-.2 44-.2 64 .1M76 98c16-.1 30 0 44 .2" />
+            </g>
+            <path class="highlight" d="M73 64.4c24-1.2 48-.8 70-1.4.6 3.2.4 6.6.8 9.6-24 .8-48 .4-70.6 1-.5-3-.3-6-.2-9.2z" />
+            <path class="ink faint" d="M76 69c20-.2 42-.1 62 .3" />
+            <g class="ink" transform="rotate(-32 170 100)">
+                <path d="M150 96.4h44.6l8 4-8 4H150z" />
+                <path d="M194.6 96.4v8" />
             </g>
         {/if}
     </svg>
 
     {#if kind === "saved"}
-        <h2>Nothing saved yet</h2>
-        <p>
-            Use
-            <span class="pill"><Icon name="bookmark" size="0.9em" />Save</span>
-            at the top of any article to keep it here for later.
-        </p>
+        <p>Nothing saved yet. Press <kbd>S</kbd> on any article to keep it.</p>
+    {:else if kind === "history"}
+        <p>{historyLine}</p>
+        <div class="action"><RandomButton variant="pill" label="Random article" /></div>
     {:else}
-        <h2>No history yet</h2>
-        <p>Articles you read show up here, so you can find your way back to them.</p>
+        <p>No notes yet. Select a passage in any article to highlight it or write beside it.</p>
     {/if}
 </div>
 
@@ -62,158 +61,54 @@
     .empty {
         display: grid;
         justify-items: center;
-        padding: 2.5rem 1rem 3rem;
+        padding: var(--space-7) var(--space-4) var(--space-8);
         text-align: center;
-        animation: enter var(--dur-slow) var(--ease-out) backwards;
+        animation: enter var(--dur-enter) var(--ease-out) backwards;
     }
 
     .scene {
-        width: min(15rem, 70%);
+        width: min(14rem, 70%);
         height: auto;
-        margin-bottom: 1.25rem;
         overflow: visible;
     }
 
-    /* ---------- drawing ---------- */
-
-    .doodles {
-        stroke: color-mix(in oklch, var(--muted) 70%, transparent);
+    /* drawn in the pencil, like the rest of the hand-drawn layer; the one fill is the book's spine */
+    .ink,
+    .ink path {
+        stroke: var(--pencil);
         stroke-width: 2;
-
-        circle {
-            fill: color-mix(in oklch, var(--muted) 55%, transparent);
-            stroke: none;
-        }
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
     }
 
-    .card {
-        fill: var(--bg-color);
-        stroke: color-mix(in oklch, var(--text-color) 22%, transparent);
-        stroke-width: 2;
-
-        &.back {
-            fill: color-mix(in oklch, var(--secondary) 35%, var(--bg-color));
-        }
+    .faint {
+        opacity: 0.55;
     }
 
-    .picture {
+    .book rect {
         fill: color-mix(in oklch, var(--secondary) 55%, var(--bg-color));
+        stroke: var(--pencil);
+        stroke-width: 2;
     }
 
-    .lines {
-        stroke: color-mix(in oklch, var(--text-color) 28%, transparent);
-        stroke-width: 3;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-
-        &.faint {
-            stroke-width: 2;
-            stroke: color-mix(in oklch, var(--text-color) 18%, transparent);
-        }
-    }
-
-    .hub {
-        fill: var(--accent);
-    }
-
-    .ribbon {
-        fill: var(--accent);
-    }
-
-    .ribbon-stroke,
-    .trail {
-        stroke: var(--accent);
-        stroke-width: 2.5;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-    }
-
-    .trail {
-        stroke-dasharray: 2 7;
+    .highlight {
+        fill: var(--highlighter);
         opacity: 0.8;
-    }
-
-    /* ---------- motion: slow and small, so the page stays calm ---------- */
-
-    .float {
-        animation: float 6s ease-in-out infinite;
-    }
-
-    .twinkle {
-        transform-box: fill-box;
-        transform-origin: center;
-        animation: twinkle 3.2s ease-in-out var(--d) infinite;
-
-        &.small {
-            animation-duration: 2.6s;
-        }
-    }
-
-    .drift {
-        animation: drift 5s ease-in-out var(--d) infinite;
-    }
-
-    @keyframes float {
-        50% {
-            translate: 0 -4px;
-        }
-    }
-
-    @keyframes twinkle {
-        50% {
-            opacity: 0.35;
-            scale: 0.7;
-        }
-    }
-
-    @keyframes drift {
-        50% {
-            translate: 3px -2px;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .float,
-        .twinkle,
-        .drift {
-            animation: none;
-        }
-    }
-
-    /* ---------- words ---------- */
-
-    h2 {
-        margin: 0 0 0.4rem;
-        padding: 0;
-        border: none;
-        font-family: var(--display-font);
-        font-size: 1.35rem;
-        font-weight: 600;
-        color: var(--text-color);
     }
 
     p {
         max-width: 34ch;
         margin: 0;
-        font-size: 0.92rem;
-        line-height: 1.7;
         text-wrap: pretty;
         color: var(--muted);
     }
 
-    /* a picture of the button to press */
-    .pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.3em;
-        margin: 0 0.1em;
-        padding: 0.05em 0.6em;
-        border: 1px solid var(--rule);
-        border-radius: 999px;
-        background: var(--bg-color);
-        font-size: 0.85em;
-        font-weight: 600;
-        color: var(--text-color);
-        vertical-align: 0.05em;
+    kbd {
+        font-size: var(--em-sm);
+    }
+
+    .action {
+        margin-top: var(--space-4);
     }
 </style>
