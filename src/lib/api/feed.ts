@@ -6,6 +6,8 @@ export type FeedPage = {
   description: string;
   extract: string;
   thumbnail: { src: string; width: number; height: number } | null;
+  /** The full-size image, for showing it large (the featured article); null when there's no picture. */
+  image: { src: string; width: number; height: number } | null;
 };
 
 export type FeedNewsItem = {
@@ -34,8 +36,11 @@ export type FeaturedFeed = {
   picture: FeedPicture | null;
   news: FeedNewsItem[];
   onThisDay: FeedEvent[];
-  mostRead: (FeedPage & { views: number })[];
+  mostRead: MostReadPage[];
 };
+
+/** A most-read article with yesterday's views and the days before (oldest first), for a sparkline. */
+export type MostReadPage = FeedPage & { views: number; viewHistory: number[] };
 
 type RawPage = {
   type?: string;
@@ -46,7 +51,9 @@ type RawPage = {
   description?: string;
   extract?: string;
   views?: number;
+  view_history?: { date?: string; views?: number }[];
   thumbnail?: { source?: string; width?: number; height?: number };
+  originalimage?: { source?: string; width?: number; height?: number };
 };
 
 type RawPicture = {
@@ -73,6 +80,7 @@ function toPage(raw: RawPage | undefined): FeedPage | null {
   if (!raw || !title) return null;
   if (raw.namespace?.id !== undefined && raw.namespace.id !== 0) return null;
   const thumbnail = raw.thumbnail;
+  const original = raw.originalimage;
   return {
     title,
     description: raw.description ?? "",
@@ -80,6 +88,10 @@ function toPage(raw: RawPage | undefined): FeedPage | null {
     thumbnail:
       thumbnail?.source && thumbnail.width && thumbnail.height
         ? { src: normalizeProtocol(thumbnail.source), width: thumbnail.width, height: thumbnail.height }
+        : null,
+    image:
+      original?.source && original.width && original.height
+        ? { src: normalizeProtocol(original.source), width: original.width, height: original.height }
         : null,
   };
 }
@@ -122,9 +134,11 @@ async function fetchFeedDay(date: Date, options: RequestOptions): Promise<Featur
     mostRead: (json.mostread?.articles ?? [])
       .map((raw) => {
         const page = toPage(raw);
-        return page && !NOT_READING.test(page.title) ? { ...page, views: raw.views ?? 0 } : null;
+        if (!page || NOT_READING.test(page.title)) return null;
+        const viewHistory = (raw.view_history ?? []).map((day) => day.views).filter((views): views is number => typeof views === "number");
+        return { ...page, views: raw.views ?? 0, viewHistory };
       })
-      .filter((page): page is FeedPage & { views: number } => page !== null),
+      .filter((page): page is MostReadPage => page !== null),
   };
 }
 

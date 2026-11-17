@@ -3,21 +3,20 @@
     import { isSearchShortcut } from "$lib/search/searchOverlay.svelte";
     import { trail } from "$lib/trail.svelte";
     import type { FeaturedFeed } from "$lib/api/feed";
+    import Masthead from "../components/home/Masthead.svelte";
     import HomeFeed from "../components/HomeFeed.svelte";
-    import LivingTagline from "../components/LivingTagline.svelte";
     import RandomButton from "../components/RandomButton.svelte";
     import Searchbar from "../components/search/Searchbar.svelte";
 
     const wordmark = [..."Lemma"];
-    const description = "Wikipedia, without the noise.";
 
     let searchbar: ReturnType<typeof Searchbar>;
 
     // coming home ends the reading thread; the next article starts a new one
     onMount(() => trail.clear());
     let feed = $state.raw<FeaturedFeed | null>(null);
-    // the tagline holds still while the reader is searching
-    let searching = $state(false);
+    // the search's idle placeholder suggests what people are reading today
+    let suggestions = $derived(feed?.mostRead.slice(0, 8).map((page) => page.title) ?? []);
 
     function handleWindowKeydown(event: KeyboardEvent) {
         if (!isSearchShortcut(event)) return;
@@ -32,8 +31,14 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
+<!--
+    A front page, set like a newspaper's: the folio and nameplate (the wordmark, its motto, a double rule), the search
+    under it, then today's Wikipedia in columns below (HomeFeed).
+-->
 <main id="main">
-    <div class="hero">
+    <header class="nameplate">
+        <Masthead />
+
         <h1 id="header">
             <span class="sr-only">Lemma</span>
             <span aria-hidden="true">
@@ -43,10 +48,12 @@
             </span>
         </h1>
 
-        <LivingTagline tagline={description} {feed} paused={searching} />
+        <p class="motto">Wiki without the noise</p>
+    </header>
 
-        <div class="search-slot" onfocusin={() => (searching = true)} onfocusout={() => (searching = false)}>
-            <Searchbar bind:this={searchbar} shortcutHint />
+    <div class="search-row">
+        <div class="search-slot">
+            <Searchbar bind:this={searchbar} shortcutHint {suggestions} />
         </div>
 
         <nav class="quick-links" aria-label="More ways in">
@@ -54,63 +61,104 @@
             <span class="dot" aria-hidden="true">·</span>
             <a href="/library">Your library</a>
         </nav>
+
     </div>
 
     <HomeFeed onload={(result) => (feed = result)} />
 </main>
 
 <style>
-    /*
-     * One centred column: the wordmark, a line, the search and two quiet links, with a little of today's Wikipedia in
-     * a row underneath. Everything is centred on the search.
-     */
+    /* one sheet: the nameplate across the top, the search under it, the columns below, all on the same edges */
     main {
+        /* the home page's own, gentler motion: everything but the search arrives slowly and eases in and out */
+        --home-ease: cubic-bezier(0.33, 0, 0.2, 1);
+        --home-dur: calc(var(--dur-slow) * 2);
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: clamp(2.5rem, 7vh, 3.75rem);
-        width: min(68rem, calc(100% - 2.5rem));
+        width: min(70rem, calc(100% - 2.5rem));
         margin: 0 auto;
-        padding: calc(var(--nav-height) + clamp(2rem, 9vh, 5rem)) 0 5rem;
+        padding: calc(var(--nav-height) + var(--space-2)) 0 var(--space-8);
 
-        /* today's Wikipedia sits right under the search, a little wider than it */
-        > :global(.feed) {
-            width: min(46rem, 100%);
+        > :global(.front) {
+            width: 100%;
         }
     }
 
-    .hero {
+    /* ---------- the nameplate ---------- */
+
+    .nameplate {
+        /* softer than the text, so the rule frames the name rather than outshouting it */
+        --rule-ink: color-mix(in oklch, var(--text-color) 70%, var(--page-bg));
         display: flex;
         flex-direction: column;
         align-items: center;
-        width: min(36rem, 100%);
+        width: 100%;
+        position: relative;
+        padding-bottom: var(--space-5);
         text-align: center;
+
+        /* A double rule under the name, as newspapers set it: two lines of the same weight and ink, a little apart.
+           Drawn as the top and bottom borders of one box, which snap to whole pixels, so both lines always come out
+           identical (a gradient lands between pixels and blends one line more than the other). */
+        &::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            box-sizing: content-box;
+            height: 2px;
+            border-block: 2px solid var(--rule-ink);
+        }
+
+        /* the motto: a line of italic serif under the name */
+        .motto {
+            max-width: 36rem;
+            margin: 0;
+            color: var(--muted);
+            font-family: var(--display-font);
+            font-size: var(--text-lg);
+            font-style: italic;
+        }
     }
 
     #header {
-        margin: 0 0 0.6rem;
-        font-size: clamp(3.25rem, 2.5rem + 2.5vw, 4.5rem);
+        margin: var(--space-6) 0 var(--space-2);
         font-family: default-serif;
+        font-size: var(--text-nameplate);
+        font-weight: var(--weight-display);
         line-height: 1;
+        letter-spacing: -0.01em;
         user-select: none;
 
         .char {
             display: inline-block;
             font-weight: 300;
 
-            /* letters blur in one after another, then later a slow wave of weight runs through them */
+            /* letters blur in one after another, unhurried, then later a slow wave of weight runs through them */
             animation:
-                enter var(--dur-slow) var(--ease-out) backwards,
-                font-weight-wave 0.8s ease-in-out;
+                enter-blur var(--home-dur) var(--home-ease) backwards,
+                font-weight-wave 1.6s ease-in-out;
             animation-delay:
-                calc(var(--i) * var(--stagger)),
-                calc(var(--i) * 0.075s + 2s);
+                calc(var(--i) * var(--stagger) * 2),
+                calc(var(--i) * 0.12s + 2.4s);
             @media (prefers-reduced-motion: reduce) {
                 animation: none;
             }
         }
     }
 
+    /* ---------- the search, under the nameplate ---------- */
+
+    .search-row {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: min(36rem, 100%);
+        /* more room below than above: the search belongs to the nameplate, then the paper starts */
+        padding-block: var(--space-7) calc(var(--space-8) + var(--space-4));
+    }
 
     /* Only the bar's height is reserved: as results appear the card grows over the content below instead of pushing
        the page around. */
@@ -119,7 +167,6 @@
         z-index: 5;
         align-self: stretch;
         height: 46px;
-        margin-top: 2rem;
         text-align: left;
 
         :global(.search) {
@@ -137,11 +184,11 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 0.6rem;
-        margin-top: 1.1rem;
-        font-size: 0.85rem;
+        gap: var(--space-3);
+        margin-top: var(--space-3);
+        font-size: var(--text-sm);
         color: var(--muted);
-        animation: fade-in var(--dur-slow) var(--ease-out) 250ms backwards;
+        animation: fade-in var(--home-dur) var(--home-ease) 500ms backwards;
 
         a {
             color: inherit;
@@ -149,7 +196,7 @@
             transition: color var(--dur-fast);
 
             @media (pointer: coarse) {
-                padding-block: 0.6rem;
+                padding-block: var(--space-2);
             }
 
             &:hover {
@@ -158,7 +205,7 @@
         }
 
         .dot {
-            opacity: 0.6;
+            color: var(--faint);
         }
     }
 </style>

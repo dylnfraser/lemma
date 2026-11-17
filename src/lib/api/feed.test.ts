@@ -29,7 +29,13 @@ describe("fetchFeaturedFeed", () => {
         },
         news: [{ story: '<a href="./Limoges">Limoges</a> burns', links: [page("Limoges")] }, { links: [] }],
         onthisday: [{ year: 1994, text: "A treaty was signed", pages: [page("Agreed Framework")] }],
-        mostread: { articles: [page("Main Page"), page("Kim Jong Un", { views: 321 }), page("Special:Search")] },
+        mostread: {
+          articles: [
+            page("Main Page"),
+            page("Kim Jong Un", { views: 321, view_history: [{ date: "a", views: 100 }, { date: "b" }, { date: "c", views: 321 }] }),
+            page("Special:Search"),
+          ],
+        },
       }),
     );
 
@@ -52,6 +58,15 @@ describe("fetchFeaturedFeed", () => {
     expect(feed.news[0].pages.map((p) => p.title)).toEqual(["Limoges"]);
     expect(feed.onThisDay[0]).toMatchObject({ year: 1994, text: "A treaty was signed" });
     expect(feed.mostRead.map((p) => [p.title, p.views])).toEqual([["Kim Jong Un", 321]]);
+    expect(feed.mostRead[0].viewHistory).toEqual([100, 321]);
+  });
+
+  it("keeps the featured article's full-size image", async () => {
+    const tfa = page("Hongwu Emperor", { originalimage: { source: "//upload.wikimedia.org/full.jpg", width: 2000, height: 1500 } });
+    const feed = await fetchFeaturedFeed(new Date(2026, 9, 3), {
+      fetch: mockFetch(json({ tfa, image: {}, mostread: { articles: [page("A", { views: 1 })] } })),
+    });
+    expect(feed.featured?.image).toEqual({ src: "https://upload.wikimedia.org/full.jpg", width: 2000, height: 1500 });
   });
 
   it("tolerates a feed with sections missing", async () => {
