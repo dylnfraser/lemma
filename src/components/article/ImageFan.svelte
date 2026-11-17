@@ -5,17 +5,22 @@
     import { isKeyboardClick, preventMouseFocus } from "$lib/focus";
     import { escapeCloses } from "$lib/layers";
     import { lightbox, openLightbox } from "$lib/lightbox.svelte";
-    import { BLUR_PX, DURATION, EASE_OUT, motion } from "$lib/motion";
+    import { DURATION, EASE_OUT, motion } from "$lib/motion";
     import { overlayScrollbar } from "$lib/overlayScrollbar";
     import { searchOverlay } from "$lib/search/searchOverlay.svelte";
+    import "$lib/media/media.css";
+    import { holdStills } from "$lib/media/stillFrame";
+    import BlurImage from "./media/BlurImage.svelte";
 
     interface Props {
         images: ArticleImage[];
         /** A caption for the whole set ({{multiple image}}), shown instead of the front image's own caption. */
         caption?: string;
+        /** The set's figure number in the article ("fig. 3"); its pictures' own captions are 3a, 3b… */
+        number?: number;
     }
 
-    let { images, caption = "" }: Props = $props();
+    let { images, caption = "", number }: Props = $props();
 
     // Cards beyond this are hidden behind the stack (expanding shows them all).
     const MAX_FANNED = 4;
@@ -25,8 +30,10 @@
     const EASING = EASE_OUT;
     const DURATION_MS = 340;
     const STAGGER_MS = 14;
-    // The surrounding text glides with the height change, without overshoot.
+    // The surrounding text glides with the change of shape (stack to grid and back), without overshoot, a little
+    // slower than the pictures so the page settles after them.
     const HEIGHT_EASING = "cubic-bezier(0.25, 1, 0.5, 1)";
+    const HEIGHT_MS = DURATION.slow;
     // Final clip extends past the image so its drop shadow is never cut off when the clip is removed.
     const OPEN_CLIP = "inset(-48px -48px round 60px)";
 
@@ -50,7 +57,7 @@
     function animateHeight(element: HTMLElement, fromHeight: number) {
         const toHeight = element.getBoundingClientRect().height;
         element.animate([{ height: `${fromHeight}px` }, { height: `${toHeight}px` }], {
-            duration: DURATION_MS,
+            duration: HEIGHT_MS,
             easing: HEIGHT_EASING,
         });
     }
@@ -70,9 +77,14 @@
         });
     }
 
+    /** An element's corner radius in px (cards and pictures use the media radius, which may be a squircle's). */
+    function radiusOf(element: Element | null | undefined) {
+        return element ? Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0 : 0;
+    }
+
     function fadeIn(elements: Iterable<Element>, delay: number) {
         for (const element of elements) {
-            element.animate([{ opacity: 0, transform: "translateY(4px)", filter: `blur(${BLUR_PX}px)` }, { opacity: 1, transform: "none", filter: "none" }], {
+            element.animate([{ opacity: 0, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }], {
                 duration: motion(DURATION.base),
                 delay,
                 easing: EASE_OUT,
@@ -116,6 +128,7 @@
 
         animateHeight(grid, stackHeight);
 
+        const cardRadius = radiusOf(fanButton?.querySelector(".card"));
         grid.querySelectorAll<HTMLElement>("figure img").forEach((image, index) => {
             const target = centre(image.getBoundingClientRect());
             // Images that were hidden behind the stack emerge from the front card.
@@ -129,7 +142,7 @@
                 [
                     {
                         transform: `translate(${from.cx - target.cx}px, ${from.cy - target.cy}px) rotate(${from.angle}rad) scale(${scale})`,
-                        clipPath: `inset(${insetY}px ${insetX}px round ${18 / scale}px)`,
+                        clipPath: `inset(${insetY}px ${insetX}px round ${cardRadius / scale}px)`,
                         opacity: index < cards.length ? 1 : 0,
                     },
                     { transform: "none", clipPath: OPEN_CLIP, opacity: 1 },
@@ -169,9 +182,9 @@
 
     /** Reverse FLIP: render the stack, then fly each card back from its spot in the grid onto its fanned pose. */
     async function collapse({ focus = false }: { focus?: boolean } = {}) {
-        const images = [...(grid?.querySelectorAll<HTMLElement>("figure img") ?? [])].map((image) =>
-            centre(image.getBoundingClientRect()),
-        );
+        const gridImages = [...(grid?.querySelectorAll<HTMLElement>("figure img") ?? [])];
+        const images = gridImages.map((image) => centre(image.getBoundingClientRect()));
+        const imageRadius = radiusOf(gridImages[0]);
         const gridHeight = grid?.getBoundingClientRect().height ?? 0;
         focusAfterToggle = focus;
         expanded = false;
@@ -185,6 +198,7 @@
         const base = centre(box);
         const origin = { x: box.left + box.width * 0.5, y: box.top + box.height * 0.9 };
 
+        const cardRadius = radiusOf(fanButton.querySelector(".card"));
         fanButton.querySelectorAll<HTMLElement>(".card").forEach((card, index) => {
             const from = images[index];
             if (!from) return;
@@ -195,8 +209,8 @@
 
             card.animate(
                 [
-                    { transform: `translate(${tx}px, ${ty}px) scale(${scale})`, borderRadius: `${12 / scale}px` },
-                    { transform: getComputedStyle(card).transform, borderRadius: "18px" },
+                    { transform: `translate(${tx}px, ${ty}px) scale(${scale})`, borderRadius: `${imageRadius / scale}px` },
+                    { transform: getComputedStyle(card).transform, borderRadius: `${cardRadius}px` },
                 ],
                 { duration: DURATION_MS, delay: index * STAGGER_MS, easing: EASING, fill: "backwards" },
             );
@@ -224,13 +238,14 @@
 {#if expanded}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events (Escape anywhere stacks the images again; each photo is its own button) -->
     <div
-        class="expanded"
+        class="expanded media-breakout"
         id="{uid}-grid"
         tabindex="-1"
         aria-label={`${images.length} images. Press Escape to stack them again.`}
         role="group"
         bind:this={grid}
         use:focusWhenToggled
+        use:holdStills
         onclick={handleGridClick}
     >
         <div class="grid" class:strip use:overlayScrollbar={strip}>
@@ -239,13 +254,14 @@
                 <figure style:z-index={images.length - i}>
                     <button
                         type="button"
-                        class="zoomable"
+                        class="zoomable media-corners media-smooth"
                         aria-label={image.alt ? `View full screen: ${image.alt}` : `View image ${i + 1} full screen`}
                         onmousedown={preventMouseFocus}
                         onclick={(event) => openViewer(i, event)}
                     >
                         <!-- not lazy: the cards already loaded these, and the animation needs their real size -->
                         <img
+                            class="media-smooth"
                             alt={image.alt}
                             src={image.src}
                             width={image.width}
@@ -258,17 +274,24 @@
                         />
                     </button>
                     {#if image.caption}
-                        <figcaption>{@html image.caption}</figcaption>
+                        <figcaption class="field-note">
+                            {#if number}<span class="fig-number">fig. {number}{String.fromCharCode(97 + (i % 26))}</span>{/if}
+                            {@html image.caption}
+                        </figcaption>
                     {/if}
                 </figure>
             {/each}
         </div>
         {#if caption}
-            <p class="set-caption">{@html caption}</p>
+            <p class="set-caption field-note">
+                {#if number}<span class="fig-number">fig. {number}</span>{/if}
+                {@html caption}
+            </p>
         {/if}
     </div>
 {:else}
-    <figure class="fan-figure">
+    <!-- under reduced motion, animated GIFs show their first frame (stillFrame.ts) -->
+    <figure class="fan-figure" use:holdStills>
         <button
             type="button"
             class="fan"
@@ -284,17 +307,18 @@
             {#each fanned as image, i}
                 {@const t = cardTransform(i)}
                 <span
-                    class="card"
+                    class="card media-smooth"
+                    style:--i={i}
                     style:--x="{t.x}%"
                     style:--y="{t.y}%"
                     style:--r="{t.rotate}deg"
                     style:z-index={fanned.length - i}
                 >
-                    <img
+                    <BlurImage
                         alt=""
                         src={image.src}
-                        class:invert-dark={image.invertInDarkMode}
-                        class:light-backing={image.lightBacking}
+                        fit="cover"
+                        imageClass={[image.invertInDarkMode && "invert-dark", image.lightBacking && "light-backing"].filter(Boolean).join(" ")}
                         loading="lazy"
                         decoding="async"
                     />
@@ -302,7 +326,10 @@
             {/each}
         </button>
         {#if caption || images[0].caption}
-            <figcaption>{@html caption || images[0].caption}</figcaption>
+            <figcaption class="field-note">
+                {#if number}<span class="fig-number">fig. {number}</span>{/if}
+                {@html caption || images[0].caption}
+            </figcaption>
         {/if}
     </figure>
 {/if}
@@ -340,42 +367,37 @@
         position: absolute;
         inset: 0;
         overflow: hidden;
-        border-radius: 18px;
+        border-radius: var(--media-radius, var(--radius-sm));
         background: var(--bg-color);
-        box-shadow:
-            0 1px 2px color-mix(in oklch, var(--shadow-color) 60%, transparent),
-            0 10px 24px -14px var(--shadow-color);
+        box-shadow: var(--shadow-1);
         transform: translate(var(--x), var(--y)) rotate(var(--r));
         transform-origin: 50% 90%;
-        transition: transform var(--dur-slow) var(--ease-out);
-
-        img {
-            display: block;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
+        /* settles back calmly */
+        transition: transform var(--dur-base) var(--ease-out);
     }
 
-    /* on hover the stack loosens a touch, like nudging a pile of photos */
+    /* On hover the cards spread further apart, turning about a point near their foot like a hand fanning out a few
+       cards: each a beat after the one in front, on the spring, so the spread has a little give. */
+    .fan:is(:hover, :focus-visible) .card {
+        transition:
+            transform var(--dur-base) var(--ease-spring) calc(var(--i) * 25ms);
+    }
+
     .fan:is(:hover, :focus-visible) .card:not(:first-child) {
-        transform: translate(calc(var(--x) * 1.35), calc(var(--y) * 1.2)) rotate(calc(var(--r) * 1.3));
+        transform: translate(calc(var(--x) * 1.7), calc(var(--y) * 1.3)) rotate(calc(var(--r) * 1.75));
     }
 
     .fan:is(:hover, :focus-visible) .card:first-child {
-        transform: translateY(-1%);
+        transform: translateY(-1.5%);
     }
 
 
+    /* captions are field notes (media.css); wrapping is inherited from the article: pretty, except in Safari */
     .fan-figure > figcaption,
     figcaption {
         max-width: 52ch;
-        margin: 1.1rem auto 0;
-        font-size: 0.8rem;
-        line-height: 1.5;
+        margin: var(--space-5) auto 0;
         text-align: center;
-        /* wrapping is inherited from the article: pretty, except in Safari (see .article-body) */
-        color: var(--muted);
     }
 
     /* ---------- expanded grid ---------- */
@@ -383,8 +405,8 @@
     .expanded {
         /* positions the strip's scrollbar */
         position: relative;
-        margin: 2.25rem 0;
-        border-radius: 14px;
+        margin-block: 2.25rem;
+        border-radius: var(--radius-sm);
         cursor: zoom-out;
 
         &:focus {
@@ -397,7 +419,7 @@
     .grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
-        gap: 1.25rem;
+        gap: var(--space-5);
         align-items: start;
 
         figure {
@@ -413,25 +435,25 @@
             height: auto;
             max-height: min(28rem, 65dvh);
             margin-inline: auto;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px -14px var(--shadow-color);
+            border-radius: var(--media-radius, var(--radius-sm));
+                box-shadow: none;
         }
 
         figcaption {
-            margin-top: 0.6rem;
+            margin-top: var(--space-3);
         }
     }
 
     /* a row of same-height pictures that scrolls sideways, snapping from one to the next */
     .grid.strip {
         display: flex;
-        gap: 1rem;
+        gap: var(--space-4);
         align-items: flex-start;
         overflow-x: auto;
         overscroll-behavior-x: contain;
         scroll-snap-type: x mandatory;
         scroll-padding-inline: 1.25rem;
-        padding: 0.5rem 1.25rem 1rem;
+        padding: var(--space-2) var(--space-5) var(--space-4);
         margin-inline: -1.25rem;
         /* the row fades out at its edges, hinting that there's more */
         mask-image: linear-gradient(to right, transparent, black 1.25rem, black calc(100% - 1.25rem), transparent);
@@ -464,12 +486,12 @@
         margin-inline: auto;
         padding: 0;
         border: none;
-        border-radius: 12px;
+        border-radius: var(--media-radius, var(--radius-sm));
         background: none;
         cursor: zoom-in;
     }
 
-    :global([data-scheme="dark"]) img.invert-dark {
+    :global([data-scheme="dark"]) :global(img.invert-dark) {
         filter: invert(1) hue-rotate(180deg);
     }
 
@@ -482,11 +504,7 @@
     /* the caption for the whole set, under the expanded grid */
     .set-caption {
         max-width: 52ch;
-        margin: 1rem auto 0;
-        font-size: 0.8rem;
-        line-height: 1.5;
+        margin: var(--space-4) auto 0;
         text-align: center;
-        /* wrapping is inherited from the article: pretty, except in Safari (see .article-body) */
-        color: var(--muted);
     }
 </style>

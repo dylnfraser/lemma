@@ -24,16 +24,17 @@
     import { preventMouseFocus } from "$lib/focus";
     import { escapeCloses } from "$lib/layers";
     import { closeLightbox, lightbox } from "$lib/lightbox.svelte";
-    import { BLUR_PX, DURATION, EASE_OUT, motion } from "$lib/motion";
+    import { DURATION, EASE_OUT, motion } from "$lib/motion";
     import ChevronIcon from "../icons/ChevronIcon.svelte";
     import Icon from "../icons/Icon.svelte";
+    import "$lib/media/media.css";
 
     const OPEN_MS = 260;
     const CLOSE_MS = 210;
     // quick start, soft landing: feels snappier than a plain ease-out at the same duration
     const SNAP = "cubic-bezier(0.16, 1, 0.3, 1)";
-    // the frame's resting corners and shadow (keep in step with the styles below)
-    const FRAME_CLIP = "inset(0px 0px round 8px)";
+    // the frame's resting shadow (keep in step with the styles below); its corners are read from the frame itself
+    const frameClip = () => `inset(0px 0px round ${(frame && Number.parseFloat(getComputedStyle(frame).borderTopLeftRadius)) || 0}px)`;
     const FRAME_SHADOW = "0 30px 80px -20px rgb(0 0 0 / 45%)";
     const NO_SHADOW = "0 0px 0px 0px rgb(0 0 0 / 0%)";
     const SWIPE_PX = 50;
@@ -162,10 +163,15 @@
         return clampPan(next, to.x - box.cx - localX * next, to.y - box.cy - localY * next);
     }
 
-    /** Actual size of the sharpest copy loaded, but always at least 2× so small images still zoom usefully. */
+    /**
+     * How far a click zooms: to actual size of the sharpest copy loaded, but between 1.6× and 2.2×, so it's a calm
+     * step closer rather than a lurch (the wheel and pinching go further, up to MAX_ZOOM).
+     */
+    const CLICK_ZOOM_MIN = 1.6;
+    const CLICK_ZOOM_MAX = 2.2;
     function fullZoom() {
         const natural = (hiResLoaded ? hiResImage : baseImage)?.naturalWidth ?? 0;
-        return Math.min(MAX_ZOOM, Math.max(2, natural / layoutBox().width));
+        return Math.min(CLICK_ZOOM_MAX, Math.max(CLICK_ZOOM_MIN, natural / layoutBox().width));
     }
 
     const viewportCentre = (): Point => ({ x: innerWidth / 2, y: innerHeight / 2 });
@@ -204,7 +210,7 @@
             // nothing on screen to fly out of (opened from the keyboard far away, or a thumbnail scrolled off): it pops in
             if (!from || !isOnScreen(from)) {
                 frame.animate(
-                    [{ opacity: 0, transform: "scale(0.96)", filter: `blur(${BLUR_PX}px)` }, { opacity: 1, transform: "none", filter: "none" }],
+                    [{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1, transform: "none" }],
                     { duration: motion(DURATION.base), easing: EASE_OUT },
                 );
                 return;
@@ -212,7 +218,7 @@
             const pose = thumbnailPose(from, frame.getBoundingClientRect());
             const timing = { duration: motion(OPEN_MS), easing: SNAP };
             frame.animate([{ transform: pose.transform, boxShadow: NO_SHADOW }, { transform: "none", boxShadow: FRAME_SHADOW }], timing);
-            crop.animate([{ clipPath: pose.clip }, { clipPath: FRAME_CLIP }], timing);
+            crop.animate([{ clipPath: pose.clip }, { clipPath: frameClip() }], timing);
         });
 
     });
@@ -283,7 +289,7 @@
                 ],
                 timing,
             );
-            crop.animate([{ clipPath: FRAME_CLIP }, { clipPath: pose.clip }], timing);
+            crop.animate([{ clipPath: frameClip() }, { clipPath: pose.clip }], timing);
             await animation.finished.catch(() => {});
         }
 
@@ -299,7 +305,7 @@
         zoom = UNZOOMED;
         lightbox.index = (lightbox.index + delta + count) % count;
         tick().then(() =>
-            frame?.animate([{ opacity: 0, transform: `translateX(${delta * 24}px)`, filter: `blur(${BLUR_PX}px)` }, { opacity: 1, transform: "none", filter: "none" }], {
+            frame?.animate([{ opacity: 0, transform: `translateX(${delta * 24}px)` }, { opacity: 1, transform: "none" }], {
                 duration: motion(DURATION.base),
                 easing: EASE_OUT,
             }),
@@ -507,7 +513,7 @@
                 bind:this={stage}
                 style:transform="translate({zoom.x + drag.x}px, {zoom.y + drag.y}px) scale({zoom.scale})"
             >
-                <div class="frame" bind:this={frame} style:--ar={aspect}>
+                <div class="frame media-smooth" bind:this={frame} style:--ar={aspect}>
                     <!-- cropped to a thumbnail's shape while the picture flies to and from it -->
                     <div class="crop" bind:this={crop}>
                         <img
@@ -599,7 +605,7 @@
         z-index: 40;
         display: grid;
         place-items: center;
-        padding: 4.5rem 1rem 1.5rem;
+        padding: 4.5rem var(--space-4) var(--space-6);
         cursor: zoom-out;
         /* every gesture (swipe, pinch, drag to dismiss) is handled here */
         touch-action: none;
@@ -662,7 +668,7 @@
     figure {
         display: grid;
         justify-items: center;
-        gap: 1rem;
+        gap: var(--space-4);
         margin: 0;
         max-width: 100%;
     }
@@ -672,18 +678,23 @@
         position: relative;
         /* a zoomed picture covers the caption */
         z-index: 1;
-        transition: transform var(--dur-base) var(--ease-out);
+        /* zooming in or out glides rather than snaps: a little longer, eased at both ends */
+        transition: transform var(--dur-slow) cubic-bezier(0.33, 0.8, 0.3, 1);
     }
 
     .frame {
         position: relative;
         overflow: hidden;
-        border-radius: 8px;
-        box-shadow: 0 30px 80px -20px rgb(0 0 0 / 45%);
+        border-radius: var(--media-radius, var(--radius-sm));
+        box-shadow: var(--shadow-3);
         /* largest size that fits the viewport while keeping the picture's shape */
-        width: min(92vw, 1400px, calc((100dvh - 11rem) * var(--ar, 1.5)));
+        width: min(92vw, 1400px, calc((100dvh - 12.5rem) * var(--ar, 1.5)));
         aspect-ratio: var(--ar, auto);
         cursor: zoom-in;
+        /* stepping to a picture of another shape, the frame eases into it rather than jumping (Lisse's ~420ms) */
+        transition:
+            width var(--dur-slow) var(--ease-out),
+            aspect-ratio var(--dur-slow) var(--ease-out);
 
         .crop {
             position: relative;
@@ -722,14 +733,15 @@
         max-width: 60ch;
         /*
          * Long captions (e.g. a map's full key) scroll instead of running off the screen. They get whatever height is
-         * left under the picture (viewport − padding 6rem − gap 1rem − picture), between 3rem and 9rem.
+         * left under the picture (viewport − padding 6rem − gap 1rem − picture), between 4.5rem and 12rem: room for a
+         * two-line caption and its credit line without either being cut off.
          */
-        --picture-height: min(calc(92vw / var(--ar, 1.5)), calc(1400px / var(--ar, 1.5)), calc(100dvh - 11rem));
-        max-height: clamp(3rem, calc(100dvh - 7rem - var(--picture-height)), 9rem);
+        --picture-height: min(calc(92vw / var(--ar, 1.5)), calc(1400px / var(--ar, 1.5)), calc(100dvh - 12.5rem));
+        max-height: clamp(4.5rem, calc(100dvh - 7rem - var(--picture-height)), 12rem);
         overflow-y: auto;
         overscroll-behavior: contain;
         scrollbar-width: thin;
-        font-size: 0.85rem;
+        font-size: var(--text-sm);
         line-height: 1.5;
         text-align: center;
         text-wrap: pretty;
@@ -739,7 +751,7 @@
         transition: opacity var(--dur-fast);
 
         &.more {
-            mask-image: linear-gradient(to bottom, black calc(100% - 1.75rem), transparent);
+            mask-image: linear-gradient(to bottom, black calc(100% - 1rem), transparent);
         }
 
         &.hidden {
@@ -755,7 +767,7 @@
 
     /* citations look as they do in the article: small, muted, no brackets */
     figcaption :global(sup.reference) {
-        font-size: 0.7em;
+        font-size: var(--em-xs);
         line-height: 0;
     }
 
@@ -765,7 +777,7 @@
 
     figcaption :global(sup.reference a) {
         color: var(--muted);
-        font-weight: 600;
+        font-weight: var(--weight-strong);
         text-decoration: none;
     }
 
@@ -796,8 +808,8 @@
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        margin-top: 0.4rem;
-        font-size: 0.75rem;
+        margin-top: var(--space-2);
+        font-size: var(--text-xs);
         color: var(--muted);
 
         .sep {
@@ -814,7 +826,7 @@
         .artist,
         .license,
         .sep {
-            animation: fade-in var(--dur-base) var(--ease-out) backwards;
+            animation: fade-in var(--dur-enter) var(--ease-out) backwards;
         }
 
         .artist {
@@ -842,7 +854,7 @@
         transition:
             background-color var(--dur-fast),
             border-color var(--dur-fast),
-            scale var(--dur-instant) var(--ease-out);
+            var(--press-transition);
 
         &:hover {
             background: var(--bg-color);

@@ -36,7 +36,8 @@ export function openLightboxFromClick(event: MouseEvent, images: ArticleImage[])
   if (!button || !container.contains(button)) return;
 
   event.preventDefault();
-  const sources = [...container.querySelectorAll<HTMLElement>("[data-lightbox-index] img")];
+  // (not the blurred stand-in a picture still loading sits over: see enhanceMedia.ts)
+  const sources = [...container.querySelectorAll<HTMLElement>("[data-lightbox-index] img:not(.stand-in)")];
   openLightbox(images, Number(button.dataset.lightboxIndex), sources, isKeyboardClick(event));
 }
 

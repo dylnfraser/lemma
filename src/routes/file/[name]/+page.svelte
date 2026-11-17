@@ -5,6 +5,8 @@
     import ErrorState from "../../../components/ErrorState.svelte";
     import ReaderLayout from "../../../components/ReaderLayout.svelte";
     import Icon from "../../../components/icons/Icon.svelte";
+    import BlurImage from "../../../components/article/media/BlurImage.svelte";
+    import "$lib/media/media.css";
 
     let { data } = $props();
 
@@ -12,14 +14,12 @@
     let error = $state<unknown>(null);
     let file = $state.raw<FileDetails | null>(null);
     let attempt = $state(0);
-    let loaded = $state(false);
 
     $effect(() => {
         const name = data.name;
         void attempt;
         const controller = new AbortController();
         status = "loading";
-        loaded = false;
         fetchFile(name, { signal: controller.signal }).then(
             (details) => {
                 file = details;
@@ -36,6 +36,9 @@
 
     let title = $derived(data.name.replace(/\.[a-z0-9]+$/i, ""));
     let isImage = $derived(file ? /^image\//.test(file.mime) : true);
+    // While the file's details load, a 20px copy of the picture (Commons redirects to it) stands in, blurred.
+    let standIn = $derived(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(data.name)}?width=20`);
+    let standInFailed = $state(false);
 </script>
 
 <svelte:head>
@@ -62,12 +65,16 @@
             {/if}
         </div>
     {:else if status === "loading" || !file}
-        <div class="picture skeleton" role="status" aria-label="Loading the file"></div>
+        <div class="picture skeleton media-smooth" role="status" aria-label="Loading the file">
+            {#if !standInFailed}
+                <img class="stand-in" src={standIn} alt="" aria-hidden="true" onerror={() => (standInFailed = true)} />
+            {/if}
+        </div>
     {:else}
-        <figure class="picture" class:loaded style:--ar={file.width && file.height ? file.width / file.height : undefined}>
+        <figure class="picture media-smooth" class:image={isImage} style:--ar={file.width && file.height ? file.width / file.height : undefined}>
             {#if isImage}
                 <a href={file.originalUrl} target="_blank" rel="noopener noreferrer" aria-label="Open the original file">
-                    <img src={file.src} alt={title} width={file.width} height={file.height} onload={() => (loaded = true)} />
+                    <BlurImage src={file.src} alt={title} width={file.width} height={file.height} imageClass="file-picture" />
                 </a>
             {:else}
                 <a class="download with-icon" href={file.originalUrl} target="_blank" rel="noopener noreferrer">
@@ -125,16 +132,16 @@
 
 <style>
     .page-header {
-        margin: 1.5rem 0 1.5rem;
+        margin: var(--space-6) 0 var(--space-6);
     }
 
     .kicker {
         display: flex;
         align-items: center;
-        gap: 0.35rem;
-        margin: 0 0 0.5rem;
-        font-size: 0.72rem;
-        font-weight: 650;
+        gap: var(--space-1);
+        margin: 0 0 var(--space-2);
+        font-size: var(--text-xs);
+        font-weight: var(--weight-strong);
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--muted);
@@ -142,8 +149,8 @@
 
     h1 {
         margin: 0;
-        font-size: clamp(1.7rem, 1.4rem + 1.4vw, 2.3rem);
-        font-weight: 600;
+        font-size: var(--text-display);
+        font-weight: var(--weight-strong);
         line-height: 1.15;
         overflow-wrap: anywhere;
         text-wrap: balance;
@@ -152,46 +159,40 @@
     .picture {
         display: grid;
         place-items: center;
-        margin: 0 0 1.5rem;
+        margin: 0 0 var(--space-6);
         aspect-ratio: var(--ar, 1.5);
         max-height: 75vh;
-        border-radius: 12px;
+        border-radius: var(--media-radius);
         overflow: hidden;
         background: color-mix(in oklch, var(--secondary) 35%, var(--bg-color));
 
-        a {
-            display: contents;
+        /* a picture's own box takes its shape, without a backdrop showing round it */
+        &.image {
+            background: none;
         }
 
-        img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            opacity: 0;
-            transition: opacity var(--dur-slow) var(--ease-out);
+        a {
+            display: contents;
             cursor: zoom-in;
         }
 
-        &.loaded img {
-            opacity: 1;
-        }
-
         .download {
-            font-weight: 600;
+            font-weight: var(--weight-strong);
         }
 
-        &.skeleton {
-            animation: pulse 1.4s ease-in-out infinite;
-
-            @media (prefers-reduced-motion: reduce) {
-                animation: none;
-            }
+        /* the blurred stand-in, scaled past its edges so they don't show (the only blur in an entrance) */
+        .stand-in {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: blur(var(--space-3));
+            scale: 1.1;
         }
     }
 
 
     .description {
-        font-size: 1.05rem;
+        font-size: var(--text-base);
         line-height: var(--leading);
         text-wrap: pretty;
 
@@ -203,21 +204,21 @@
     .facts {
         display: grid;
         gap: 0;
-        margin: 1.25rem 0;
+        margin: var(--space-5) 0;
         border-top: 1px solid var(--rule);
 
         div {
             display: grid;
             grid-template-columns: 7rem 1fr;
-            gap: 1rem;
-            padding: 0.55rem 0;
+            gap: var(--space-4);
+            padding: var(--space-2) 0;
             border-bottom: 1px solid var(--rule);
-            font-size: 0.9rem;
+            font-size: var(--text-sm);
             line-height: 1.5;
         }
 
         dt {
-            font-weight: 600;
+            font-weight: var(--weight-strong);
             color: var(--muted);
         }
 
@@ -230,8 +231,8 @@
 
     .links {
         display: flex;
-        gap: 1.25rem;
-        font-size: 0.85rem;
+        gap: var(--space-5);
+        font-size: var(--text-sm);
 
         a {
             color: var(--muted);
@@ -244,12 +245,12 @@
     }
 
     h2 {
-        margin: 2rem 0 0.75rem;
+        margin: var(--space-7) 0 var(--space-3);
         padding: 0;
         border: none;
         font-family: default-sans;
-        font-size: 0.72rem;
-        font-weight: 650;
+        font-size: var(--text-xs);
+        font-weight: var(--weight-strong);
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--muted);
@@ -258,7 +259,7 @@
     .used-in {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.4rem;
+        gap: var(--space-2);
         margin: 0;
         padding: 0;
         list-style: none;

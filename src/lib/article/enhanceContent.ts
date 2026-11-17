@@ -1,3 +1,4 @@
+import { enhanceMedia } from "$lib/media/enhanceMedia";
 import { markComputedDarkBackgrounds } from "./darkColors";
 
 /**
@@ -222,10 +223,10 @@ function makeCollapsible(element: HTMLElement) {
       for (const part of parts.slice(0, 40)) {
         part.animate(
           [
-            { opacity: 0, translate: "0 -4px", filter: "blur(4px)" },
-            { opacity: 1, translate: "0 0", filter: "blur(0)" },
+            { opacity: 0, translate: "0 -3px" },
+            { opacity: 1, translate: "0 0" },
           ],
-          { duration: 320, easing: EASE_OUT },
+          { duration: 240, easing: EASE_OUT },
         );
       }
     }
@@ -240,4 +241,6 @@ export function enhanceContent(node: HTMLElement) {
   // collapsibles nested in collapsibles work independently
   for (const element of node.querySelectorAll<HTMLElement>(".mw-collapsible")) makeCollapsible(element);
   if (node.matches(".mw-collapsible")) makeCollapsible(node);
+  // pictures arrive over a blurred stand-in; short clips play as moving pictures
+  return enhanceMedia(node);
 }
