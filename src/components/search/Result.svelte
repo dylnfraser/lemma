@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { matchParts } from "$lib/search/highlight";
     import Icon from "../icons/Icon.svelte";
+    import ListRow from "../ui/ListRow.svelte";
 
     interface Props {
         id: string;
         title: string;
-        /** The query the results were found for; the matching part of the title is emphasised. */
+        /** What's been typed; the letters of the title that match it are drawn in the accent. */
         query?: string;
         desc?: string;
         imgsrc?: string;
@@ -16,134 +18,65 @@
 
     let { id, title, query = "", desc = "", imgsrc = "", href, active = false, onhover, onselect }: Props = $props();
 
-    // Split the title around the first case-insensitive match of the query.
-    let parts = $derived.by(() => {
-        const at = query ? title.toLowerCase().indexOf(query.trim().toLowerCase()) : -1;
-        if (at === -1) return { before: title, match: "", after: "" };
-        const end = at + query.trim().length;
-        return { before: title.slice(0, at), match: title.slice(at, end), after: title.slice(end) };
-    });
-
-    function getInitials(value: string) {
-        const words = value.trim().split(/\s+/).filter(Boolean);
-
-        if (words.length >= 2) {
-            return `${words[0][0]}${words[1][0]}`.toUpperCase();
-        }
-
-        return value.trim().slice(0, 2).toUpperCase();
-    }
+    let parts = $derived(matchParts(title, query));
 </script>
 
-<a
+<ListRow
     {id}
-    class:active
-    class="res"
+    class="res{active ? ' active' : ''}"
     {href}
+    {title}
+    description={desc}
+    thumbnail={imgsrc}
     role="option"
     aria-selected={active}
-    tabindex="-1"
+    tabindex={-1}
     onpointermove={onhover}
     onclick={onselect}
 >
-    {#if imgsrc}
-        <img alt="" src={imgsrc} />
-    {:else}
-        <span class="placeholder" aria-hidden="true">{getInitials(title)}</span>
-    {/if}
-    <span class="text">
-        <span class="title">{parts.before}{#if parts.match}<mark>{parts.match}</mark>{/if}{parts.after}</span>
-        {#if desc}
-            <span class="desc">{desc}</span>
-        {/if}
-    </span>
-    <kbd class="enter" aria-hidden="true"><Icon name="corner-down-left" size="0.75rem" /></kbd>
-</a>
+    {#snippet titleContent()}{#each parts as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{/snippet}
+    {#snippet meta()}<kbd class="enter" aria-hidden="true"><Icon name="corner-down-left" size="0.75rem" /></kbd>{/snippet}
+</ListRow>
 
 <style>
-    .res {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        min-height: 44px;
-        padding: 4px 8px 4px 4px;
-        box-sizing: border-box;
+    /* a dropdown row: smaller than a page list's, but the same row */
+    :global(.list-row.res) {
+        --list-thumb: 2.25rem;
+        --bleed: var(--space-1);
+        margin: 0;
+        padding-block: var(--space-1);
         cursor: pointer;
         user-select: none;
-        color: inherit;
-        text-decoration: none;
-        border-radius: 8px;
         transition: background-color var(--dur-instant) ease;
     }
 
-    .res.active {
+    :global(.list-row.res.active) {
         background: var(--hover-fill);
     }
 
-    .text {
-        display: grid;
-        flex: 1;
-        min-width: 0;
-        line-height: 1.25;
+    :global(.list-row.res .title) {
+        font-size: var(--text-sm);
     }
 
-    .title,
-    .desc {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+    :global(.list-row.res .description) {
+        font-size: var(--text-xs);
     }
 
-    .title {
-        font-family: var(--display-font);
-        font-size: 0.9rem;
-    }
-
-    mark {
+    /* the typed letters, as they match, in the accent */
+    :global(.list-row.res mark) {
         background: none;
-        color: inherit;
-        font-weight: 650;
-    }
-
-    .desc {
-        font-size: 0.75rem;
-        color: var(--muted);
-    }
-
-    img,
-    .placeholder {
-        flex: none;
-        width: 34px;
-        height: 34px;
-        border-radius: 7px;
-    }
-
-    img {
-        object-fit: cover;
-        background: var(--secondary);
-        outline: 1px solid var(--image-edge);
-        outline-offset: -1px;
-    }
-
-    .placeholder {
-        display: grid;
-        place-items: center;
-        background: color-mix(in oklch, var(--accent) 10%, var(--secondary));
-        color: color-mix(in oklch, var(--accent) 55%, var(--text-color));
-        font-size: 0.65rem;
-        font-weight: 700;
-        letter-spacing: 0.06em;
+        color: var(--accent);
+        transition: color var(--dur-fast);
     }
 
     /* a keycap (app.css), shown on the active result */
     .enter {
-        flex: none;
         color: var(--muted);
         opacity: 0;
         transition: opacity var(--dur-fast) ease;
     }
 
-    .res.active .enter {
+    :global(.list-row.res.active) .enter {
         opacity: 1;
     }
 

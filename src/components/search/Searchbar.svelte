@@ -1,11 +1,19 @@
 <script lang="ts">
     import { goto } from "$app/navigation";
+    import { page } from "$app/state";
     import { onMount } from "svelte";
+    import { prefersReducedMotion } from "svelte/motion";
     import { getSearchPath } from "$lib/api/search";
     import { searchArticles, WikipediaError, type WikipediaSearchResult } from "$lib/api/wikipedia";
     import { getArticlePath } from "$lib/article/articleUtils";
     import { preventMouseFocus } from "$lib/focus";
+    import { library } from "$lib/library.svelte";
     import { pop } from "$lib/motion";
+    import { recentSearches } from "$lib/search/recentSearches.svelte";
+    import { isTypingTarget } from "$lib/search/searchOverlay.svelte";
+    import { trail } from "$lib/trail.svelte";
+    import Label from "../ui/Label.svelte";
+    import ListRow from "../ui/ListRow.svelte";
     import SearchIcon from "../icons/SearchIcon.svelte";
     import Icon from "../icons/Icon.svelte";
     import Result from "./Result.svelte";
@@ -18,9 +26,11 @@
         onDismiss?: () => void;
         /** Show the "/" shortcut in the empty field (for pages where the shortcut focuses this bar). */
         shortcutHint?: boolean;
+        /** Real titles to suggest in the placeholder ("Try Ramayana"), typed in one after another while the field is idle. */
+        suggestions?: readonly string[];
     }
 
-    let { autofocus = false, initialQuery = "", suggestInitialQuery = true, onDismiss, shortcutHint = false }: Props = $props();
+    let { autofocus = false, initialQuery = "", suggestInitialQuery = true, onDismiss, shortcutHint = false, suggestions = [] }: Props = $props();
 
     const debounceMs = 200;
     const uid = $props.id();
@@ -39,11 +49,95 @@
     let activeRequest: AbortController | undefined;
 
     let trimmedQuery = $derived(query.trim());
-    let showPanel = $derived(trimmedQuery.length > 0 && (isLoading || !!errorMessage || !!searchedQuery));
+    let focused = $state(false);
+
+    // With nothing typed, the open field offers a way back in: the last few searches, and the articles on the current
+    // reading trail (or, with no trail, the last few read). The page being read isn't offered.
+    const RECENT = 3;
+    let recentQueries = $derived(recentSearches.queries.slice(0, RECENT));
+    let recentArticles = $derived.by(() => {
+        const here = page.url.pathname;
+        const fromTrail = [...trail.titles].reverse();
+        const titles = (fromTrail.length > 0 ? fromTrail : library.history.map((entry) => entry.title))
+            .filter((title) => getArticlePath(title) !== here)
+            .slice(0, RECENT);
+        return titles.map((title) => library.history.find((entry) => entry.title === title) ?? { title, description: "", thumbnail: "" });
+    });
+    let recentFromTrail = $derived(trail.titles.length > 0);
+    let showRecent = $derived(focused && !trimmedQuery && recentQueries.length + recentArticles.length > 0);
+
+    let showPanel = $derived(showRecent || (trimmedQuery.length > 0 && (isLoading || !!errorMessage || !!searchedQuery)));
     // Previous results stay visible while the next query loads so the list doesn't flicker on every keystroke.
     // The last option is always "Search all of Wikipedia", so there's something to choose even with no title matches.
-    let showOptions = $derived(showPanel && !errorMessage && !!searchedQuery);
+    let showOptions = $derived(showRecent || (showPanel && !errorMessage && !!searchedQuery));
     let searchAllIndex = $derived(results.length);
+    let lastIndex = $derived(showRecent ? recentQueries.length + recentArticles.length - 1 : searchAllIndex);
+
+    function rememberQuery() {
+        if (trimmedQuery) recentSearches.add(trimmedQuery);
+    }
+
+    function useRecent(recent: string) {
+        query = recent;
+        clearTimeout(debounceTimer);
+        activeIndex = -1;
+        search(recent);
+        inputBox?.focus();
+    }
+
+    function removeRecent(recent: string) {
+        const index = recentQueries.indexOf(recent);
+        recentSearches.remove(recent);
+        // the highlight stays on the row now in its place
+        if (activeIndex > lastIndex) activeIndex = lastIndex;
+        else if (index < activeIndex) activeIndex--;
+    }
+
+    // The placeholder thinks out loud while the field sits idle: a real title from today's most read, typed a letter
+    // at a time ("Try Ramayana"), then the next. It stops the moment the field has focus or anything is typed. With
+    // reduced motion the titles change whole, and less often.
+    const PLACEHOLDER = "Search Wikipedia";
+    let placeholder = $state(PLACEHOLDER);
+    let idle = $derived(!focused && query === "");
+    let ideas = $derived(suggestions.filter((title) => title.length <= 30));
+
+    $effect(() => {
+        placeholder = PLACEHOLDER;
+        if (!idle || ideas.length === 0) return;
+        const titles = ideas;
+        const still = prefersReducedMotion.current;
+        let timer: ReturnType<typeof setTimeout>;
+        let next = 0;
+
+        const show = () => {
+            if (document.hidden) {
+                timer = setTimeout(show, 2000);
+                return;
+            }
+            const text = `Try ${titles[next++ % titles.length]}`;
+            if (still) {
+                placeholder = text;
+                timer = setTimeout(show, 9000);
+                return;
+            }
+            let typed = 4; // "Try " arrives at once
+            const type = () => {
+                placeholder = text.slice(0, ++typed);
+                timer = typed < text.length ? setTimeout(type, 45 + Math.random() * 50) : setTimeout(show, 3200);
+            };
+            type();
+        };
+        timer = setTimeout(show, 2500);
+        return () => clearTimeout(timer);
+    });
+
+    // the "/" keycap goes down while the key is held, as a real key would
+    let slashDown = $state(false);
+    function handleWindowKey(event: KeyboardEvent) {
+        if (!shortcutHint || event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+        if (event.type === "keydown" && isTypingTarget(event.target) && event.target !== inputBox) return;
+        slashDown = event.type === "keydown";
+    }
 
     function clearQuery() {
         query = "";
@@ -109,6 +203,7 @@
 
         clearTimeout(debounceTimer);
         activeRequest?.abort();
+        rememberQuery();
         // the overlay goes as soon as the choice is made (as clicking a result does), not once the article arrives
         onDismiss?.();
         await goto(getArticlePath(trimmedTitle));
@@ -118,6 +213,7 @@
         if (!trimmedQuery) return;
         clearTimeout(debounceTimer);
         activeRequest?.abort();
+        rememberQuery();
         onDismiss?.();
         await goto(getSearchPath(trimmedQuery));
     }
@@ -144,6 +240,10 @@
             if (acceptCompletion()) event.preventDefault();
             return;
         }
+        if (showRecent) {
+            handleRecentKeydown(event);
+            return;
+        }
         if (event.key === "Enter") {
             event.preventDefault();
             if (showOptions && activeIndex === searchAllIndex) searchEverything();
@@ -167,6 +267,30 @@
         }
     }
 
+    function handleRecentKeydown(event: KeyboardEvent) {
+        const recent = recentQueries[activeIndex];
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            activeIndex = event.key === "ArrowDown" ? Math.min(activeIndex + 1, lastIndex) : Math.max(activeIndex - 1, -1);
+        } else if (event.key === "Enter" && activeIndex >= 0) {
+            event.preventDefault();
+            if (recent !== undefined) useRecent(recent);
+            else openArticle(recentArticles[activeIndex - recentQueries.length].title);
+        } else if ((event.key === "Delete" || (event.key === "Backspace" && event.shiftKey)) && recent !== undefined) {
+            event.preventDefault();
+            removeRecent(recent);
+        } else if (event.key === "Escape") {
+            event.preventDefault();
+            if (onDismiss) onDismiss();
+            else inputBox?.blur();
+        }
+    }
+
+    // with nothing typed, nothing is highlighted until the arrows are used
+    $effect(() => {
+        if (showRecent) activeIndex = -1;
+    });
+
     onMount(() => {
         if (autofocus) focus();
         if (trimmedQuery && suggestInitialQuery) search(trimmedQuery);
@@ -178,7 +302,16 @@
     });
 </script>
 
-<div class="search" class:open={showPanel}>
+<svelte:window onkeydown={handleWindowKey} onkeyup={handleWindowKey} onblur={() => (slashDown = false)} />
+
+<div
+    class="search"
+    class:open={showPanel}
+    onfocusin={() => (focused = true)}
+    onfocusout={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) focused = false;
+    }}
+>
     <div class="searchbar">
         <span class="search-icon" class:loading={isLoading} class:has-thumb={!!(completion && top?.thumbnail)}>
             <SearchIcon />
@@ -199,7 +332,7 @@
                 onkeydown={handleKeydown}
                 type="search"
                 role="combobox"
-                placeholder="Search Wikipedia"
+                {placeholder}
                 aria-label="Search Wikipedia articles"
                 aria-autocomplete="list"
                 aria-controls={listboxId}
@@ -223,12 +356,12 @@
                 <Icon name="x" size="0.75rem" />
             </button>
         {:else if shortcutHint}
-            <kbd class="shortcut-hint" aria-hidden="true" title="Press / to search">/</kbd>
+            <kbd class="shortcut-hint" class:pressed={slashDown} aria-hidden="true" title="Press / to search">/</kbd>
         {/if}
     </div>
 
     <div class="results" class:open={showPanel}>
-        {#if showPanel}
+        {#if showPanel && !showRecent}
             {#if isLoading && results.length === 0}
                 <p class="status" role="status">
                     <span class="status-icon"><span class="spinner"></span></span>
@@ -244,8 +377,73 @@
             {/if}
         {/if}
 
-        <div id={listboxId} role="listbox" aria-label="Search results" hidden={!showOptions}>
-            {#if showOptions}
+        <div id={listboxId} role="listbox" aria-label={showRecent ? "Recent searches and articles" : "Search results"} hidden={!showOptions}>
+            {#if showRecent}
+                {#if recentQueries.length > 0}
+                    <div class="group" role="group" aria-labelledby="{uid}-recent">
+                        <div class="group-head">
+                            <Label id="{uid}-recent">Recent searches</Label>
+                            <button type="button" class="clear-recent" tabindex="-1" onmousedown={(event) => event.preventDefault()} onclick={() => recentSearches.clear()}>
+                                Clear
+                            </button>
+                        </div>
+                        {#each recentQueries as recent, i (recent)}
+                            <!-- svelte-ignore a11y_click_events_have_key_events (the field handles the keys: arrows, Enter, Delete) -->
+                            <div
+                                id={optionId(i)}
+                                class="recent"
+                                class:active={i === activeIndex}
+                                role="option"
+                                aria-selected={i === activeIndex}
+                                tabindex="-1"
+                                onmousedown={(event) => event.preventDefault()}
+                                onpointermove={() => (activeIndex = i)}
+                                onclick={() => useRecent(recent)}
+                            >
+                                <span class="recent-icon" aria-hidden="true"><Icon name="history" size="0.875rem" /></span>
+                                <span class="recent-text">{recent}</span>
+                                <button
+                                    type="button"
+                                    class="remove"
+                                    tabindex="-1"
+                                    aria-label="Remove “{recent}” from recent searches"
+                                    title="Remove (Shift+Delete)"
+                                    onmousedown={(event) => event.preventDefault()}
+                                    onclick={(event) => {
+                                        event.stopPropagation();
+                                        removeRecent(recent);
+                                    }}
+                                >
+                                    <Icon name="x" size="0.75rem" />
+                                </button>
+                            </div>
+                        {/each}
+                    </div>
+                {/if}
+                {#if recentArticles.length > 0}
+                    <div class="group" role="group" aria-labelledby="{uid}-trail">
+                        <div class="group-head">
+                            <Label id="{uid}-trail">{recentFromTrail ? "On your trail" : "Recently read"}</Label>
+                        </div>
+                        {#each recentArticles as article, j (article.title)}
+                            {@const i = recentQueries.length + j}
+                            <ListRow
+                                id={optionId(i)}
+                                class="res{i === activeIndex ? ' active' : ''}"
+                                href={getArticlePath(article.title)}
+                                title={article.title}
+                                description={article.description}
+                                thumbnail={article.thumbnail}
+                                role="option"
+                                aria-selected={i === activeIndex}
+                                tabindex={-1}
+                                onpointermove={() => (activeIndex = i)}
+                                onclick={onDismiss}
+                            />
+                        {/each}
+                    </div>
+                {/if}
+            {:else if showOptions}
                 {#each results as result, i (result.title)}
                     <Result
                         id={optionId(i)}
@@ -256,7 +454,10 @@
                         href={getArticlePath(result.title)}
                         active={i === activeIndex}
                         onhover={() => (activeIndex = i)}
-                        onselect={onDismiss}
+                        onselect={() => {
+                            rememberQuery();
+                            onDismiss?.();
+                        }}
                     />
                 {/each}
                 <a
@@ -268,7 +469,10 @@
                     aria-selected={activeIndex === searchAllIndex}
                     tabindex="-1"
                     onpointermove={() => (activeIndex = searchAllIndex)}
-                    onclick={onDismiss}
+                    onclick={() => {
+                        rememberQuery();
+                        onDismiss?.();
+                    }}
                 >
                     <span class="search-all-icon" aria-hidden="true"><SearchIcon size={18} /></span>
                     <span class="search-all-text">Search all of Wikipedia for “<b>{searchedQuery}</b>”</span>
@@ -282,8 +486,11 @@
                 {#if showOptions}<span
                         ><kbd><Icon name="arrow-up" /></kbd><kbd><Icon name="arrow-down" /></kbd> navigate</span
                     >{/if}
+                {#if showRecent && activeIndex >= 0 && activeIndex < recentQueries.length}<span
+                        ><kbd>shift</kbd><kbd>del</kbd> remove</span
+                    >{/if}
                 <span><kbd><Icon name="corner-down-left" /></kbd> open</span>
-                <span><kbd>esc</kbd> {onDismiss ? "close" : "clear"}</span>
+                <span><kbd>esc</kbd> {onDismiss || showRecent ? "close" : "clear"}</span>
             </div>
         {/if}
     </div>
@@ -298,31 +505,29 @@
         overflow: hidden;
         background: var(--bg-color);
         border: 1px solid var(--rule);
-        border-radius: 12px;
-        box-shadow: 0 12px 32px var(--shadow-color);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-1);
         transition:
             border-color var(--dur-fast) ease,
             box-shadow var(--dur-base) var(--ease-out);
 
-        animation: enter var(--dur-slow) var(--ease-out) backwards;
+        animation: enter var(--dur-enter) var(--ease-out) backwards;
         @media (prefers-reduced-motion: reduce) {
             animation: none;
         }
 
         &:focus-within {
-            border-color: color-mix(in oklch, var(--accent) 45%, var(--secondary));
-            box-shadow:
-                0 12px 32px var(--shadow-color),
-                0 0 0 4px color-mix(in oklch, var(--accent) 12%, transparent);
+            border-color: var(--secondary);
+            box-shadow: var(--shadow-2);
         }
     }
 
     .searchbar {
         display: flex;
         align-items: center;
-        gap: 0.45rem;
+        gap: var(--space-2);
         height: 44px;
-        padding: 0 8px 0 12px;
+        padding: 0 var(--space-2) 0 var(--space-3);
         box-sizing: border-box;
     }
 
@@ -391,13 +596,12 @@
         align-items: center;
         overflow: hidden;
         font: inherit;
-        font-size: 16px;
+        font-size: var(--text-fixed);
         line-height: 1;
         white-space: pre;
-        color: var(--muted);
-        opacity: 0.55;
+        color: var(--faint);
         pointer-events: none;
-        animation: fade-in var(--dur-base) var(--ease-out) backwards;
+        animation: fade-in var(--dur-enter) var(--ease-out) backwards;
 
         .typed {
             visibility: hidden;
@@ -420,7 +624,7 @@
         inset: 1px;
         width: calc(100% - 2px);
         height: calc(100% - 2px);
-        border-radius: 6px;
+        border-radius: var(--media-radius);
         object-fit: cover;
         background: var(--secondary);
     }
@@ -436,7 +640,7 @@
         padding: 0;
         margin: 0;
         font: inherit;
-        font-size: 16px;
+        font-size: var(--text-fixed);
         line-height: 1;
         background: none;
         border: none;
@@ -444,7 +648,6 @@
 
         &::placeholder {
             color: var(--muted);
-            opacity: 0.8;
         }
 
         &:focus,
@@ -466,13 +669,29 @@
             opacity var(--dur-fast),
             scale var(--dur-fast) var(--ease-out);
 
-        .search:focus-within & {
+        /* a keycap with a little depth, so it has somewhere to go when pressed */
+        box-shadow: 0 1px 0 var(--rule);
+
+        .search:focus-within &:not(.pressed) {
             opacity: 0;
             scale: 0.85;
         }
 
+        &.pressed {
+            translate: 0 1px;
+            box-shadow: none;
+            background: color-mix(in oklch, var(--secondary) 35%, var(--bg-color));
+            transition-duration: var(--dur-instant);
+        }
+
         @media (hover: none) {
             display: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            &.pressed {
+                translate: none;
+            }
         }
     }
 
@@ -495,7 +714,7 @@
         height: 1.5rem;
         padding: 0;
         border: 1px solid var(--rule);
-        border-radius: 6px;
+        border-radius: var(--radius-md);
         background: var(--bg-color);
         color: var(--muted);
         cursor: pointer;
@@ -504,7 +723,7 @@
             background-color var(--dur-fast),
             border-color var(--dur-fast),
             color var(--dur-fast),
-            scale var(--dur-instant) var(--ease-out);
+            var(--press-transition);
 
         &:hover {
             border-color: var(--secondary);
@@ -513,12 +732,11 @@
         }
     }
 
-    /* small controls appear the site's way, from a blur, growing in from a little smaller */
+    /* small controls grow in from a little smaller */
     @keyframes clear-in {
         from {
             opacity: 0;
             scale: 0.7;
-            filter: blur(4px);
         }
     }
 
@@ -528,29 +746,121 @@
 
         &.open {
             display: block;
-            animation: fade-in var(--dur-base) var(--ease-out) backwards;
+            animation: fade-in var(--dur-enter) var(--ease-out) backwards;
         }
     }
 
     [role="listbox"]:not([hidden]) {
         display: grid;
         gap: 0;
-        padding: 4px;
+        padding: var(--space-1);
+    }
+
+    /* ---------- with nothing typed: recent searches and the trail ---------- */
+
+    .group + .group {
+        margin-top: var(--space-2);
+    }
+
+    .group-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: var(--space-1) var(--space-2) var(--space-1);
+    }
+
+    .clear-recent {
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
+        font-size: var(--text-xs);
+        color: var(--muted);
+        cursor: pointer;
+
+        &:hover {
+            color: var(--text-color);
+        }
+    }
+
+    .recent {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        min-height: 2.25rem;
+        padding: 0 var(--space-1) 0 var(--space-3);
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        user-select: none;
+        transition: background-color var(--dur-instant) ease;
+
+        &.active {
+            background: var(--hover-fill);
+        }
+    }
+
+    .recent-icon {
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: var(--faint);
+    }
+
+    .recent-text {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: var(--text-sm);
+    }
+
+    .remove {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 1.75rem;
+        height: 1.75rem;
+        padding: 0;
+        border: none;
+        border-radius: var(--radius-md);
+        background: none;
+        color: var(--faint);
+        cursor: pointer;
+        opacity: 0;
+        transition:
+            opacity var(--dur-fast),
+            color var(--dur-fast),
+            var(--press-transition);
+
+        .recent.active &,
+        .recent:hover & {
+            opacity: 1;
+        }
+
+        &:hover {
+            color: var(--text-color);
+        }
+
+        /* no hover on touch: always there */
+        @media (hover: none) {
+            opacity: 1;
+        }
     }
 
     .status {
         display: flex;
         align-items: center;
-        gap: 0.6rem;
+        gap: var(--space-2);
         margin: 0;
-        padding: 0.55rem 0.75rem;
-        font-size: 0.9rem;
+        padding: var(--space-2) var(--space-3);
+        font-size: var(--text-sm);
         line-height: 1.4;
         color: var(--muted);
 
         b {
             color: var(--text-color);
-            font-weight: 600;
+            font-weight: var(--weight-strong);
         }
     }
 
@@ -560,9 +870,9 @@
         flex: none;
         width: 1.85rem;
         height: 1.85rem;
-        border-radius: 8px;
+        border-radius: var(--radius-md);
         background: color-mix(in oklch, var(--secondary) 45%, transparent);
-        font-weight: 700;
+        font-weight: var(--weight-strong);
     }
 
     .spinner {
@@ -589,19 +899,19 @@
     }
 
     .no-titles {
-        padding: 0.55rem 0.75rem 0.15rem;
-        font-size: 0.8rem;
+        padding: var(--space-2) var(--space-3) 0.15rem;
+        font-size: var(--text-sm);
     }
 
     /* drawn like a result row (see Result.svelte) so the list reads as one set of choices */
     .search-all {
         display: flex;
         align-items: center;
-        gap: 0.6rem;
+        gap: var(--space-2);
         min-height: 44px;
-        padding: 4px 8px 4px 4px;
+        padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
         box-sizing: border-box;
-        border-radius: 8px;
+        border-radius: var(--radius-md);
         color: inherit;
         text-decoration: none;
         cursor: pointer;
@@ -622,7 +932,7 @@
         flex: none;
         width: 34px;
         height: 34px;
-        border-radius: 7px;
+        border-radius: var(--radius-md);
         background: color-mix(in oklch, var(--secondary) 45%, transparent);
         color: var(--muted);
     }
@@ -633,12 +943,12 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 0.85rem;
+        font-size: var(--text-sm);
         color: var(--muted);
 
         b {
             color: var(--text-color);
-            font-weight: 600;
+            font-weight: var(--weight-strong);
         }
     }
 
@@ -663,18 +973,18 @@
         display: flex;
         justify-content: flex-end;
         align-items: center;
-        gap: 1rem;
-        padding: 0.45rem 0.75rem;
+        gap: var(--space-4);
+        padding: var(--space-2) var(--space-3);
         border-top: 1px solid color-mix(in oklch, var(--rule) 70%, transparent);
         background: color-mix(in oklch, var(--secondary) 12%, transparent);
-        font-size: 0.75rem;
+        font-size: var(--text-xs);
         line-height: 1;
         color: var(--muted);
 
         span {
             display: inline-flex;
             align-items: center;
-            gap: 0.375rem;
+            gap: var(--space-1);
         }
 
         /* the arrow pair reads as one key group */

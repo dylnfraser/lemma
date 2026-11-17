@@ -2,6 +2,10 @@
     import { fetchPageCards, getSearchPath, searchFullText, type FullTextResult, type PageCard } from "$lib/api/search";
     import { WikipediaError } from "$lib/api/wikipedia";
     import { getArticlePath } from "$lib/article/articleUtils";
+    import { matchParts } from "$lib/search/highlight";
+    import { pick } from "$lib/voice";
+    import Button from "../../components/ui/Button.svelte";
+    import ListRow from "../../components/ui/ListRow.svelte";
     import ErrorState from "../../components/ErrorState.svelte";
     import ReaderLayout from "../../components/ReaderLayout.svelte";
     import Searchbar from "../../components/search/Searchbar.svelte";
@@ -105,6 +109,21 @@
         }
     }
 
+    const idleHint = pick([
+        "Search the text of every Wikipedia article. Results appear as you type; press Enter to open one.",
+        "Every word of every Wikipedia article, searchable. Type above; Enter opens the top result.",
+    ]);
+    let nothingFound = $derived(
+        pick(
+            [
+                "Nothing by that name. Try fewer words, or check the spelling.",
+                "No article mentions that. Fewer or broader words might find something.",
+                "Wikipedia came back empty. Try a different spelling or a broader topic.",
+            ],
+            data.query,
+        ),
+    );
+
     const skeletonWidths = [92, 78, 85, 70, 88, 64];
 </script>
 
@@ -123,7 +142,7 @@
     </div>
 
     {#if status === "idle"}
-        <p class="hint">Search the text of every Wikipedia article. Results appear as you type above; press Enter to open one.</p>
+        <p class="hint">{idleHint}</p>
     {:else if status === "error"}
         <div class="error">
             <ErrorState
@@ -181,31 +200,31 @@
                 {#each results as result, i (result.title)}
                     {@const card = cards.get(result.title)}
                     <li class="row" style:--i={i % 20}>
-                        <div class="text">
-                            <a class="title" href={getArticlePath(result.title)}>{result.title}</a>
-                            {#if card?.description}<p class="description">{card.description}</p>{/if}
-                            {#if result.snippet}<p class="snippet">…{@html result.snippet}…</p>{/if}
-                            {#if result.wordCount}
-                                <p class="meta">{numberFormat.format(result.wordCount)} words</p>
-                            {/if}
-                        </div>
-                        {#if card?.thumbnail}
-                            <img class="thumb" src={card.thumbnail} alt="" loading="lazy" decoding="async" />
-                        {/if}
+                        <ListRow
+                            class="search-result"
+                            href={getArticlePath(result.title)}
+                            title={result.title}
+                            description={card?.description}
+                            thumbnail={card?.thumbnail}
+                        >
+                            {#snippet titleContent()}{#each matchParts(result.title, shownQuery) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{/snippet}
+                            {#if result.snippet}<span class="snippet">…{@html result.snippet}…</span>{/if}
+                            {#snippet meta()}{#if result.wordCount}{numberFormat.format(result.wordCount)} words{/if}{/snippet}
+                        </ListRow>
                     </li>
                 {/each}
             </ol>
 
             {#if nextOffset !== null}
                 <div class="more">
-                    <button type="button" class="more-button" aria-busy={loadingMore} disabled={loadingMore} onclick={loadMore}>
-                        {loadingMore ? "Loading…" : moreFailed ? "Couldn't load more. Try again" : "More results"}
-                    </button>
+                    <Button variant="outlined" aria-busy={loadingMore} disabled={loadingMore} onclick={loadMore}>
+                        {loadingMore ? "Fetching more…" : moreFailed ? "Couldn't load more. Try again" : "More results"}
+                    </Button>
                 </div>
             {/if}
         {:else}
             <div class="empty">
-                <p>Try different or fewer words, check the spelling, or search for a broader topic.</p>
+                <p>{nothingFound}</p>
             </div>
         {/if}
     {/if}
@@ -213,7 +232,7 @@
 
 <style>
     .search-slot {
-        margin: 1.5rem 0 1.75rem;
+        margin: var(--space-6) 0 var(--space-6);
         /* the bar's own entrance animation stays; it fills the reading column */
         :global(.search) {
             width: 100%;
@@ -223,7 +242,7 @@
     .hint,
     .empty p {
         color: var(--muted);
-        font-size: 0.95rem;
+        font-size: var(--text-base);
         text-wrap: pretty;
     }
 
@@ -233,11 +252,11 @@
 
     .summary {
         display: grid;
-        gap: 0.3rem;
-        padding-bottom: 1rem;
-        margin-bottom: 0.5rem;
+        gap: var(--space-1);
+        padding-bottom: var(--space-4);
+        margin-bottom: var(--space-2);
         border-bottom: 1px solid var(--rule);
-        font-size: 0.85rem;
+        font-size: var(--text-sm);
         line-height: 1.5;
         color: var(--muted);
 
@@ -248,16 +267,16 @@
 
         b {
             color: var(--text-color);
-            font-weight: 600;
+            font-weight: var(--weight-strong);
         }
     }
 
     .suggestion {
-        font-size: 0.95rem !important;
+        font-size: var(--text-base) !important;
         color: var(--text-color);
 
         a {
-            font-weight: 600;
+            font-weight: var(--weight-strong);
         }
     }
 
@@ -273,122 +292,58 @@
     }
 
     .row {
-        display: flex;
-        align-items: flex-start;
-        gap: 1rem;
-        padding: 1rem 0;
+        padding: var(--space-2) 0;
         border-bottom: 1px solid color-mix(in oklch, var(--rule) 60%, transparent);
 
         /* a short cascade; "More results" pages cascade from their own first row (--i counts within each page) */
-        animation: enter var(--dur-slow) var(--ease-out) backwards;
-        animation-delay: calc(min(var(--i), 8) * var(--stagger));
+        animation: enter var(--dur-enter) var(--ease-out) backwards;
+        animation-delay: min(min(var(--i), 8) * var(--stagger), var(--stagger-max));
         @media (prefers-reduced-motion: reduce) {
             animation: none;
         }
     }
 
-
-    .text {
-        flex: 1;
-        min-width: 0;
-        display: grid;
-        gap: 0.2rem;
-
-        p {
-            margin: 0;
-        }
+    /* a full-text result: the list row, with room for the passage that matched */
+    .results :global(.list-row.search-result) {
+        --list-thumb: 4rem;
+        align-items: flex-start;
     }
 
-    .title {
-        justify-self: start;
-        font-family: var(--display-font);
-        font-size: 1.2rem;
-        font-weight: 600;
-        line-height: 1.3;
-        text-decoration: none;
-
-        &:hover {
-            text-decoration: underline;
-        }
+    .results :global(.search-result .title) {
+        font-size: var(--text-lg);
     }
 
-    .description {
-        font-size: 0.8rem;
-        color: var(--muted);
+    /* the letters of the title that match the search, in the accent */
+    .results :global(.search-result .title mark) {
+        background: none;
+        color: var(--accent);
     }
 
     .snippet {
-        margin-top: 0.15rem !important;
-        font-size: 0.9rem;
+        display: block;
+        font-size: var(--text-sm);
         line-height: 1.55;
         text-wrap: pretty;
-        color: color-mix(in oklch, var(--text-color) 85%, var(--page-bg));
+        color: var(--muted);
 
         :global(mark) {
             background: none;
             color: var(--text-color);
-            font-weight: 650;
+            font-weight: var(--weight-strong);
         }
-    }
-
-    .meta {
-        font-size: 0.72rem;
-        color: var(--muted);
-        font-variant-numeric: tabular-nums;
-    }
-
-    .thumb {
-        flex: none;
-        width: 72px;
-        height: 72px;
-        margin-top: 0.2rem;
-        border-radius: 8px;
-        object-fit: cover;
-        background: var(--secondary);
-        outline: 1px solid var(--image-edge);
-        outline-offset: -1px;
-        transition: scale var(--dur-base) var(--ease-out);
-    }
-
-    .row:has(.title:hover) .thumb {
-        scale: 1.04;
     }
 
     .more {
         display: flex;
         justify-content: center;
-        margin-top: 1.5rem;
-    }
-
-    .more-button {
-        height: 2.25rem;
-        padding: 0 1.1rem;
-        border: 1px solid var(--rule);
-        border-radius: 999px;
-        background: var(--bg-color);
-        font-size: 0.85rem;
-        font-weight: 550;
-        color: var(--muted);
-        cursor: pointer;
-        transition:
-            color var(--dur-fast),
-            border-color var(--dur-fast),
-            scale var(--dur-instant) var(--ease-out);
-
-        &:hover:not(:disabled) {
-            color: var(--text-color);
-            border-color: var(--secondary);
-        }
-
-        &:disabled {
-            cursor: progress;
-        }
+        margin-top: var(--space-6);
     }
 
     /* loading placeholders, in the reader's skeleton style */
     .skeleton-row {
         display: grid;
-        gap: 0.35rem;
+        gap: var(--space-1);
+        padding-block: var(--space-4);
         animation-delay: 120ms;
     }
 
@@ -396,8 +351,8 @@
         display: block;
         width: var(--width, 100%);
         height: 0.6rem;
-        margin: 0.3rem 0;
-        border-radius: 999px;
+        margin: var(--space-1) 0;
+        border-radius: var(--radius-pill);
         background: linear-gradient(
             90deg,
             color-mix(in oklch, var(--secondary) 65%, transparent) 25%,
@@ -414,7 +369,7 @@
 
     .title-bar {
         height: 0.9rem;
-        margin-bottom: 0.5rem;
+        margin-bottom: var(--space-2);
     }
 
 </style>
