@@ -14,11 +14,13 @@
     import { isTypingTarget } from "$lib/search/searchOverlay.svelte";
     import { DURATION, motion, pop } from "$lib/motion";
     import Icon from "./icons/Icon.svelte";
+    import Label from "./ui/Label.svelte";
 
     const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
     const mod = isMac ? "⌘" : "Ctrl";
 
-    const groups: { title: string; keys: { keys: string[]; label: string }[] }[] = [
+    // pencilled tips beside a few rows (decoration: the rows already say it all)
+    const groups: { title: string; keys: { keys: string[]; label: string}[] }[] = [
         {
             title: "Anywhere",
             keys: [
@@ -35,6 +37,7 @@
                 { keys: ["["], label: "Fold the current section" },
                 { keys: ["]"], label: "Unfold the current section" },
                 { keys: ["S"], label: "Save or unsave" },
+                { keys: ["F"], label: "Focus mode" },
                 { keys: ["T"], label: "Back to top" },
             ],
         },
@@ -82,7 +85,7 @@
         </div>
         {#each groups as group}
             <section>
-                <h3>{group.title}</h3>
+                <Label as="h3" class="group-title">{group.title}</Label>
                 <dl>
                     {#each group.keys as shortcut}
                         <div>
@@ -117,11 +120,11 @@
         max-height: calc(100dvh - 4rem);
         overflow-y: auto;
         box-sizing: border-box;
-        padding: 1.1rem 1.25rem 1.25rem;
+        padding: var(--space-4) var(--space-5) var(--space-5);
         border: 1px solid var(--rule);
-        border-radius: 16px;
+        border-radius: var(--radius-lg);
         background: var(--bg-color);
-        box-shadow: 0 30px 60px -24px var(--shadow-color);
+        box-shadow: var(--shadow-3);
         outline: none;
     }
 
@@ -129,19 +132,19 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 0.5rem;
+        margin-bottom: var(--space-2);
     }
 
     h2 {
         display: flex;
         align-items: center;
-        gap: 0.45rem;
+        gap: var(--space-2);
         margin: 0;
         padding: 0;
         border: none;
         font-family: default-sans;
-        font-size: 1rem;
-        font-weight: 650;
+        font-size: var(--text-base);
+        font-weight: var(--weight-strong);
     }
 
     .close {
@@ -151,7 +154,7 @@
         height: 1.9rem;
         padding: 0;
         border: none;
-        border-radius: 8px;
+        border-radius: var(--radius-md);
         background: none;
         color: var(--muted);
         cursor: pointer;
@@ -162,14 +165,9 @@
         }
     }
 
-    h3 {
-        margin: 1rem 0 0.4rem;
-        font-family: default-sans;
-        font-size: 0.72rem;
-        font-weight: 650;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--muted);
+    .sheet :global(.group-title) {
+        display: block;
+        margin: var(--space-4) 0 var(--space-2);
     }
 
     dl {
@@ -179,16 +177,16 @@
     dl div {
         display: flex;
         align-items: center;
-        gap: 0.9rem;
-        padding: 0.35rem 0;
+        gap: var(--space-3);
+        padding: var(--space-2) 0;
         border-bottom: 1px solid color-mix(in oklch, var(--rule) 60%, transparent);
-        font-size: 0.88rem;
+        font-size: var(--text-sm);
     }
 
     dt {
         display: flex;
         flex: none;
-        gap: 0.2rem;
+        gap: var(--space-1);
         width: 4.5rem;
     }
 
@@ -201,7 +199,7 @@
         min-width: 1.5rem;
         height: 1.5rem;
         border-bottom-width: 2px;
-        font-size: 0.75rem;
-        font-weight: 600;
+        font-size: var(--text-xs);
+        font-weight: var(--weight-strong);
     }
 </style>

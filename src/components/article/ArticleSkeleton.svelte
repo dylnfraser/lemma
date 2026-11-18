@@ -1,7 +1,23 @@
 <script lang="ts">
+    import { pick } from "$lib/voice";
     import ReaderLayout from "../ReaderLayout.svelte";
 
     let { seed }: { seed: string } = $props();
+
+    // Waiting gets a word after a while: a gentle line at 2s, and an honest one at 6s if Wikipedia is still slow.
+    let waited = $state<0 | 1 | 2>(0);
+    $effect(() => {
+        void seed;
+        waited = 0;
+        const first = setTimeout(() => (waited = 1), 2000);
+        const second = setTimeout(() => (waited = 2), 6000);
+        return () => (clearTimeout(first), clearTimeout(second));
+    });
+    let waitLine = $derived(
+        waited === 2
+            ? pick(["Still going, Wikipedia is slow today.", "Still going. Wikipedia is taking its time."], seed)
+            : pick(["Fetching from Wikipedia…", "Asking Wikipedia…"], seed),
+    );
 
     // Lines per paragraph, and how many entries the placeholder outline shows.
     const PARAGRAPHS = [5, 7, 6, 4];
@@ -47,8 +63,14 @@
             <!-- the real title, where the article's heading will be -->
             <p class="title">{seed}</p>
             <div class="skeleton bar description"></div>
-            <div class="skeleton bar meta"></div>
+            {#if waited === 0}
+                <div class="skeleton bar meta"></div>
+            {:else}
+                <!-- in place of the action row, the same height, so nothing shifts when it appears -->
+                {#key waitLine}<p class="waiting">{waitLine}</p>{/key}
+            {/if}
         </div>
+        <p class="sr-only" aria-live="polite">{waited > 0 ? waitLine : ""}</p>
 
         <div class="infobox-skeleton" aria-hidden="true">
             <div class="skeleton bar infobox-title"></div>
@@ -77,7 +99,7 @@
     .article-skeleton,
     .outline-skeleton {
         /* no hold-back: it only shows on a cold start or once an article is already slow (the route's load) */
-        animation: fade-in var(--dur-base) var(--ease-out) backwards;
+        animation: fade-in var(--dur-enter) var(--ease-out) backwards;
     }
 
     .article-skeleton {
@@ -94,7 +116,7 @@
             color-mix(in oklch, var(--secondary) 65%, transparent) 75%
         );
         background-size: 200% 100%;
-        border-radius: 6px;
+        border-radius: var(--radius-sm);
 
         animation: shimmer 1.4s ease-in-out infinite;
         @media (prefers-reduced-motion: reduce) {
@@ -117,13 +139,23 @@
             content: "";
             position: absolute;
             inset: calc((var(--line) - var(--bar)) / 2) 0;
-            border-radius: 999px;
+            border-radius: var(--radius-pill);
         }
+    }
+
+    .waiting {
+        height: 1.9rem;
+        margin: var(--space-4) 0 0;
+        font-size: var(--text-sm);
+        font-style: italic;
+        line-height: 1.9rem;
+        color: var(--muted);
+        animation: fade-in var(--dur-slow) var(--ease-out) backwards;
     }
 
     /* the same boxes as .article-header in ArticleView */
     .header {
-        margin: 1.5rem 0 1.75rem;
+        margin: var(--space-6) 0 1.75rem;
         padding-bottom: 1.75rem;
         border-bottom: 1px solid var(--rule);
     }
@@ -132,8 +164,8 @@
     .title {
         margin: 0;
         font-family: var(--display-font);
-        font-size: clamp(2.1rem, 1.6rem + 2vw, 2.75rem);
-        font-weight: 600;
+        font-size: var(--text-display);
+        font-weight: var(--weight-display-strong);
         line-height: 1.1;
         letter-spacing: -0.01em;
         text-wrap: balance;
@@ -144,7 +176,7 @@
         --line: calc(1.15rem * 1.4);
         --bar: 0.7rem;
         width: min(55%, 17rem);
-        margin-top: 0.6rem;
+        margin-top: var(--space-2);
     }
 
     /* stands in for the row of action pills */
@@ -152,7 +184,7 @@
         --line: 1.9rem;
         --bar: 1.9rem;
         width: min(60%, 20rem);
-        margin-top: 1rem;
+        margin-top: var(--space-4);
     }
 
     .paragraph {
@@ -167,7 +199,7 @@
     /* the opening paragraph reads as a standfirst on wider screens, as in ArticleContent */
     @media (min-width: 640px) {
         .paragraph:first-child {
-            font-size: 1.1em;
+            font-size: var(--em-lg);
         }
     }
 
@@ -183,9 +215,9 @@
         left: calc(100% + var(--gap));
         box-sizing: border-box;
         width: min(21rem, var(--side-width));
-        padding: 1rem;
+        padding: var(--space-4);
         border: 1px solid var(--rule);
-        border-radius: 14px;
+        border-radius: var(--radius-sm);
         background: color-mix(in oklch, var(--bg-color) 70%, var(--page-bg));
     }
 
@@ -193,20 +225,20 @@
         --line: 1.45rem;
         --bar: 0.9rem;
         width: 60%;
-        margin: 0 auto 0.75rem;
+        margin: 0 auto var(--space-3);
     }
 
     .infobox-image {
         aspect-ratio: 4 / 3;
-        margin-bottom: 0.75rem;
-        border-radius: 8px;
+        margin-bottom: var(--space-3);
+        border-radius: var(--media-radius);
     }
 
     .infobox-row {
         display: grid;
         grid-template-columns: 38% 1fr;
-        gap: 0.9rem;
-        padding: 0.5rem 0;
+        gap: var(--space-4);
+        padding: var(--space-2) 0;
         border-top: 1px solid color-mix(in oklch, var(--rule) 60%, transparent);
 
         .bar {
@@ -222,8 +254,8 @@
     /* matches the outline in ArticleBreadcrumbs: label, then entries beside a faint rail */
     .outline-title {
         margin: 0 0 0.6rem calc(8px + 1.1rem + 0.2rem);
-        font-size: 0.72rem;
-        font-weight: 650;
+        font-size: var(--text-xs);
+        font-weight: var(--weight-strong);
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--muted);
