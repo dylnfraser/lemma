@@ -502,11 +502,7 @@ export async function parseArticleInStages(pageContent: WikipediaPageContent): P
   }
 }
 
-/**
- * Links lose their `title`: the browser's own tooltip would repeat the link text (Wikipedia titles every link with its
- * target) and sit on top of Lemma's link and citation previews. Runs after anything that reads titles (citation
- * pages, archive notes).
- */
+/** Native tooltips would cover the link previews. Must run after anything that reads titles (citation pages, archive notes). */
 function dropLinkTooltips(root: Element) {
   for (const link of root.querySelectorAll("a[title]")) link.removeAttribute("title");
 }

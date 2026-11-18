@@ -13,8 +13,7 @@
     // `expanded` is bindable so the article can keep it across back/forward navigation.
     let { infobox, expanded = $bindable(false) }: { infobox: Infobox; expanded?: boolean } = $props();
 
-    // A long infobox starts folded, fading out after its first dozen rows with a "Show all" under it. On narrow
-    // screens (inline, above the text) it starts shorter still: the picture and the first few key facts.
+    // long infoboxes start folded: 12 rows in the margin, inline up to the 5th data row
     const wide = $derived(layout.infoboxInMargin);
     const PREVIEW_DATA_ROWS = 5;
     const PREVIEW_ROWS_WIDE = 12;
@@ -33,7 +32,7 @@
         return infobox.rows.length - length >= MIN_HIDDEN ? length : infobox.rows.length;
     });
 
-    // Field-guide rows: a taxobox's classification ("Kingdom: Animalia…") set in small caps with dotted leaders.
+    // a taxobox's classification rows ("Kingdom: Animalia…")
     let taxonomyRows = $derived.by(() => {
         const indices = new Set<number>();
         let inTaxonomy = false;
@@ -147,8 +146,6 @@
         --inset: 0.5rem;
         box-sizing: border-box;
         padding: var(--space-4) var(--space-4) var(--inset);
-        /* a specimen card: its own paper tone, a single hairline edge and nearly square corners, like a museum label;
-           pictures inside sit straight on it, unframed */
         border: 1px solid var(--rule);
         border-radius: var(--radius-sm);
         background: color-mix(in oklch, color-mix(in oklch, var(--bg-color) 70%, var(--page-bg)) 94%, oklch(0.85 0.05 85));
@@ -188,13 +185,12 @@
     .rows {
         display: grid;
 
-        /* folded: the last rows fade out above "Show all" */
         &.clipped {
             mask-image: linear-gradient(to bottom, black calc(100% - 4.5rem), transparent);
         }
     }
 
-    /* field-guide classification: small-caps labels, a dotted leader running to the value */
+    /* taxonomy: small-caps labels with dotted leaders */
     .row.taxonomy {
         padding: 0.12rem 0;
         border-top: none;
@@ -322,7 +318,7 @@
         text-align: center;
         color: var(--muted);
 
-        /* centred lines (taxobox "Suborders"): bullets would hang at the card's left edge, far from their items */
+        /* centred lists (taxobox "Suborders"): bullets would hang far from their items */
         > :global(:is(ul, ol)) {
             padding-left: 0;
             list-style: none;
@@ -409,7 +405,7 @@
             border-radius: var(--media-radius);
         }
 
-        /* a picture on its own (not a montage tile) is centred in the card, whatever its width */
+        /* centre single pictures, not montage tiles */
         :global(.zoom-image:not(.tmulti .zoom-image)) {
             display: block;
             width: fit-content;
@@ -571,10 +567,9 @@
             line-height: inherit;
         }
 
-        /* captions in italic serif, as on a mounted specimen */
         :global(.infobox-caption),
         :global(.ib-country-map-caption),
-        /* taxoboxes give the caption a full-width row of its own, straight after the picture's */
+        /* taxoboxes put the caption in its own full-width row after the picture */
         :global(.row:has(img) + .row.full:not(:has(img, table, ul, ol))) {
             margin-top: var(--space-1);
             font-family: var(--display-font);
@@ -638,7 +633,6 @@
         filter: invert(1) hue-rotate(180deg);
     }
 
-    /* a quiet line of text under the fade, centred */
     .toggle {
         display: block;
         margin: var(--space-1) auto var(--space-1);

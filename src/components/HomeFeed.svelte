@@ -4,15 +4,7 @@
     import { newsStoryHtml } from "$lib/api/newsStory";
     import { getArticlePath, getFilePath, resizeWikimediaThumb } from "$lib/article/articleUtils";
 
-    // Today's Wikipedia, set as a newspaper's front page under the nameplate:
-    //
-    //   the lead story (today's featured article)   | In the news
-    //   picture of the day                          | On this day
-    //   most read, in three columns across the foot
-    //
-    // Hairline rules between columns and rows, section heads under a heavier rule, text in the reading face, set
-    // justified. No cards and no shadows: the type and the rules do the work. Fetched in the browser after the
-    // (prerendered) page loads; if it fails, nothing appears.
+    // Today's featured content. Fetched in the browser after the (prerendered) page loads; if it fails, nothing appears.
     const NEWS = 4;
     const MOST_READ = 9;
     const ON_THIS_DAY = 4;
@@ -28,7 +20,7 @@
     let mostRead = $derived(feed?.mostRead.slice(0, MOST_READ) ?? []);
     let onThisDay = $derived(feed?.onThisDay.filter((event) => event.year !== null).slice(0, ON_THIS_DAY) ?? []);
 
-    // the featured picture at a size worth looking at (Wikimedia won't scale a picture past its original)
+    // Wikimedia won't scale a picture past its original size
     let leadImage = $derived.by(() => {
         const page = feed?.featured;
         if (!page?.thumbnail) return null;
@@ -183,16 +175,11 @@
 {/if}
 
 <style>
-    /*
-     * Two columns, two to one, with a hairline between them and between each band. The left column is the paper's
-     * main story and picture; the right is the narrow column of briefs. Most read runs across the foot.
-     */
     .front {
         --gutter: var(--space-6);
         display: grid;
         grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
         text-align: left;
-        /* the page settles in slowly under the search: a long, soft fade and the smallest rise */
         animation: enter var(--home-dur, var(--dur-enter)) var(--home-ease, var(--ease-out)) 200ms backwards;
 
         @media (max-width: 820px) {
@@ -200,7 +187,6 @@
         }
     }
 
-    /* the left column's pieces and the right column's, either side of the column rule */
     .lead,
     .picture {
         padding-right: var(--gutter);
@@ -211,24 +197,20 @@
         border-left: 1px solid var(--rule);
     }
 
-    /* later sections start a little way down; their heads' rules mark the break */
     .picture,
     .on-this-day,
     .most-read {
         margin-top: var(--space-7);
     }
 
-    /* the foot runs across both columns */
     .most-read {
         grid-column: 1 / -1;
     }
 
-    /* the first section in the right-hand column starts level with the lead, whichever it is */
     .rail > :first-child {
         margin-top: 0;
     }
 
-    /* the right-hand column runs down beside both the lead and the picture */
     .rail {
         grid-row: 1 / span 2;
         grid-column: 2;
@@ -257,7 +239,6 @@
         }
     }
 
-    /* a section's name in small capitals under a heavier rule, as a newspaper heads its columns */
     .section-head {
         margin: 0 0 var(--space-4);
         padding-top: var(--space-2);
@@ -303,7 +284,6 @@
         }
     }
 
-    /* the standfirst: one line of italic under the headline */
     .deck {
         margin: var(--space-2) 0 0;
         font-family: var(--display-font);
@@ -333,7 +313,6 @@
         }
     }
 
-    /* the story itself: the reading face, justified in two columns with a rule between, opening on a drop cap */
     .story {
         margin-top: var(--space-5);
         columns: 2;
@@ -353,7 +332,7 @@
             hyphens: auto;
             text-wrap: pretty;
 
-            /* a phone's measure is too short to justify without rivers */
+            /* justified text gets rivers at phone widths */
             @media (max-width: 560px) {
                 text-align: left;
             }
@@ -383,7 +362,7 @@
 
     }
 
-    /* ---------- the briefs: in the news, on this day ---------- */
+    /* ---------- in the news, on this day ---------- */
 
     .rail ul,
     .rail ol,
@@ -419,7 +398,6 @@
         }
     }
 
-    /* the first story leads the column, a size up */
     .news li:first-child {
         font-size: var(--text-base);
     }
@@ -452,7 +430,7 @@
 
     .picture-frame {
         display: block;
-        /* as wide as the column, unless a tall picture would run off the screen */
+        /* keep tall pictures within the viewport */
         width: min(100%, calc(60vh * var(--ratio)));
         overflow: hidden;
         border-radius: var(--media-radius);
@@ -486,7 +464,7 @@
         }
     }
 
-    /* ---------- most read, across the foot in three columns ---------- */
+    /* ---------- most read ---------- */
 
     .most-read ol {
         display: grid;

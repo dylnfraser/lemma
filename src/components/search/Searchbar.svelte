@@ -26,7 +26,7 @@
         onDismiss?: () => void;
         /** Show the "/" shortcut in the empty field (for pages where the shortcut focuses this bar). */
         shortcutHint?: boolean;
-        /** Real titles to suggest in the placeholder ("Try Ramayana"), typed in one after another while the field is idle. */
+        /** Titles cycled through the placeholder ("Try Ramayana") while the field is idle. */
         suggestions?: readonly string[];
     }
 
@@ -51,8 +51,7 @@
     let trimmedQuery = $derived(query.trim());
     let focused = $state(false);
 
-    // With nothing typed, the open field offers a way back in: the last few searches, and the articles on the current
-    // reading trail (or, with no trail, the last few read). The page being read isn't offered.
+    // with nothing typed: recent searches, then the trail (or recent history), minus the current page
     const RECENT = 3;
     let recentQueries = $derived(recentSearches.queries.slice(0, RECENT));
     let recentArticles = $derived.by(() => {
@@ -88,14 +87,12 @@
     function removeRecent(recent: string) {
         const index = recentQueries.indexOf(recent);
         recentSearches.remove(recent);
-        // the highlight stays on the row now in its place
+        // keep the highlight on the same row after removal
         if (activeIndex > lastIndex) activeIndex = lastIndex;
         else if (index < activeIndex) activeIndex--;
     }
 
-    // The placeholder thinks out loud while the field sits idle: a real title from today's most read, typed a letter
-    // at a time ("Try Ramayana"), then the next. It stops the moment the field has focus or anything is typed. With
-    // reduced motion the titles change whole, and less often.
+    // placeholder typewriter; stops on focus or input. Reduced motion swaps whole titles, less often
     const PLACEHOLDER = "Search Wikipedia";
     let placeholder = $state(PLACEHOLDER);
     let idle = $derived(!focused && query === "");
@@ -120,7 +117,7 @@
                 timer = setTimeout(show, 9000);
                 return;
             }
-            let typed = 4; // "Try " arrives at once
+            let typed = 4; // skip "Try "
             const type = () => {
                 placeholder = text.slice(0, ++typed);
                 timer = typed < text.length ? setTimeout(type, 45 + Math.random() * 50) : setTimeout(show, 3200);
@@ -131,7 +128,6 @@
         return () => clearTimeout(timer);
     });
 
-    // the "/" keycap goes down while the key is held, as a real key would
     let slashDown = $state(false);
     function handleWindowKey(event: KeyboardEvent) {
         if (!shortcutHint || event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -286,7 +282,6 @@
         }
     }
 
-    // with nothing typed, nothing is highlighted until the arrows are used
     $effect(() => {
         if (showRecent) activeIndex = -1;
     });
@@ -669,7 +664,6 @@
             opacity var(--dur-fast),
             scale var(--dur-fast) var(--ease-out);
 
-        /* a keycap with a little depth, so it has somewhere to go when pressed */
         box-shadow: 0 1px 0 var(--rule);
 
         .search:focus-within &:not(.pressed) {
@@ -756,7 +750,7 @@
         padding: var(--space-1);
     }
 
-    /* ---------- with nothing typed: recent searches and the trail ---------- */
+    /* ---------- recent searches and trail ---------- */
 
     .group + .group {
         margin-top: var(--space-2);
@@ -842,7 +836,6 @@
             color: var(--text-color);
         }
 
-        /* no hover on touch: always there */
         @media (hover: none) {
             opacity: 1;
         }

@@ -1,14 +1,7 @@
 <!--
     @component
-    The top of every page, in the same order with the same spacing on every route (article, library, category,
-    search, About, errors): an optional eyebrow, the title, a one-line description, then actions.
-
-        <PageHeader title="Library" description="What you've read and kept, on this device only.">
-            {#snippet actions()}<Button variant="quiet">Clear history</Button>{/snippet}
-        </PageHeader>
-
-    `titleContent` replaces the plain title text when the title needs markup (a pencil strike, a play button); `title`
-    is still required for the accessible name. Everything aligns to the left edge of the text column (`--measure`).
+    Page title block: optional eyebrow, title, description, actions. `titleContent` replaces the title text when it
+    needs markup; `title` is still used for the accessible name.
 -->
 <script lang="ts">
     import type { Snippet } from "svelte";
@@ -19,10 +12,10 @@
         titleContent?: Snippet;
         eyebrow?: string;
         description?: string;
-        /** Markup in place of the plain description (a standfirst with links, say). */
+        /** Replaces the plain description when it needs markup. */
         descriptionContent?: Snippet;
         actions?: Snippet;
-        /** Extra content after the actions (notes, a date line). */
+        /** Content after the actions. */
         children?: Snippet;
         titleId?: string;
         class?: string;

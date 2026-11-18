@@ -1,9 +1,6 @@
-/**
- * Stable "randomness": the same input always gives the same number, so things that should look a little irregular
- * (a note's tilt, which phrasing a toast uses today) don't jitter between renders or differ between server and browser.
- */
+/** Deterministic pseudo-randomness, so the server and browser render the same thing. */
 
-/** A number in [0, 1) derived from `seed` (FNV-1a over the string's UTF-16 units, then scaled). */
+/** FNV-1a hash of `seed`, scaled to [0, 1). */
 export function seededUnit(seed: string | number): number {
   const text = String(seed);
   let hash = 0x811c9dc5;

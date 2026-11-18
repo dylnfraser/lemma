@@ -1,18 +1,6 @@
 <!--
     @component
-    Everything drawn on the article rather than printed in it, laid over the body (.article-body, which is its
-    positioning box):
-      - the reader's own highlights, in one of three colours (marked on the text with the CSS Custom Highlight API,
-        like a selection; a marker stroke behind the words where that isn't supported), with a small toolbar over a
-        highlight while the pointer is on it (or after a tap): change its colour, or remove it and notes (a pencil bracket beside the passage
-        with the note written next to it in the right margin; on narrow screens, a pencil underline and a small
-        asterisk in the gutter), from the notes store
-      - a faint pencil bracket in the left gutter beside passages the reader has quoted or shared
-      - a marker stroke across a passage opened from a shared quote link
-      - "citation needed" flags circled in pencil, with a "?" in the margin
-      - "you stopped here": a pencil line where the reader left off, drawn in on return, fading once scrolled past
-    The reader's own marks always show; Lemma's (brackets, circles, the stopped line) go with the other hand-drawn
-    notes when margin notes are turned off.
+    Highlights, notes, quote brackets, citation flags and the "stopped here" line, positioned over .article-body.
 -->
 <script lang="ts">
     import { tick } from "svelte";
@@ -30,17 +18,17 @@
     interface Props {
         title: string;
         body: HTMLElement | undefined;
-        /** Changes whenever sections fold or unfold, so everything is placed again. */
+        /** changes when sections fold or unfold, to trigger a relayout */
         version: unknown;
-        /** Ids of the "citation needed" flags. */
+        /** ids of the "citation needed" flags */
         claims: string[];
-        /** Whether the right margin has room for notes. */
+        /** right margin has room for notes */
         wide: boolean;
-        /** Where the reader stopped last time (the section heading and the distance scrolled past it). */
+        /** last reading position: heading id and offset past it */
         stopped: { headingId: string; offset: number } | null;
-        /** A passage opened from a shared link, to mark. */
+        /** passage from a shared link */
         quote: TextAnchor | null;
-        /** How far below the top of the window the reader's eye is taken to be (where "here" is). */
+        /** px from the top of the viewport taken as the reading line */
         eyeLine?: number;
     }
 
@@ -49,8 +37,7 @@
     const mountedAt = Date.now();
 
     let highlights = $state<{ id: string; lines: Box[]; fresh: boolean; note: boolean; color: HighlightColor }[]>([]);
-    // each note: the passage's span (for its bracket) and where the note's words sit beside it
-    // `roomy`: the margin beside it is clear (wide screen, below the infobox), so it gets the bracket and the words
+    // roomy: wide screen and clear of the infobox, so the note gets a bracket and margin text
     let marginNotes = $state<{ id: string; top: number; height: number; noteTop: number; text: string; roomy: boolean }[]>([]);
     let noteBrackets = $state<{ key: string; top: number; height: number }[]>([]);
     let roomyIds = $derived(new Set(marginNotes.filter((note) => note.roomy).map((note) => note.id)));
@@ -60,10 +47,8 @@
     let stoppedGone = $state(false);
     let quoteLines = $state<Box[]>([]);
 
-    // Highlights (the reader's, and a shared quote) are marked on the text itself where the browser can (the CSS
-    // Custom Highlight API): they look like a selection, and since they're ranges of the text, not shapes laid over
-    // it, they can never drift off the words as the page reflows. Elsewhere they're drawn as marker strokes.
-    // one registered highlight per colour (app.css styles each), and plain "lemma-highlight" for a shared quote
+    // CSS Custom Highlight API where supported (ranges don't drift on reflow), SVG strokes otherwise.
+    // one highlight per colour (styled in app.css), plus plain "lemma-highlight" for a shared quote
     const HIGHLIGHT_NAME = "lemma-highlight";
     const nativeHighlights = typeof CSS !== "undefined" && "highlights" in CSS && typeof Highlight !== "undefined";
     const highlightNames = [HIGHLIGHT_NAME, ...HIGHLIGHT_COLORS.map((color) => `${HIGHLIGHT_NAME}-${color.id}`)];
@@ -72,22 +57,18 @@
         if (nativeHighlights) for (const name of highlightNames) CSS.highlights.delete(name);
     });
 
-    // A highlight made while reading sweeps on, left to right a line at a time, before it settles into the browser's
-    // own highlight (which can't animate). These are the ones sweeping, as plain shapes in the same place.
+    // native highlights can't animate, so new ones wipe in as plain boxes first
     const WIPE_MS = 300;
     const WIPE_STAGGER = 80;
     let wiping = $state<{ id: string; color: HighlightColor; lines: Box[] }[]>([]);
-    // the layer the sweeps are drawn in: their boxes are measured from its own corner, not the body's, so they sit
-    // exactly on the text whatever offset the layer has
+    // wipe boxes are measured relative to this layer, not the body
     let inkLayer = $state<HTMLElement>();
     const wiped = new Set<string>();
 
-    // the text each of the reader's marks covers, kept live (ranges follow the text as the page reflows): what the
-    // pointer is tested against to find the highlight under it
+    // for hit-testing the pointer; ranges stay valid across reflow
     const liveRanges = new Map<string, Range>();
 
     let editing = $state<{ annotation: Annotation; top: number; text: string } | null>(null);
-    // the highlight under the pointer, with its toolbar: where the toolbar sits (above the passage, centred on it)
     let hovered = $state<{ id: string; top: number; left: number } | null>(null);
     let editor = $state<HTMLElement>();
 
@@ -120,7 +101,7 @@
             ];
         });
 
-        // below the infobox when it sits in the same margin
+        // notes go below the infobox when it's in the same margin
         const infobox = wide ? document.querySelector(".infobox-slot") : null;
         const infoboxFloor = infobox ? infobox.getBoundingClientRect().bottom - origin.top + 16 : -Infinity;
         const spans = own
@@ -132,8 +113,7 @@
             })
             .sort((a, b) => a.top - b.top);
 
-        // Notes on passages that overlap or touch share one bracket, spanning them all, with their words stacked
-        // beside it; separate brackets would cross, and the words would lose track of which is whose.
+        // overlapping or touching passages share one bracket so brackets don't cross
         const groups: (typeof spans)[] = [];
         for (const span of spans) {
             const group = groups.at(-1);
@@ -142,7 +122,7 @@
             else groups.push([span]);
         }
 
-        // about 22px a line of hand, ~22 characters a line
+        // rough handwritten height: 22px per ~22 chars
         const textHeight = (text: string) => 22 * Math.ceil(Math.max(1, text.length) / 22);
         const GAP = 8;
         let floor = -Infinity;
@@ -152,9 +132,9 @@
             const top = group[0].top;
             const height = Math.max(...group.map((each) => each.top + each.height)) - top;
             const total = group.reduce((sum, each) => sum + textHeight(each.text), 0) + GAP * (group.length - 1);
-            // the words sit level with the middle of their bracket, or just below the words before, if they'd touch
+            // centred on the bracket unless that would overlap the previous note
             const centred = top + height / 2 - total / 2;
-            // beside the infobox there's no margin to write in: those notes keep to the compact form there
+            // no room beside the infobox: use the compact form
             const roomy = wide && centred >= infoboxFloor;
             let y = Math.max(centred, floor);
             for (const span of group) {
@@ -182,7 +162,7 @@
         quoteLines = quoteRange && !nativeHighlights ? lineBoxes(quoteRange, origin) : [];
 
         if (nativeHighlights) {
-            // new ones sweep on first (see `wiping`); they join the browser's highlight once they've finished
+            // fresh ones wipe in first (see `wiping`), then join the native highlight
             const motionOk = !matchMedia("(prefers-reduced-motion: reduce)").matches;
             for (const highlight of highlights) {
                 if (highlight.note || !highlight.fresh || wiped.has(highlight.id)) continue;
@@ -233,8 +213,6 @@
         }
     }
 
-    // ---------- keeping it in place ----------
-
     let timer: ReturnType<typeof setTimeout>;
     function schedule(delay = 150) {
         clearTimeout(timer);
@@ -243,14 +221,14 @@
 
     let lastVersion: unknown = undefined;
     $effect(() => {
-        // every note's kind and words, so saving a note's text places it straight away
+        // include note text so editing a note relayouts immediately
         void notes.forArticle(title).map((annotation) => `${annotation.kind}:${annotation.note ?? ""}`);
         void quoted.forArticle(title);
         void wide;
         void stopped;
         void quote;
         void claims;
-        // folding animates for a moment; place things once it's done
+        // wait for the fold animation
         const folded = version !== lastVersion && lastVersion !== undefined;
         lastVersion = version;
         schedule(folded ? 340 : 0);
@@ -258,7 +236,7 @@
 
     $effect(() => {
         if (!body) return;
-        // pictures loading, the text size changing, the window resizing
+        // images loading, font size changes, resizes
         const observer = new ResizeObserver(() => schedule(200));
         observer.observe(body);
         document.fonts?.ready.then(() => schedule(0));
@@ -270,12 +248,10 @@
 
     function handleScroll() {
         if (stoppedY === null || stoppedGone || !body) return;
-        // scrolled on past the line: it fades away for good
+        // hide for good once scrolled past
         const viewportY = body.getBoundingClientRect().top + stoppedY;
         if (viewportY < 0) stoppedGone = true;
     }
-
-    // ---------- editing the reader's notes ----------
 
     function openNote(id: string) {
         const annotation = notes.forArticle(title).find((a) => a.id === id);
@@ -299,12 +275,10 @@
         editing = null;
     }
 
-    // ---------- the highlight toolbar: shown while the pointer is over a highlight ----------
-
     let hideTimer: ReturnType<typeof setTimeout>;
     let hoverFrame = 0;
 
-    /** The reader's highlight under a point (client coordinates), and the line box it's on. */
+    /** highlight under a client point, and the line rect hit */
     function highlightAt(x: number, y: number) {
         for (const highlight of highlights) {
             if (highlight.note) continue;
@@ -322,10 +296,9 @@
         const hit = highlightAt(x, y);
         if (!hit) return hideToolsSoon();
         clearTimeout(hideTimer);
-        // already showing for this one: it stays put
         if (hovered?.id === hit.id) return;
         const origin = body.getBoundingClientRect();
-        // centred over the highlighted passage as a whole, just above its first line
+        // centred on the whole passage, above its first line
         const range = liveRanges.get(hit.id)!;
         const first = range.getClientRects()[0] ?? hit.rect;
         const whole = range.getBoundingClientRect();
@@ -343,7 +316,7 @@
 
     function handleBodyPointerMove(event: PointerEvent) {
         if (event.pointerType !== "mouse") return;
-        // over the toolbar itself (it's inside the body): it stays
+        // pointer is on the toolbar, which is inside the body
         if ((event.target as Element).closest?.(".marginalia-popover")) return clearTimeout(hideTimer);
         if (getSelection()?.isCollapsed === false) return;
         const { clientX, clientY } = event;
@@ -353,7 +326,7 @@
         });
     }
 
-    // touch has no hover: a tap on a highlight (not a link) brings its toolbar up
+    // touch has no hover, so a tap opens the toolbar
     function handleBodyClick(event: MouseEvent) {
         if ((event.target as Element).closest?.("a, button, input, textarea, .marginalia-popover")) return;
         if (getSelection()?.isCollapsed === false) return;
@@ -396,13 +369,12 @@
         }
     }
 
-    // a marker is never quite the same twice: each stroke tilts and sits a little differently
+    // seeded per stroke so the tilt is stable across renders
     const tiltOf = (id: string, i: number) => seededBetween(`${id}:${i}`, -0.6, 0.6).toFixed(2);
 </script>
 
 <svelte:window onscroll={handleScroll} onpointerdown={handleOutside} onkeydown={keydown} />
 
-<!-- behind the text -->
 <div class="ink" aria-hidden="true" bind:this={inkLayer}>
     {#each wiping as sweep (sweep.id)}
         {#each sweep.lines as line, i}
@@ -457,7 +429,6 @@
     {/each}
 </div>
 
-<!-- over it: pencil -->
 <div class="pencil" aria-hidden="true">
     {#each highlights as highlight (highlight.id)}
         {#if highlight.note && !roomyIds.has(highlight.id)}
@@ -469,10 +440,8 @@
         {/if}
     {/each}
 
-    <!-- a closing bracket just right of the text, the height of the passage a note is about -->
     {#each noteBrackets as bracket (bracket.key)}
         <span class="note-bracket" style:top="{bracket.top}px" style:height="{Math.max(bracket.height, 16)}px">
-            <!-- drawn straight away: a note should be there the moment it is saved, not wait for a draw-in -->
             <Mark name="bracket" flip="x" draw={false} />
         </span>
     {/each}
@@ -500,7 +469,6 @@
     {/if}
 </div>
 
-<!-- the reader's notes, in the margin -->
 {#each marginNotes as note (note.id)}
     <button type="button" class="margin-note" class:wide={note.roomy} style:top="{note.noteTop}px" onclick={() => openNote(note.id)} aria-label="Your note: {note.text}. Edit">
         {#if note.roomy}{note.text}{:else}<span aria-hidden="true">✱</span>{/if}
@@ -536,7 +504,6 @@
 {#if hovered}
     {@const id = hovered.id}
     {@const current = notes.forArticle(title).find((annotation) => annotation.id === id)?.color ?? "yellow"}
-    <!-- the highlight's own toolbar, over its line: its colour (the current one ringed), and removing it -->
     <Popover
         class="marginalia-popover highlight-tools"
         role="toolbar"
@@ -579,12 +546,11 @@
         pointer-events: none;
     }
 
-    /* behind the words (.article-body isolates, so "behind" stops at the body) */
+    /* .article-body isolates, so this stays within it */
     .ink {
         z-index: -1;
     }
 
-    /* a new highlight sweeping on, one line after another, exactly where the browser's highlight will sit */
     .wipe {
         position: absolute;
         animation-name: highlight-sweep;
@@ -608,7 +574,7 @@
 
         path {
             fill: var(--ink, var(--highlighter));
-            /* two passes of a marker, each translucent: darker where they (and other highlights) overlap */
+            /* translucent so overlaps darken */
             opacity: 0.7;
         }
 
@@ -642,14 +608,12 @@
         }
     }
 
-    /* the note's bracket: in the margin just past the text's right edge, its ends turned in toward the words */
     .note-bracket {
         position: absolute;
         left: calc(100% + var(--space-2));
         width: 0.6rem;
         display: flex;
 
-        /* the same ink as the words beside it */
         :global(.hand-mark) {
             width: 100%;
             height: 100%;
@@ -714,7 +678,6 @@
         }
     }
 
-    /* a new note (or one that moves) simply fades in where it belongs */
     .margin-note,
     .note-bracket {
         animation: fade-in var(--dur-base) var(--ease-out) backwards;
@@ -734,7 +697,6 @@
         text-align: left;
         cursor: pointer;
 
-        /* written beside its bracket, level and unhurried, as in a margin */
         &.wide {
             left: calc(100% + var(--space-2) + 0.6rem + var(--space-3));
             width: min(12rem, var(--side-width, 12rem));
@@ -764,19 +726,15 @@
         width: min(16rem, var(--side-width, 16rem));
     }
 
-    /* the highlight's toolbar: the same inverted, ink-on-paper pill as the selection toolbar (QuoteShare), sitting on
-       the line it belongs to and growing out of it */
     :global(div.popover.marginalia-popover.highlight-tools) {
         display: flex;
         align-items: center;
         gap: var(--space-2);
-        /* the same space all round: the swatches start as far in as "Remove" ends */
         padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
         border-color: var(--text-color);
         border-radius: var(--radius-pill);
         background: var(--text-color);
         color: var(--bg-color);
-        /* the interface face, like the selection toolbar, not the article's */
         font-family: default-sans;
         translate: -50% -100%;
         --pop-origin: 50% 100%;
@@ -787,7 +745,7 @@
             padding: 0;
             border: none;
             border-radius: var(--radius-pill);
-            /* the ink over the page colour: exactly as it shows on the text */
+            /* over the page colour, as it renders on the text */
             background: linear-gradient(var(--swatch), var(--swatch)), var(--page-bg);
             cursor: pointer;
             transition:
@@ -799,7 +757,6 @@
                 scale: 1.15;
             }
 
-            /* the current colour: a fine ring a little way out, inside the toolbar's padding */
             &.current {
                 outline: 1.5px solid var(--bg-color);
                 outline-offset: 2px;
@@ -852,8 +809,6 @@
         resize: vertical;
     }
 
-    /* Editing a note: the same inverted card as the selection toolbar's note form (QuoteShare), ink on the page
-       colour, the note in the pencil hand in a softly tinted well, small sans buttons under it. */
     :global(div.popover.marginalia-popover.editor) {
         width: min(17rem, 70vw);
         padding: var(--space-2);

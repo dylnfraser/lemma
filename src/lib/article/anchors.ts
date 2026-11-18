@@ -1,15 +1,12 @@
-/**
- * Anchoring a passage the reader marked (a highlight, a note, a quote they shared) so it can be found again when the
- * article loads: the quoted text plus a little of the text either side. When the quote occurs more than once, the
- * context picks the right occurrence; when the article has been edited since, the best remaining match wins.
- */
+// Text anchors for highlights, notes and shared quotes: the quote plus some context either side, which picks the
+// right occurrence when the quote repeats and the closest match after the article is edited.
 import { collectText, normalizeQuery } from "./findText";
 
 export type TextAnchor = { quote: string; prefix: string; suffix: string };
 
 const CONTEXT_CHARS = 32;
 
-/** How many characters at the end of `a` match the end of `b` (or the starts, with `fromStart`). */
+/** length of the common suffix of `a` and `b` (prefix with `fromStart`) */
 function overlap(a: string, b: string, fromStart: boolean): number {
   let count = 0;
   const length = Math.min(a.length, b.length);
@@ -22,7 +19,6 @@ function overlap(a: string, b: string, fromStart: boolean): number {
   return count;
 }
 
-/** Every start index of `needle` in `text`. */
 function indicesOf(text: string, needle: string): number[] {
   const found: number[] = [];
   if (!needle) return found;
@@ -30,7 +26,7 @@ function indicesOf(text: string, needle: string): number[] {
   return found;
 }
 
-/** Picks the occurrence whose surroundings best match the anchor's context (the first, on a tie). */
+/** best context match; first wins ties */
 export function bestOccurrence(text: string, anchor: TextAnchor): number {
   const needle = normalizeQuery(anchor.quote);
   const candidates = indicesOf(text, needle);
@@ -51,12 +47,12 @@ export function bestOccurrence(text: string, anchor: TextAnchor): number {
   return best;
 }
 
-/** The DOM range in `root` for an anchor, or null if the passage isn't on the page (folded away, or edited out). */
+/** null if the passage isn't on the page (folded or edited out) */
 export function rangeForAnchor(root: Element, anchor: TextAnchor): Range | null {
   return rangesForAnchors(root, [anchor])[0];
 }
 
-/** Ranges for several anchors, reading the page's text once. */
+/** reads the page text once for all anchors */
 export function rangesForAnchors(root: Element, anchors: readonly TextAnchor[]): (Range | null)[] {
   if (anchors.length === 0) return [];
   const { text, map } = collectText(root);
@@ -78,7 +74,7 @@ export function rangesForAnchors(root: Element, anchors: readonly TextAnchor[]):
   });
 }
 
-/** A range's boxes merged into one per line, relative to `origin` (in its coordinate space). */
+/** one box per line, relative to `origin` */
 export function lineBoxes(range: Range, origin: DOMRect): { left: number; top: number; width: number; height: number }[] {
   const lines: { left: number; top: number; right: number; bottom: number }[] = [];
   for (const rect of range.getClientRects()) {
@@ -101,29 +97,25 @@ export function lineBoxes(range: Range, origin: DOMRect): { left: number; top: n
   }));
 }
 
-/**
- * The anchor for a selected range inside `root`: its text and some context either side, taken from the same
- * normalised text the search uses, so finding it again gives back the same passage.
- */
+/** uses the same normalised text as search, so the anchor resolves back to the same passage */
 export function anchorForRange(root: Element, range: Range): TextAnchor | null {
   const original = range.toString().replace(/\s+/g, " ").trim();
   const quote = normalizeQuery(original);
   if (!quote) return null;
   const { text, map } = collectText(root);
-  // of the occurrences, the one that starts nearest where the selection does
   let chosen = -1;
   for (const index of indicesOf(text, quote)) {
     const position = map[index];
     if (!position) continue;
     const probe = root.ownerDocument.createRange();
     probe.setStart(position.node, position.offset);
-    // the first occurrence at or after the selection's start (or the last one, failing that)
+    // first occurrence at or after the selection's start, else the last
     chosen = index;
     if (probe.compareBoundaryPoints(Range.START_TO_START, range) >= 0) break;
   }
   if (chosen < 0) return null;
   return {
-    // as it reads on the page (for the library's list of notes); matching ignores case anyway
+    // original casing for display; matching is case-insensitive
     quote: original,
     prefix: text.slice(Math.max(0, chosen - CONTEXT_CHARS), chosen),
     suffix: text.slice(chosen + quote.length, chosen + quote.length + CONTEXT_CHARS),

@@ -1,21 +1,13 @@
 import { isAnimatedImage } from "./wikimedia";
 
-/**
- * Animated GIFs held still for readers who prefer reduced motion: their first frame is drawn onto a canvas laid over
- * the picture, which stays in place (hidden) underneath so layouts, measuring and the viewer are unchanged. Drawing a
- * cross-origin picture onto a canvas is fine (it's only reading pixels back that isn't).
- *
- *   - drawFrame: one frame of a loaded picture onto a canvas (Figure.svelte, which brings its own canvas and a Play
- *     button)
- *   - holdStills: an action for markup Lemma doesn't own one by one (the image fan, the infobox, Wikipedia's HTML):
- *     every animated picture inside, now and as they're added, gets a still laid over it
- */
+// Reduced motion: GIFs get their first frame drawn on a canvas over them. The img stays (hidden) so layout is unchanged.
+// Drawing a cross-origin image to a canvas is allowed; only reading pixels back isn't.
 
 export function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Draws a loaded picture's current frame onto the canvas, at the picture's own resolution. False if it isn't loaded. */
+/** false if the image hasn't loaded */
 export function drawFrame(picture: HTMLImageElement, canvas: HTMLCanvasElement): boolean {
   if (!picture.naturalWidth) return false;
   canvas.width = picture.naturalWidth;
@@ -24,10 +16,7 @@ export function drawFrame(picture: HTMLImageElement, canvas: HTMLCanvasElement):
   return true;
 }
 
-/**
- * The first frame of an animated picture: a fresh copy of the file (from the cache) is decoded and drawn before it has
- * had a chance to move on, so it's the opening frame rather than wherever the one on the page has got to.
- */
+// decodes a fresh copy (from cache) so we get frame 0, not wherever the on-page one has got to
 async function drawFirstFrame(src: string, canvas: HTMLCanvasElement): Promise<boolean> {
   const fresh = new Image();
   fresh.src = src;
@@ -43,10 +32,7 @@ const HELD = "media-held";
 
 type Hold = { release: () => void; intact: () => boolean };
 
-/**
- * Lays a still of one animated picture over it, following its size. `release` shows the picture again; `intact` says
- * whether the still is still beside it (a blur-up wrapper giving way moves the picture and leaves the canvas behind).
- */
+// `intact` is false once the img has moved away from its canvas (e.g. a blur-up wrapper being unwrapped)
 function holdStill(image: HTMLImageElement): Hold {
   const canvas = image.ownerDocument.createElement("canvas");
   canvas.className = "media-still";
@@ -54,7 +40,7 @@ function holdStill(image: HTMLImageElement): Hold {
   image.classList.add(HELD);
   image.after(canvas);
 
-  // over the picture's own box, with its fit and corners (offsets are from the same positioned ancestor)
+  // canvas and img share an offsetParent
   const place = () => {
     const style = getComputedStyle(image);
     canvas.style.left = `${image.offsetLeft}px`;
@@ -93,10 +79,7 @@ function holdStill(image: HTMLImageElement): Hold {
   };
 }
 
-/**
- * Action: under reduced motion, every animated picture inside the node shows a still first frame instead of playing.
- * Pictures added later (a gallery opening, a blurred stand-in giving way) are held as they arrive.
- */
+/** action: holds every GIF in the node still under reduced motion, including ones added later */
 export function holdStills(node: HTMLElement): { destroy: () => void } {
   if (!prefersReducedMotion()) return { destroy() {} };
   const held = new Map<HTMLImageElement, Hold>();

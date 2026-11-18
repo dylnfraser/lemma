@@ -33,7 +33,7 @@
     const CLOSE_MS = 210;
     // quick start, soft landing: feels snappier than a plain ease-out at the same duration
     const SNAP = "cubic-bezier(0.16, 1, 0.3, 1)";
-    // the frame's resting shadow (keep in step with the styles below); its corners are read from the frame itself
+    // the frame's resting shadow (keep in step with the styles below); corners are read from the frame
     const frameClip = () => `inset(0px 0px round ${(frame && Number.parseFloat(getComputedStyle(frame).borderTopLeftRadius)) || 0}px)`;
     const FRAME_SHADOW = "0 30px 80px -20px rgb(0 0 0 / 45%)";
     const NO_SHADOW = "0 0px 0px 0px rgb(0 0 0 / 0%)";
@@ -163,10 +163,7 @@
         return clampPan(next, to.x - box.cx - localX * next, to.y - box.cy - localY * next);
     }
 
-    /**
-     * How far a click zooms: to actual size of the sharpest copy loaded, but between 1.6× and 2.2×, so it's a calm
-     * step closer rather than a lurch (the wheel and pinching go further, up to MAX_ZOOM).
-     */
+    /** Actual size of the sharpest copy loaded, clamped to 1.6–2.2× for clicks (wheel and pinch go up to MAX_ZOOM). */
     const CLICK_ZOOM_MIN = 1.6;
     const CLICK_ZOOM_MAX = 2.2;
     function fullZoom() {
@@ -678,7 +675,6 @@
         position: relative;
         /* a zoomed picture covers the caption */
         z-index: 1;
-        /* zooming in or out glides rather than snaps: a little longer, eased at both ends */
         transition: transform var(--dur-slow) cubic-bezier(0.33, 0.8, 0.3, 1);
     }
 
@@ -691,7 +687,6 @@
         width: min(92vw, 1400px, calc((100dvh - 12.5rem) * var(--ar, 1.5)));
         aspect-ratio: var(--ar, auto);
         cursor: zoom-in;
-        /* stepping to a picture of another shape, the frame eases into it rather than jumping (Lisse's ~420ms) */
         transition:
             width var(--dur-slow) var(--ease-out),
             aspect-ratio var(--dur-slow) var(--ease-out);
@@ -733,8 +728,7 @@
         max-width: 60ch;
         /*
          * Long captions (e.g. a map's full key) scroll instead of running off the screen. They get whatever height is
-         * left under the picture (viewport − padding 6rem − gap 1rem − picture), between 4.5rem and 12rem: room for a
-         * two-line caption and its credit line without either being cut off.
+         * left under the picture (viewport − padding 6rem − gap 1rem − picture), between 4.5rem and 12rem.
          */
         --picture-height: min(calc(92vw / var(--ar, 1.5)), calc(1400px / var(--ar, 1.5)), calc(100dvh - 12.5rem));
         max-height: clamp(4.5rem, calc(100dvh - 7rem - var(--picture-height)), 12rem);

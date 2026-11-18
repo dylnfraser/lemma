@@ -23,8 +23,8 @@
     import CopyGlyph from "./CopyGlyph.svelte";
     import Popover from "../ui/Popover.svelte";
 
-    // Select text in the article to highlight it, write a note beside it, or copy it as a quote (with where it's from)
-    // or as a link straight to it.
+    // Select text in the article to highlight it, add a note, or copy it as a quote (with where it's from) or as a
+    // link straight to it.
     interface Props {
         title: string;
         /** Selections inside this element count. */
@@ -39,10 +39,9 @@
     let text = $state("");
     let position = $state<{ x: number; y: number; below: boolean } | null>(null);
     let copied = $state<"quote" | "link" | null>(null);
-    // writing a note about the selection: the toolbar becomes a small form
     let writing = $state(false);
     let noteText = $state("");
-    // the selection, anchored in the article body (null outside it, e.g. in the infobox: no highlight or note there)
+    // null outside .article-body (e.g. the infobox), where highlights and notes aren't offered
     let anchor = $state<(TextAnchor & { headingId: string }) | null>(null);
     let toolbar = $state<HTMLElement>();
     let range: Range | null = null;
@@ -87,7 +86,7 @@
         position = { x: x + window.scrollX, y: (below ? rect.bottom + 10 : rect.top - 10) + window.scrollY, below };
     }
 
-    /** The section heading the passage sits under, for the library's list of notes. */
+    /** for the library's list of notes */
     function headingBefore(body: Element, selection: Range): string {
         let id = "";
         for (const heading of body.querySelectorAll<HTMLElement>(".section-heading")) {
@@ -111,10 +110,7 @@
         hide();
     }
 
-    /**
-     * Writing a note: the toolbar turns into the note form. The card eases from the toolbar's size to the form's (it's
-     * anchored at the selection, so it grows out from there) while the form fades up inside it.
-     */
+    /** animates the toolbar's size into the note form's */
     async function startNote() {
         const card = toolbar;
         const from = card?.getBoundingClientRect();
@@ -160,7 +156,6 @@
         try {
             await navigator.clipboard.writeText(value);
             copied = kind;
-            // remembered, so a pencil bracket marks the passage next time
             if (anchor) quoted.add(title, { quote: anchor.quote, prefix: anchor.prefix, suffix: anchor.suffix });
             clearTimeout(copiedTimer);
             copiedTimer = setTimeout(hide, 1500);
@@ -213,7 +208,6 @@
             </form>
         {:else}
             {#if anchor}
-                <!-- highlighting is choosing its colour: three swatches, one click each -->
                 <span class="swatches" role="group" aria-label="Highlight">
                     {#each HIGHLIGHT_COLORS as color (color.id)}
                         <button
@@ -234,8 +228,6 @@
             {/if}
             {#each [["quote", "Copy quote"], ["link", "Copy link"]] as const as [kind, label], i}
                 {#if i > 0}<span class="divider" aria-hidden="true"></span>{/if}
-                <!-- the icon turns into a tick and the label slides to "Copied", in place, so the toolbar (centred on
-                     the selection) doesn't shift -->
                 <button type="button" onmousedown={(event) => event.preventDefault()} onclick={() => copy(kind)}>
                     <CopyGlyph icon={kind} state={copied === kind ? "done" : "idle"} />
                     <span class="swap">
@@ -251,8 +243,7 @@
 <p class="sr-only" role="status">{copied ? (copied === "quote" ? "Quote copied" : "Link to the quote copied") : ""}</p>
 
 <style>
-    /* The shell (corners, shadow, entrance) is <Popover>'s. The toolbar is the one inverted popover, ink on the page
-       colour, so it reads as a tool over the text rather than a card of content; it grows out of the selection. */
+    /* corners, shadow and entrance come from <Popover> */
     :global(div.popover.quote-toolbar) {
         position: absolute;
         z-index: 26;
@@ -295,8 +286,7 @@
         }
     }
 
-    /* the highlight colours: small round swatches, each ink laid over the page colour so it shows exactly as it will
-       on the text (the inks are translucent) */
+    /* the inks are translucent, so swatches are drawn over the page colour to match the text */
     .swatches {
         display: inline-flex;
         align-items: center;
@@ -321,7 +311,7 @@
         }
     }
 
-    /* the labels share one cell; changing, the old slides up and away as the new slides up into place */
+    /* both labels share one grid cell so the width doesn't change */
     .swap {
         display: inline-grid;
         justify-items: start;

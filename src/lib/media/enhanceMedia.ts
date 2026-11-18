@@ -1,22 +1,14 @@
 import { holdStills } from "./stillFrame";
 import { MOVING_PICTURE_MAX_SECONDS, placeholderSrc } from "./wikimedia";
 
-/**
- * Media inside Wikipedia's HTML, after render (the counterparts of what Figure/BlurImage do for Lemma's own figures):
- *   - pictures still loading arrive over a blurred 20px copy of themselves (see .blur-up-wrap in media.css)
- *   - short clips play as moving pictures: muted, looping, inline, only while on screen, with controls on hover
- *   - with reduced motion, animated GIFs show a still first frame (holdStills, stillFrame.ts)
- * Returns a cleanup for when the block goes.
- */
-
-// Pictures smaller than this (icons, flags in tables) just load: a blur on something that small is noise.
+// skip blur-up for icons and flags
 const MIN_BLUR_UP_PX = 60;
 
 function reducedMotion(): boolean {
   return !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Wraps a picture that's still loading in a box showing a blurred tiny copy, unwrapped again once it has faded in. */
+/** shows a blurred tiny copy under a loading image; unwraps once it has faded in */
 export function blurUp(image: HTMLImageElement) {
   if (image.complete || image.closest(".blur-up-wrap, .blur-up")) return;
   if (image.matches(".inline-icon, .math-tinted, .stand-in, [class*='mwe-math']")) return;
@@ -48,15 +40,10 @@ export function blurUp(image: HTMLImageElement) {
   image.addEventListener("error", settle, { once: true });
 }
 
-/**
- * A short clip (a few seconds of an animation, an experiment) plays like a moving picture rather than sitting in a
- * player: muted, looping and inline, playing while on screen and paused off it, its controls showing only while
- * hovered or focused. Longer videos keep their player. With reduced motion nothing plays by itself: the clip keeps
- * its poster frame and its controls.
- */
+/** short clips autoplay muted and looped while on screen, controls on hover/focus; skipped under reduced motion */
 function makeMovingPicture(video: HTMLVideoElement, observer: IntersectionObserver) {
   if (reducedMotion()) return;
-  // its length is needed to decide; the poster stays up meanwhile
+  // need the duration to decide
   video.preload = "metadata";
   video.addEventListener(
     "loadedmetadata",
@@ -78,7 +65,7 @@ function makeMovingPicture(video: HTMLVideoElement, observer: IntersectionObserv
       video.addEventListener("focus", show);
       video.addEventListener("pointerleave", hide);
       video.addEventListener("blur", hide);
-      // once the reader pauses it themselves, it stays paused
+      // a manual pause sticks
       video.addEventListener("pause", () => {
         if (!video.dataset.autoPaused) observer.unobserve(video);
         delete video.dataset.autoPaused;
@@ -89,7 +76,7 @@ function makeMovingPicture(video: HTMLVideoElement, observer: IntersectionObserv
   );
 }
 
-/** Svelte action: enhances the media in a rendered block (Wikipedia HTML: article blocks, the infobox). */
+/** action for blocks of Wikipedia HTML (article blocks, the infobox) */
 export function enhanceMedia(node: HTMLElement): { destroy: () => void } {
   for (const image of node.querySelectorAll<HTMLImageElement>("img")) blurUp(image);
   const stills = holdStills(node);

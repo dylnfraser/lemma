@@ -19,7 +19,6 @@
     const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
     const mod = isMac ? "⌘" : "Ctrl";
 
-    // pencilled tips beside a few rows (decoration: the rows already say it all)
     const groups: { title: string; keys: { keys: string[]; label: string}[] }[] = [
         {
             title: "Anywhere",

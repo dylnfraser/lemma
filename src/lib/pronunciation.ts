@@ -9,7 +9,7 @@ export function stopPronunciation() {
   playingButton = null;
 }
 
-/** Plays (or, if it's already playing, stops) the clip in `button`'s data-audio. Also used by the article's headword. */
+/** Toggles the clip in `button`'s data-audio. */
 export function playPronunciation(button: HTMLElement) {
   const wasPlaying = button === playingButton;
   stopPronunciation();

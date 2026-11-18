@@ -24,7 +24,7 @@
     // pointer resting this long on a link is a reader looking at it, not passing over it
     const INTENT_MS = 100;
     const SHOW_DELAY_MS = 350;
-    // from one card straight to another: the first goes before the next grows in
+    // moving straight from one link to another
     const SWITCH_DELAY_MS = 160;
     const HIDE_DELAY_MS = 200;
     const CARD_WIDTH = 340;
@@ -45,7 +45,7 @@
         href: string;
         left: number;
         width: number;
-        /** Where the link's centre falls on the card, so the card grows out of the link. */
+        /** transform-origin x, at the link's centre */
         originX: number;
         top?: number;
         bottom?: number;
@@ -154,7 +154,6 @@
         };
     }
 
-    /** Where the card sits, and the point it grows from (the link: above or below it). */
     function placement(p: Preview): string {
         const origin = `${p.originX}px ${p.above ? "100%" : "0"}`;
         return [
@@ -349,7 +348,7 @@
 {/if}
 
 <style>
-    /* the shell (card, corners, shadow, entrance) is <Popover>'s; here where it sits, and the card runs edge to edge */
+    /* card styling comes from <Popover> */
     :global(div.popover.link-preview) {
         position: fixed;
         z-index: 35;
@@ -450,7 +449,6 @@
         padding: var(--space-3) var(--space-4);
     }
 
-    /* small caps, like the site's other labels */
     .reference-label {
         font-size: var(--text-sm);
         font-variant-caps: all-small-caps;

@@ -36,7 +36,7 @@
 
     let title = $derived(data.name.replace(/\.[a-z0-9]+$/i, ""));
     let isImage = $derived(file ? /^image\//.test(file.mime) : true);
-    // While the file's details load, a 20px copy of the picture (Commons redirects to it) stands in, blurred.
+    // blurred 20px placeholder while the details load (Special:FilePath redirects to the thumbnail)
     let standIn = $derived(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(data.name)}?width=20`);
     let standInFailed = $state(false);
 </script>
@@ -166,7 +166,6 @@
         overflow: hidden;
         background: color-mix(in oklch, var(--secondary) 35%, var(--bg-color));
 
-        /* a picture's own box takes its shape, without a backdrop showing round it */
         &.image {
             background: none;
         }
@@ -180,7 +179,7 @@
             font-weight: var(--weight-strong);
         }
 
-        /* the blurred stand-in, scaled past its edges so they don't show (the only blur in an entrance) */
+        /* scaled so the blurred edges don't show */
         .stand-in {
             width: 100%;
             height: 100%;

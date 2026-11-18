@@ -12,11 +12,7 @@
     font-display: swap;
 }
 
-/*
- * The pencil hand for margin notes (Caveat, SIL OFL; Latin subset). Never needed for first paint and never preloaded:
- * the browser only fetches it once a .hand-note actually has text to draw. `swap` rather than `optional`: optional
- * would almost never show it on a first visit, since nothing asks for it until well after load. Use --hand-font.
- */
+/* margin-note hand (Caveat, OFL). Not preloaded; `swap` because `optional` would rarely show it on a first visit */
 @font-face {
     font-family: lemma-hand;
     src: url("/font/caveat.woff2") format("woff2");
@@ -140,64 +136,44 @@ body *::-webkit-scrollbar-thumb {
         --display-font: default-sans;
     }
 
-    /*
-     * ---------- tokens: use these rather than literals (src/lib/designTokens.test.ts rejects raw font-size and
-     * border-radius values outside this file) ----------
-     *
-     * Type scale. Six steps for the interface, two more for the reading column only. All rem, so they follow the
-     * reader's text size. xs: labels, counts, timestamps. sm: UI text, captions, descriptions. base: list titles,
-     * controls that read as text. lg: standfirst, small headings. xl: h2. display: page titles.
-     */
+    /* type scale (designTokens.test.ts rejects raw font sizes and radii outside this file) */
     --text-xs: 0.75rem;
     --text-sm: 0.85rem;
     --text-base: 1rem;
     --text-lg: 1.15rem;
     --text-xl: 1.75rem;
     --text-display: clamp(2.1rem, 1.6rem + 2vw, 2.75rem);
-    /* the home page's front page: the lead story's headline, and the paper's name over everything */
+    /* home page lead headline and masthead */
     --text-headline: clamp(2rem, 1.4rem + 2.2vw, 3rem);
     --text-nameplate: clamp(3.25rem, 2rem + 6vw, 5.5rem);
-    /* the article's running text, a touch above the interface's base, and the h3 between lg and xl */
     --text-read: 1.0625rem;
     --text-h3: 1.4rem;
-    /* Relative steps, for text sized against its surroundings rather than the page: footnote markers, inline tags,
-       the small/large "A" in settings. They resolve where they're used, so they keep scaling with their context. */
+    /* relative to the surrounding text (footnote markers, inline tags) */
     --em-xs: 0.75em;
     --em-sm: 0.85em;
     --em-lg: 1.15em;
-    /* fixed, for things that mustn't grow with the reader's text size: form fields (iOS zooms into anything smaller
-       than 16px on focus) and the navbar's glyphs */
+    /* doesn't follow the text size setting; iOS zooms into inputs under 16px on focus */
     --text-fixed: 16px;
-    /* the lead's drop cap, in the lead's own ems: about three lines tall */
+    /* about three lines */
     --drop-cap-size: 3.3em;
-    /* the pencil hand, for margin notes (Note.svelte); only fetched when a note is on screen */
     --hand-font: lemma-hand, "Bradley Hand", "Segoe Print", cursive;
 
-    /* Weights: the sans at two, the serif display at two. Nothing in between. */
     --weight-regular: 400;
-    /* small-caps labels (section names over lists): a touch heavier than text so they hold up in small caps */
     --weight-medium: 500;
     --weight-strong: 600;
     --weight-display: 500;
     --weight-display-strong: 650;
 
-    /*
-     * Radii: content is nearly square, controls are rounded, things that float over the page are softer still.
-     * sm: images, cards, the infobox, code. md: buttons, inputs, hovered rows. lg: panels, popovers, sheets.
-     * pill: true pills only (chips, the Contents pill, round-ended bars).
-     */
     --radius-sm: 4px;
     --radius-md: 8px;
     --radius-lg: 14px;
-    /* every picture, wherever it appears (articles, the infobox, lists, the front page), has this one radius */
     --media-radius: var(--radius-md);
     --media-corner: round;
     --radius-pill: 999px;
     /* older name for --radius-lg */
     --radius-panel: var(--radius-lg);
 
-    /* Spacing, on a 4px grid: gaps, padding and margins in new code. Vertical rhythm between blocks of text comes from
-       the line instead (--line, one line of body text). */
+    /* 4px grid; vertical rhythm in text uses --line instead */
     --space-1: 0.25rem;
     --space-2: 0.5rem;
     --space-3: 0.75rem;
@@ -208,8 +184,7 @@ body *::-webkit-scrollbar-thumb {
     --space-8: 3rem;
     --line: calc(var(--leading) * 1em);
 
-    /* Each theme's page and text, named so the theme picker's swatches can show every theme whatever the current one.
-       The dark page is warm ink rather than a flat grey. */
+    /* Each theme's page and text, named so the theme picker's swatches can show every theme whatever the current one */
     --light-page: oklch(0.975 0.0075 var(--hue));
     --light-text: oklch(0.3 0.064 var(--hue));
     --sepia-page: oklch(0.935 0.03 80);
@@ -235,23 +210,14 @@ body *::-webkit-scrollbar-thumb {
     --dur-fade: 900ms;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
-    /*
-     * The motion vocabulary. Each gesture means one thing:
-     *   - pages, blocks and text arrive by fading up a short rise (`enter`), or fading in place (`fade-in`); no blur
-     *   - panels and popovers grow out of the control that opened them (`.pop-in`, or pop() in motion.ts), from
-     *     --pop-origin
-     *   - only the tagline and the home wordmark come out of a blur (`enter-blur`): they're the one flourish
-     *   - presses sink a little and spring back (the button rule below)
-     * Entrances last at most --dur-enter, so nothing is hidden behind motion for long. Lists and groups arrive one
-     * item after another, --stagger apart.
-     */
+    /* see the `enter`, `fade-in` and `pop-in` keyframes; list items are staggered by --stagger */
     /* --blur and --rise document the values: the keyframes and a few transitions write them out (as BLUR_PX and
        RISE_PX in JS), because Safari doesn't reliably animate custom properties inside them */
     --blur: 4px;
     --rise: 3px;
     --stagger: 45ms;
     --dur-enter: 240ms;
-    /* the longest a staggered entrance may wait, so the last item of a list is still in by ~250ms after paint */
+    /* cap on the total stagger delay for long lists */
     --stagger-max: 150ms;
 
     /* Reduced motion zeroes every token-based animation and transition at once. */
@@ -278,18 +244,14 @@ body *::-webkit-scrollbar-thumb {
     --logo-ink: #402800;
 
     /* derived from the palette above, so they follow light/dark automatically */
-    /* Text comes in three colours only: --text-color, --muted and --faint. No opacity or one-off mixes on text. */
     /* secondary text: as light as it can be while still reading at 4.5:1 (WCAG AA) on every surface it's used on */
     --muted: color-mix(in oklch, var(--text-color) 68%, var(--page-bg));
-    /* tertiary: counts, timestamps, separators. Below AA for body text, so only for things that are also said
-       elsewhere or are decoration */
+    /* below AA: only for decoration or things said elsewhere */
     --faint: color-mix(in oklch, var(--text-color) 50%, var(--page-bg));
-    /* The pencil of the hand-drawn layer (src/components/hand): graphite on the light page, a little quieter than
-       the text */
+    /* hand-drawn notes and marks (src/components/hand) */
     --pencil: oklch(0.42 0.012 var(--hue) / 0.82);
-    /* the text-selection and highlighter colour: warm highlighter yellow on paper */
     --highlighter: oklch(0.9 0.15 95 / 0.55);
-    /* the reader's highlight colours: soft marker inks, translucent so overlaps read darker */
+    /* translucent so overlapping highlights read darker */
     --hl-yellow: oklch(0.91 0.13 95 / 0.55);
     --hl-green: oklch(0.88 0.08 150 / 0.55);
     --hl-pink: oklch(0.87 0.08 15 / 0.5);
@@ -300,21 +262,12 @@ body *::-webkit-scrollbar-thumb {
     --hover-fill: color-mix(in oklch, var(--secondary) 35%, transparent);
 
     /* panels that open over the page (settings, languages, cite, previews, the mobile outline) */
-    /*
-     * Elevation, three steps and no more: 1 for things resting on the page (the search field, cards), 2 for things
-     * floating over it (popovers, the Contents pill, toasts), 3 for sheets that take over (shortcuts, the viewer).
-     * Pictures get no shadow; their hairline edge (--image-edge) is enough.
-     */
     --shadow-1: 0 1px 2px color-mix(in oklch, var(--shadow-color) 70%, transparent);
     --shadow-2: 0 1px 2px color-mix(in oklch, var(--shadow-color) 50%, transparent), 0 8px 20px -12px var(--shadow-color);
     --shadow-3: 0 24px 48px -24px var(--shadow-color);
     --shadow-popover: var(--shadow-2);
 
-    /*
-     * Paper, not screen: a faint fibre over the page colour (an feTurbulence tile, ~3%), darker specks on the light
-     * pages and lighter ones on dark. It's a background image, separate from --page-bg, so everything that mixes the
-     * page colour keeps a flat colour to mix. Off when the reader asks for more contrast or forced colours.
-     */
+    /* noise texture; kept out of --page-bg so colour-mix() with the page colour still works */
     --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.055'/%3E%3C/svg%3E");
 
     background-color: var(--page-bg);
@@ -335,7 +288,6 @@ body *::-webkit-scrollbar-thumb {
         --bg-color: oklch(0.96 0.024 82);
         --shadow-color: oklch(0.5 0.06 65 / 22%);
         --logo-tile: oklch(0.955 0.028 82);
-        /* a soft brown pencil on paper */
         --pencil: oklch(0.45 0.05 55 / 0.8);
         --highlighter: oklch(0.88 0.14 92 / 0.55);
         --hl-yellow: oklch(0.88 0.14 92 / 0.55);
@@ -356,7 +308,6 @@ body *::-webkit-scrollbar-thumb {
         --page-bg: var(--dark-page);
         --text-color: var(--dark-text);
         --secondary: oklch(0.35 0.02 var(--hue));
-        /* cards a shade above the warm ink page, in its hue */
         --bg-color: oklch(0.235 0.012 70);
         --shadow-color: oklch(0.1 0.02 var(--hue) / 35%);
         --accent: oklch(0.8 0.13 var(--accent-hue));
@@ -365,10 +316,9 @@ body *::-webkit-scrollbar-thumb {
         /* dark pages need more of the text colour for the same contrast */
         --muted: color-mix(in oklch, var(--text-color) 74%, var(--page-bg));
         --faint: color-mix(in oklch, var(--text-color) 56%, var(--page-bg));
-        /* chalk: pale and a little warm */
         --pencil: oklch(0.86 0.02 80 / 0.7);
         --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.045'/%3E%3C/svg%3E");
-        /* muted amber rather than bright yellow, which glares on ink */
+        /* bright yellow glares on a dark page */
         --highlighter: oklch(0.55 0.1 70 / 0.5);
         --hl-yellow: oklch(0.58 0.1 85 / 0.45);
         --hl-green: oklch(0.55 0.07 150 / 0.45);
@@ -444,8 +394,6 @@ label,
     }
 }
 
-/* A rule with a little character: a short centred line that fades at its ends, with a small open dot at its middle,
-   like a printer's break rather than a hairline across the page */
 hr {
     position: relative;
     overflow: visible;
@@ -470,7 +418,6 @@ hr {
     }
 }
 
-/* Set like a page, not a screen: old-style figures in running text, quotes hung into the margin, no lone last words */
 p {
     font-family: default-sans;
     font-size: var(--text-base);
@@ -479,10 +426,7 @@ p {
     text-wrap: pretty;
 }
 
-/*
- * Headings carry no space below them: the element after a heading sets the gap (half a line of its own text, below),
- * so spacing follows the line rather than being pulled back with negative margins. Section gaps are whole lines.
- */
+/* headings have no bottom margin; the element after one sets the gap (below) */
 :is(h1, h2, h3, h4, h5, h6) {
     font-family: var(--display-font);
     font-weight: var(--weight-display);
@@ -523,12 +467,7 @@ h6 {
     font-size: var(--text-xs);
 }
 
-/*
- * Labels and eyebrows (FEATURED ARTICLE, MOST READ, SCIENTIFIC CLASSIFICATION): small capitals of the text face rather
- * than tracked-out uppercase, a quiet sign that someone typeset this. Write the text in normal case; all-small-caps
- * does the rest. <Label> (src/components/ui/Label.svelte) is this as a component. (Not `.label`: several components
- * already use that name for their own things.)
- */
+/* small-caps labels (also <Label>); write the text in normal case. Not `.label`, which components already use */
 .eyebrow {
     font-family: default-sans;
     font-size: var(--text-sm);
@@ -557,10 +496,7 @@ a:active {
     color: var(--accent);
 }
 
-/*
- * Nothing shrinks or sinks when pressed: controls answer with colour and fill instead. --press-transition stays as
- * the transitions for the hover lifts and springs some components still use (scale and translate on hover).
- */
+/* for components that scale or translate on hover */
 :root {
     --press-transition:
         scale var(--dur-fast) var(--ease-spring),
@@ -587,14 +523,12 @@ mark {
     background: var(--secondary);
 }
 
-/* a highlighter, as if marked by hand: warm yellow on the light and sepia pages, a muted amber on dark */
 ::selection {
     background: var(--highlighter);
     color: inherit;
 }
 
-/* the reader's highlights and a shared quote (ArticleMarginalia): the same mark as a selection, so a highlight looks
-   like what you selected to make it */
+/* reader highlights and shared quotes (ArticleMarginalia) */
 ::highlight(lemma-highlight) {
     background-color: var(--highlighter);
 }
@@ -879,11 +813,7 @@ figcaption .legend-group {
     }
 }
 
-/*
- * The reader's margin-notes setting (reader settings): every pencilled note and hand-drawn mark (src/components/hand)
- * carries .hand-note or .hand-mark, so turning notes off clears the page of all of them at once. They're decoration
- * only, so nothing is lost. (!important: a component's own display must not bring them back.)
- */
+/* margin notes setting; !important so a component's own display can't override it */
 [data-notes="off"] :is(.hand-note, .hand-mark) {
     display: none !important;
 }
@@ -1040,7 +970,7 @@ a.identifier.free {
 }
 
 /*
- * The site's entrances (see the motion vocabulary at the top). Use them with `backwards` fill and --dur-enter, e.g.
+ * The site's entrances. Use them with `backwards` fill and --dur-enter, e.g.
  *   animation: enter var(--dur-enter) var(--ease-out) backwards;
  * `backwards` matters: a filling translate would trap fixed-position children inside the element.
  */
@@ -1059,7 +989,7 @@ a.identifier.free {
     }
 }
 
-/* The one exception: the tagline and the home wordmark arrive out of a blur. Nothing else uses this. */
+/* only the tagline and home wordmark */
 @keyframes enter-blur {
     from {
         opacity: 0;
@@ -1068,11 +998,7 @@ a.identifier.free {
     }
 }
 
-/*
- * Panels and popovers grow out of the control that opened them. Put .pop-in on the panel and set --pop-origin to
- * where its trigger is (e.g. `top right` for a panel hanging from a button at its right; default top centre). For
- * Svelte transitions use pop() in src/lib/motion.ts, which does the same; Popover.svelte does it for you.
- */
+/* set --pop-origin to the trigger's side; pop() in motion.ts is the Svelte transition equivalent */
 @keyframes pop-in {
     from {
         opacity: 0;
@@ -1435,7 +1361,6 @@ details.collapsible-details {
         break-inside: avoid;
     }
 
-    /* set as a book's page: a little tighter, and no lone lines at the top or bottom of a page */
     article {
         line-height: 1.5;
         orphans: 3;
@@ -1458,7 +1383,7 @@ details.collapsible-details {
         break-inside: avoid;
     }
 
-    /* the title page (rendered by the layout for printing only): a whole sheet before the article */
+    /* rendered by the layout, print only */
     .print-title-page {
         display: flex !important;
         flex-direction: column;
@@ -1515,7 +1440,6 @@ details.collapsible-details {
         overflow-wrap: anywhere;
     }
 
-    /* a link's address follows it in the article's own footer, where a reader on paper might want it */
     .article-footer a[href^="http"]::after {
         content: " (" attr(href) ")";
         font-size: 0.8em;
@@ -1528,14 +1452,13 @@ details.collapsible-details {
     }
 }
 
-/* the print title page never shows on screen */
 @media screen {
     .print-title-page {
         display: none;
     }
 }
 
-/* ---------- the late hour: warmer and a little softer after 11pm on a dark page (settings.svelte.ts, app.html) ---------- */
+/* ---------- dark theme after 11pm (data-late is set in settings.svelte.ts and app.html) ---------- */
 
 :root[data-scheme="dark"][data-late] {
     --page-bg: oklch(0.2 0.016 62);
@@ -1545,7 +1468,7 @@ details.collapsible-details {
     --logo-tile: oklch(0.25 0.016 62);
 }
 
-/* ---------- sepia: a sheet of paper on a desk, its edges a shade darker ---------- */
+/* ---------- sepia vignette ---------- */
 
 :root[data-theme="sepia"] body::after {
     content: "";
@@ -1562,15 +1485,13 @@ details.collapsible-details {
 
 /* ---------- view transitions ---------- */
 
-/* the theme switch: the new page spreads out in a circle from the swatch (settings.svelte.ts animates the clip), so
-   neither snapshot cross-fades */
+/* theme switch: settings.svelte.ts animates a circular clip instead of the default cross-fade */
 html.theme-reveal::view-transition-old(root),
 html.theme-reveal::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
 }
 
-/* following a link: the page cross-fades quickly while the link's words travel to become the new title */
 ::view-transition-old(root),
 ::view-transition-new(root) {
     animation-duration: var(--dur-fast);
@@ -1581,7 +1502,7 @@ html.theme-reveal::view-transition-new(root) {
     animation-timing-function: var(--ease-out);
 }
 
-/* ---------- a change of theme: no transitions for its first frames (withoutTransitions, settings.svelte.ts) ---------- */
+/* ---------- no transitions while the theme changes (withoutTransitions in settings.svelte.ts) ---------- */
 
 :root[data-recolouring] *,
 :root[data-recolouring] *::before,

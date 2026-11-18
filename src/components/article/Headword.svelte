@@ -1,8 +1,6 @@
 <!--
     @component
-    The article's title, as a button that says it: Wikipedia's recording when the lead has one, otherwise the
-    browser's own voice. A small bounce answers each press. Press it several times in quick succession and the letters
-    come loose, fall, and settle back after a moment (the one playful thing on the page; none of it with reduced motion).
+    Article title as a pronunciation button: Wikipedia's recording if there is one, else speech synthesis.
 -->
 <script lang="ts">
     import { prefersReducedMotion } from "svelte/motion";
@@ -49,7 +47,6 @@
         button?.querySelector(".word-wrap")?.animate([{ scale: 1 }, { scale: 1.035 }, { scale: 1 }], { duration: 260, easing: EASE_SPRING });
     }
 
-    /** Each letter drops with a little spin, bounces on the floor a couple of times, then goes back where it was. */
     async function fall() {
         falling = true;
         await new Promise(requestAnimationFrame);

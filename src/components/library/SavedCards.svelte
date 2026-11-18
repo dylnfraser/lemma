@@ -7,8 +7,7 @@
     import Mark from "../hand/Mark.svelte";
     import Icon from "../icons/Icon.svelte";
 
-    // Saved articles as index cards on a desk: each sits a hair off straight (fixed per title, ±0.4°) and squares up
-    // under the pointer.
+    // each card gets a stable tilt (±0.4°) seeded from its title
     let { entries }: { entries: readonly LibraryEntry[] } = $props();
 
     const savedOn = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -72,7 +71,6 @@
         }
     }
 
-    /* an index card: paper, square-ish corners, a ruled line under the heading, a shadow as if lying on the desk */
     .card {
         display: flex;
         flex-direction: column;

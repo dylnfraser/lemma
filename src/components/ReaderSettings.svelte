@@ -11,11 +11,10 @@
     import Label from "./ui/Label.svelte";
     import Popover from "./ui/Popover.svelte";
 
-    // How articles read: theme, text size, body font, line width, citations, margin notes and sound. A popover from the
-    // navbar ("Aa"). On narrow screens it's the navbar's one menu, so it carries the way to the library as well.
+    // How articles read: theme, text size, body font and line width. A popover from the navbar ("Aa").
     let { open = $bindable(false) }: { open?: boolean } = $props();
     const uid = $props.id();
-    /** Matches the navbar's breakpoint, where the library link moves in here. */
+    // matches the navbar's breakpoint; below it the library link is in this menu
     const narrow = new MediaQuery("max-width: 600px");
     let root = $state<HTMLElement>();
     let panel = $state<HTMLElement>();
@@ -25,12 +24,11 @@
     const WIDTH_NAMES = { narrow: "Narrow", normal: "Normal", wide: "Wide" } as const;
     const CITATION_NAMES = { show: "Show", subtle: "Subtle", hidden: "Hidden" } as const;
 
-    // The text size previews on a line of what's being read: the article's first proper sentence, or a stand-in.
+    // the text size preview uses the article's first real sentence when there is one
     const FALLBACK_SAMPLE = "The octopus has three hearts, blue blood and a brain that wraps around its throat.";
     let sample = $state(FALLBACK_SAMPLE);
 
     function readSample(): string {
-        // the body first (the header's lines are short anyway), then anything in the article
         const paragraphs = [...document.querySelectorAll<HTMLElement>("article .article-body p"), ...document.querySelectorAll<HTMLElement>("article p")];
         for (const paragraph of paragraphs) {
             const text = (paragraph.textContent ?? "").replace(/\[[^\]]*\]/g, "").replace(/\s+/g, " ").trim();
@@ -45,7 +43,7 @@
         if (open) sample = readSample();
     });
 
-    /** The circle of the new theme spreads out from the swatch that was chosen (its centre, for keyboard choices). */
+    /** Reveals the new theme from the pointer, or the swatch's centre for keyboard choices. */
     function chooseTheme(theme: Theme, event?: Event) {
         const target = (event?.currentTarget as HTMLElement | null)?.querySelector(".swatch") ?? null;
         const rect = target?.getBoundingClientRect();
@@ -56,7 +54,6 @@
 
     function chooseSound(sound: (typeof SOUNDS)[number]) {
         settings.setSound(sound);
-        // a sample of how quiet it is
         if (sound === "on") playSound("save");
     }
 
@@ -112,7 +109,6 @@
     {#if open}
         <Popover class="panel" id="{uid}-panel" label="Reader settings" bind:element={panel}>
             {#if narrow.current}
-            <!-- narrow screens: the navbar's library button folds into this menu -->
             <a class="library-row" href="/library" onclick={() => (open = false)}>
                 <Icon name="bookmark" size="1.1em" />
                 <span>Your library</span>
@@ -163,7 +159,6 @@
                         onclick={() => settings.stepTextSize(1)}>A</button
                     >
                 </div>
-                <!-- live: the line is set at the article's own size and font, so each step shows what it does -->
                 <p class="sample">{sample}</p>
             </div>
 
@@ -222,7 +217,6 @@
                 </div>
             </div>
 
-            <!-- on/off settings: a row each, a switch at its end -->
             <div class="switches">
                 <button
                     type="button"
@@ -299,7 +293,6 @@
         letter-spacing: -0.02em;
     }
 
-    /* the shell (card, corners, shadow, entrance) is <Popover>'s; here only where it sits, and its size */
     .reader-settings :global(.panel) {
         position: fixed;
         z-index: 35;
@@ -310,7 +303,6 @@
         overflow-y: auto;
         overscroll-behavior: contain;
         padding: 1.15em 1.15em 0.9em;
-        /* grown out of the "Aa" button above its right edge */
         --pop-origin: calc(100% - 1.67em) 0;
         /* the panel itself stays one size while the reader tries text sizes */
         font-size: calc(var(--text-sm) / var(--text-scale));
@@ -327,8 +319,6 @@
         margin-top: 1.2em;
     }
 
-    /* the settings' names: plain words, quietly, a block above each control (the panel is calmer without a stack of
-       small-caps headings) */
     .setting > :global(.eyebrow) {
         display: block;
         margin-bottom: 0.5em;
@@ -414,7 +404,6 @@
         }
     }
 
-    /* the chosen page: a fine ring a little way out */
     [aria-checked="true"] > .swatch {
         outline-color: var(--text-color);
     }
@@ -426,7 +415,6 @@
         align-items: center;
         gap: 0.56em;
         padding: 0.22em;
-        /* outlined like the segmented controls below */
         border: 1px solid var(--rule);
         border-radius: var(--radius-md);
     }
@@ -482,13 +470,12 @@
             background-color var(--dur-base) var(--ease-out),
             scale var(--dur-base) var(--ease-spring);
 
-        /* the text colour, not the accent: the accent is kept for links and the one primary action */
         &.on {
             background: var(--text-color);
         }
     }
 
-    /* the text-size preview: the article's own face and size (rem, so it follows the steps), three lines at most */
+    /* rem, unlike the rest of the panel, so it follows the text size */
     .sample {
         display: -webkit-box;
         -webkit-box-orient: vertical;
@@ -506,7 +493,6 @@
         transition: font-size var(--dur-fast) var(--ease-out);
     }
 
-    /* narrow screens: the library, first in the menu */
     .library-row {
         display: flex;
         align-items: center;
@@ -532,12 +518,11 @@
 
     /* ---------- font and width: segmented, with a sliding highlight (as in Cite) ---------- */
 
-    /* a segmented control (app.css), outlined rather than filled, its chosen segment a soft raised fill */
+    /* a segmented control (app.css) */
     .segments {
         gap: 0.22em;
         padding: 0.22em;
         border: 1px solid var(--rule);
-        /* the same corners as the text-size track above */
         border-radius: var(--radius-md);
         --tab-radius: var(--radius-sm);
         background: none;
@@ -567,7 +552,7 @@
 
     }
 
-    /* ---------- on/off settings: rows with a switch ---------- */
+    /* ---------- on/off settings ---------- */
 
     .switches {
         display: grid;
@@ -605,7 +590,6 @@
         color: var(--muted);
     }
 
-    /* the switch: a small track with a knob that slides across when on */
     .switch {
         flex: none;
         position: relative;
@@ -623,7 +607,6 @@
             width: 1.05em;
             height: 1.05em;
             border-radius: 50%;
-            /* off: a mid tone, visible on the track in either theme; on: the card colour on the dark-ink track */
             background: color-mix(in oklch, var(--text-color) 55%, var(--bg-color));
             box-shadow: var(--shadow-1);
             transition:
@@ -663,7 +646,6 @@
         color: var(--muted);
     }
 
-    /* a small outlined <Button>, kept in the panel's own (fixed) size */
     .footer :global(.reset) {
         height: 2.2em;
         font-size: var(--em-sm);

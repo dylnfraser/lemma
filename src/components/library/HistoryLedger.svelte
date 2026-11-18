@@ -9,8 +9,7 @@
     import ListRow from "../ui/ListRow.svelte";
     import { dayGroup, marginTime, type DayGroup } from "./readingProse";
 
-    // The history as a ledger: Today, Yesterday, Last week, then month by month under a pencilled month name, with the
-    // time each article was read written in the margin.
+    // history grouped by Today, Yesterday, Last week, then by month
     let { entries }: { entries: readonly LibraryEntry[] } = $props();
 
     type Section = { key: string; label: string; hand: boolean; group: DayGroup; entries: LibraryEntry[] };
@@ -40,7 +39,6 @@
     {#each sections as section (section.key)}
         <section out:fold>
             {#if section.hand}
-                <!-- a month written across the ledger, as if dividing a notebook -->
                 <div class="month">
                     <Note text={section.label.toLowerCase()} as="p" />
                     <h2 class="sr-only">{section.label}</h2>
@@ -109,7 +107,6 @@
         padding-left: var(--space-2);
         margin: var(--space-6) 0 var(--space-2);
 
-        /* the rest of the line, ruled faintly after the month's name */
         &::after {
             content: "";
             flex: 1;
@@ -135,7 +132,6 @@
         }
     }
 
-    /* the time, in the ledger's margin, like an entry in a log */
     .margin {
         flex: none;
         width: var(--margin);

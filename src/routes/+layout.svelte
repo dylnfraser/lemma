@@ -22,11 +22,9 @@
     let canonicalUrl = $derived(`${page.url.origin}${page.url.pathname}`);
     let article = $derived(articleOnScreen(page.route.id, page.url.pathname));
 
-    // ---------- following a link: its words become the next page's title ----------
+    // ---------- link-to-title view transition ----------
 
-    // The link the reader just clicked in an article. Just before navigating to it, it and the new article's title
-    // share a view-transition name, so the browser morphs one into the other. Skipped with reduced motion, where view
-    // transitions aren't supported, and for links that wrap across lines (a transition can't follow those).
+    // the clicked link and the next article's h1 share a view-transition name. Skipped for links that wrap lines
     const HEADWORD = "lemma-headword";
     let followed: { link: HTMLAnchorElement; path: string; at: number } | null = null;
 
@@ -37,7 +35,7 @@
         followed = { link, path: link.pathname, at: performance.now() };
     }
 
-    /** Waits (briefly) for the next article's title to be on the page; null if it isn't by then. */
+    /** Resolves with the next article's h1, or null if it isn't there within `within` ms. */
     function titleArrives(previous: Element | null, within: number): Promise<HTMLElement | null> {
         return new Promise((resolve) => {
             const started = performance.now();
@@ -45,7 +43,7 @@
                 const heading = document.querySelector<HTMLElement>("article h1");
                 if (heading && heading !== previous) return resolve(heading);
                 if (performance.now() - started > within) return resolve(null);
-                // not rAF: rendering is held during the transition's update, and frames with it
+                // not rAF: rendering (and so rAF) is paused during the transition's update
                 setTimeout(look, 16);
             };
             look();
@@ -81,7 +79,7 @@
         });
     });
 
-    // ---------- the tab: favicon and title show where you are with this article ----------
+    // ---------- tab title and favicon ----------
 
     let saved = $derived(article ? library.isSaved(article) : false);
     let partway = $derived.by(() => {
@@ -89,7 +87,7 @@
         return progress > 0.02 && progress < 0.97;
     });
 
-    // "◐ Octopus" while you're partway through (the page sets the title; this only adds or takes away the mark)
+    // the page sets the title; this only adds or removes the prefix
     const PARTWAY = "◐ ";
     function syncTitle() {
         const base = document.title.startsWith(PARTWAY) ? document.title.slice(PARTWAY.length) : document.title;
@@ -103,7 +101,7 @@
         syncTitle();
     });
 
-    // a filled dot on the tile for an article you've saved; the plain mark everywhere else
+    // saved articles get a dot on the favicon
     let defaultIcon = "";
     let iconSvg: Promise<string | null> | null = null;
     let iconRequest = 0;
@@ -135,7 +133,7 @@
     let lateNote = $state<string | null>(null);
     let lateNoteTimer: ReturnType<typeof setTimeout>;
 
-    // once ever: the note shows, and counts as seen whether or not it's answered
+    // shown once ever, whether or not it's answered
     $effect(() => {
         if (!lateHour.noteDue) return;
         lateHour.dismiss();
@@ -149,12 +147,12 @@
         lateNote = null;
     }
 
-    // ---------- printing: a title page ----------
+    // ---------- print title page ----------
 
     let revisionId = $state<number | null>(null);
     let printed = $state<{ title: string; description: string; date: string; source: string } | null>(null);
 
-    // the revision being read, for the source footnote (the page's own parse, already under way: this doesn't repeat it)
+    // reuses the page's own article promise, so this doesn't fetch again
     $effect(() => {
         revisionId = null;
         const data = page.data as { article?: () => Promise<{ meta: { revisionId: number | null } }> };
@@ -180,13 +178,11 @@
         });
     }
 
-    // the corner marks on pictures that open the viewer drift with the pointer (media.css)
     onMount(installParallax);
 
     onMount(() => {
-        // the hour turns while the page is open
         const clock = setInterval(lateHour.refresh, 5 * 60 * 1000);
-        // the page's <svelte:head> rewrites the title as it goes; keep the mark on it
+        // <svelte:head> rewrites the title on navigation
         const titleWatch = new MutationObserver(syncTitle);
         titleWatch.observe(document.head, { childList: true, subtree: true, characterData: true });
         document.addEventListener("click", rememberLink, true);
@@ -207,7 +203,6 @@
 <svelte:window onbeforeprint={handleBeforePrint} onafterprint={() => (printed = null)} />
 
 {#if printed}
-    <!-- paper only (app.css hides it on screen): the article's title page -->
     <section class="print-title-page" aria-hidden="true">
         <p class="print-kicker">Printed from Lemma</p>
         <h1>{printed.title}</h1>
@@ -250,7 +245,6 @@
         left: 0;
         right: 0;
         height: 2px;
-        /* chrome in the text's colours: the accent is kept for links */
         background: color-mix(in oklch, var(--text-color) 55%, transparent);
         transform-origin: 0 50%;
         /* held back a moment, so quick navigations don't flicker it */
@@ -269,7 +263,6 @@
         }
     }
 
-    /* the late-hour note: once, under the navbar, out of the way of the toasts at the bottom */
     .late-note {
         position: fixed;
         z-index: 30;

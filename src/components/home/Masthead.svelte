@@ -2,9 +2,7 @@
     import { onMount } from "svelte";
     import { dateLine } from "./today";
 
-    // The folio over the nameplate, as on a newspaper: the date on the left and the edition (the day of the year) on the
-    // right. The page is prerendered, so the date is the reader's, filled in once it's running; the line keeps its
-    // height until then so nothing shifts.
+    // the page is prerendered, so the date is filled in on mount; the line keeps its height meanwhile
     let line = $state<ReturnType<typeof dateLine> | null>(null);
     let iso = $state("");
 

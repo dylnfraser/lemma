@@ -20,15 +20,13 @@
         activity: EditActivity | null;
         /** Who may edit it, when that's restricted. */
         protection: Protection | null;
-        /** The same article in other languages. */
         languages?: ArticleLanguage[];
-        /** Where the subject is, for places. */
         coordinates?: Coordinates | null;
     }
 
     let { title, activity, protection, languages = [], coordinates = null }: Props = $props();
 
-    // How many people have edited it, from Wikipedia's history counts (best-effort: left out if it doesn't answer).
+    // best-effort: hidden if the history counts request fails
     let editors = $state<number | null>(null);
     $effect(() => {
         const controller = new AbortController();
@@ -70,7 +68,6 @@
 </script>
 
 <footer class="article-footer">
-    <!-- credit the people who wrote it -->
     <p class="credit">
         <a href={getWikipediaHistoryUrl(title)} target="_blank" rel="noopener noreferrer"
             >Written by Wikipedia's editors<span class="sr-only"> (its history, opens in a new tab)</span></a
@@ -176,7 +173,6 @@
         gap: var(--space-2);
     }
 
-    /* dates in italic serif, like the title */
     .date {
         font-family: var(--display-font);
         font-style: italic;

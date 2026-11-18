@@ -1,12 +1,6 @@
-/**
- * The reader's own marks on articles: highlights and margin notes. Like the library, they live only in this browser
- * (localStorage) and other tabs stay in step through the storage event.
- *
- * A mark is stored as the quoted text plus a little context either side (prefix/suffix), so it can be found again
- * when the article loads, even if the page has been edited a little since.
- */
+// Highlights and notes, in localStorage and synced across tabs. Anchored by quote plus prefix/suffix (see anchors.ts).
 
-/** A highlight's colour: three soft marker inks, defined per theme in app.css (--hl-yellow, --hl-green, --hl-pink). */
+/** colours are --hl-* in app.css */
 export type HighlightColor = "yellow" | "green" | "pink";
 
 export const HIGHLIGHT_COLORS: readonly { id: HighlightColor; label: string }[] = [
@@ -19,7 +13,7 @@ export type Annotation = {
   id: string;
   title: string;
   kind: "highlight" | "note";
-  /** Highlights only; yellow when unset (highlights made before there were colours). */
+  /** highlights only; unset (older highlights) means yellow */
   color?: HighlightColor;
   quote: string;
   note?: string;
@@ -52,7 +46,7 @@ function write() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.all));
   } catch {
-    // storage full or blocked (private mode): notes just don't persist
+    // storage full or blocked (private mode)
   }
 }
 
@@ -69,7 +63,7 @@ function newId(): string {
 }
 
 export const notes = {
-  /** Every annotation, newest first. */
+  /** newest first */
   get all(): Annotation[] {
     return state.all;
   },

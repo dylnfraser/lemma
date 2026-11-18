@@ -15,7 +15,7 @@
     // coming home ends the reading thread; the next article starts a new one
     onMount(() => trail.clear());
     let feed = $state.raw<FeaturedFeed | null>(null);
-    // the search's idle placeholder suggests what people are reading today
+    // most-read titles for the search placeholder
     let suggestions = $derived(feed?.mostRead.slice(0, 8).map((page) => page.title) ?? []);
 
     function handleWindowKeydown(event: KeyboardEvent) {
@@ -31,10 +31,6 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-<!--
-    A front page, set like a newspaper's: the folio and nameplate (the wordmark, its motto, a double rule), the search
-    under it, then today's Wikipedia in columns below (HomeFeed).
--->
 <main id="main">
     <header class="nameplate">
         <Masthead />
@@ -68,9 +64,8 @@
 </main>
 
 <style>
-    /* one sheet: the nameplate across the top, the search under it, the columns below, all on the same edges */
     main {
-        /* the home page's own, gentler motion: everything but the search arrives slowly and eases in and out */
+        /* slower motion than the rest of the site */
         --home-ease: cubic-bezier(0.33, 0, 0.2, 1);
         --home-dur: calc(var(--dur-slow) * 2);
         display: flex;
@@ -88,7 +83,6 @@
     /* ---------- the nameplate ---------- */
 
     .nameplate {
-        /* softer than the text, so the rule frames the name rather than outshouting it */
         --rule-ink: color-mix(in oklch, var(--text-color) 70%, var(--page-bg));
         display: flex;
         flex-direction: column;
@@ -98,9 +92,7 @@
         padding-bottom: var(--space-5);
         text-align: center;
 
-        /* A double rule under the name, as newspapers set it: two lines of the same weight and ink, a little apart.
-           Drawn as the top and bottom borders of one box, which snap to whole pixels, so both lines always come out
-           identical (a gradient lands between pixels and blends one line more than the other). */
+        /* borders rather than a gradient so both lines snap to whole pixels and match */
         &::after {
             content: "";
             position: absolute;
@@ -112,7 +104,6 @@
             border-block: 2px solid var(--rule-ink);
         }
 
-        /* the motto: a line of italic serif under the name */
         .motto {
             max-width: 36rem;
             margin: 0;
@@ -136,7 +127,7 @@
             display: inline-block;
             font-weight: 300;
 
-            /* letters blur in one after another, unhurried, then later a slow wave of weight runs through them */
+            /* letters blur in one after another, then later a slow wave of weight runs through them */
             animation:
                 enter-blur var(--home-dur) var(--home-ease) backwards,
                 font-weight-wave 1.6s ease-in-out;
@@ -149,14 +140,13 @@
         }
     }
 
-    /* ---------- the search, under the nameplate ---------- */
+    /* ---------- search ---------- */
 
     .search-row {
         display: flex;
         flex-direction: column;
         align-items: center;
         width: min(36rem, 100%);
-        /* more room below than above: the search belongs to the nameplate, then the paper starts */
         padding-block: var(--space-7) calc(var(--space-8) + var(--space-4));
     }
 

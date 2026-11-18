@@ -47,8 +47,7 @@
         outlineOpen = false;
     }
 
-    // While reading: after a few seconds of steady scrolling the Contents pill fades back (to 30%), and returns as
-    // soon as the pointer moves or the scrolling pauses.
+    // the Contents pill dims during steady scrolling and returns when the pointer moves or scrolling pauses
     const STEADY_MS = 3000;
     const PAUSE_MS = 700;
     let quiet = $state(false);
@@ -270,7 +269,6 @@
                 opacity var(--dur-slow) var(--ease-out),
                 var(--press-transition);
 
-            /* faded back while the reader scrolls steadily on */
             &.quiet {
                 opacity: 0.3;
             }

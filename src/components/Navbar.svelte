@@ -17,11 +17,10 @@
     let onArticleRoute = $derived(page.route.id === "/wiki/[title]");
     let current = $derived(articleOnScreen(page.route.id, page.url.pathname));
 
-    // ---------- the trail: the few articles read just before this one, as a ribbon ----------
+    // On an article: the few read just before it this session (the thread is recorded by ArticleView).
 
     const TRAIL_SHOWN = 3;
-    // What the ribbon shows: the thread up to this article. While the next article loads, the thread still ends at the
-    // previous one, so the ribbon holds still until it arrives (rather than vanishing and coming back).
+    // only once this article has been recorded (while it loads, the thread still ends at the previous one)
     let steps = $state<string[]>([]);
     let stepsCut = $state(false);
     $effect(() => {
@@ -35,7 +34,6 @@
         stepsCut = titles.length > TRAIL_SHOWN + 1;
     });
 
-    // A new article slides in from the right; the oldest folds away to the left.
     function enterRight(_node: Element): TransitionConfig {
         return { duration: motion(DURATION.base), easing: cubicOut, css: (t, u) => `opacity: ${t}; transform: translateX(${u * 14}px);` };
     }
@@ -49,14 +47,12 @@
         };
     }
 
-    // ---------- reading: the bar stays put, with a progress hairline under it ----------
 
     let settingsOpen = $state(false);
 
-    // reading progress, a hairline under the bar, ending in a dot that pulses once when you reach the end
     let progress = $state(0);
     let finished = $state(false);
-    // after a few seconds of steady scrolling it fades back (to 30%), until the pointer moves or the scrolling stops
+    // dims after STEADY_MS of continuous scrolling, until the pointer moves or scrolling pauses
     let dim = $state(false);
 
     const STEADY_MS = 3000;
@@ -94,7 +90,6 @@
         streakStart = performance.now();
     }
 
-    // a fresh page starts unread
     $effect(() => {
         void page.url.pathname;
         finished = false;
@@ -198,7 +193,7 @@
         }
     }
 
-    /* ---------- reading progress: a hairline under the bar, finishing in a dot ---------- */
+    /* ---------- reading progress ---------- */
 
     .progress {
         position: absolute;
@@ -211,7 +206,6 @@
             translate var(--dur-base) var(--ease-out),
             opacity var(--dur-slow) var(--ease-out);
 
-        /* the chrome keeps to the text's colours: the accent is for links */
         --ink: color-mix(in oklch, var(--text-color) 55%, transparent);
 
         &.dim {
@@ -241,7 +235,6 @@
         scale: 0;
     }
 
-    /* reaching the end: the dot appears and pulses once (just appears, with reduced motion) */
     .finished .dot {
         opacity: 1;
         scale: 1;
@@ -349,7 +342,6 @@
         }
     }
 
-    /* one article and the arrow after it: the ribbon moves a step at a time */
     .step {
         display: flex;
         flex: 0 1 auto;
@@ -401,7 +393,7 @@
             border-color: var(--secondary);
         }
 
-        /* narrow screens: one menu ("Aa") carries the library too */
+        /* moves into ReaderSettings on narrow screens */
         @media (max-width: 600px) {
             display: none;
         }

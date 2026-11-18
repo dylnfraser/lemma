@@ -20,7 +20,6 @@
 <main id="main">
     <ErrorState {heading} {message} onRetry={isNotFound ? undefined : () => location.reload()} retryLabel="Reload the page">
         {#snippet art()}
-            <!-- the logo tile, knocked askew -->
             <span class="tilted" class:still={!isNotFound}><Logo size={56} /></span>
         {/snippet}
     </ErrorState>
@@ -31,7 +30,7 @@
         width: min(var(--measure, 55ch), calc(100% - 2.5rem));
         margin: 0 auto;
         padding-top: max(calc(var(--nav-height) + 2rem), 15vh);
-        /* the page is short: hold the colophon down at the foot of the window rather than halfway up it */
+        /* keep the footer at the bottom of the window on short pages */
         box-sizing: border-box;
         min-height: calc(100dvh - 2 * var(--space-8));
     }

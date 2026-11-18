@@ -6,7 +6,7 @@
     import Button from "./ui/Button.svelte";
 
     interface Props {
-        /** "text": quiet, like a text link; "pill": outlined, for page content. */
+        /** "text": a plain text link; "pill": a bordered pill for page content. */
         variant?: "text" | "pill";
         label?: string;
     }
@@ -17,7 +17,6 @@
     let failed = $state(false);
     let failTimer: ReturnType<typeof setTimeout>;
 
-    // A die: each click tumbles it once and it lands on a different face from the one it showed.
     const PIPS: Record<number, [number, number][]> = {
         1: [[12, 12]],
         2: [[8, 8], [16, 16]],
@@ -30,7 +29,7 @@
     let rolling = $state(false);
     let landTimer: ReturnType<typeof setTimeout>;
 
-    // one full turn; the face changes halfway, while the pips are faded down
+    // keep in step with the 820ms in the CSS; the face swaps halfway
     const ROLL_MS = 820;
 
     function roll() {
@@ -40,14 +39,13 @@
             face = landed;
             return;
         }
-        // a roll already under way finishes on its own; hovering again mid-turn doesn't restart it
         if (rolling) return;
         rolling = true;
         clearTimeout(landTimer);
         landTimer = setTimeout(() => (face = landed), ROLL_MS / 2);
     }
 
-    // hovering rolls it too, for a pointer that can hover (a tap shouldn't roll it twice)
+    // mouse only, so a tap doesn't roll twice
     function rollOnHover(event: PointerEvent) {
         if (event.pointerType === "mouse") roll();
     }
@@ -100,8 +98,7 @@
         cursor: progress;
     }
 
-    /* on the home page it sits in a line of text links: no extra padding to throw the line off */
-    /* (doubled class: outranks the quiet variant's own colours) */
+    /* doubled class to outrank the button's own variant styles */
     :global(.button.button.random.text) {
         height: auto;
         padding: 0;
@@ -123,10 +120,6 @@
         height: 1.05em;
     }
 
-    /*
-     * One smooth roll: a full turn on a gentle ease-in-out, lifting a hair at the top of the turn. The pips dim through
-     * the middle, where the face changes, so the new face fades in rather than popping.
-     */
     .rolling {
         animation: roll 820ms cubic-bezier(0.37, 0, 0.25, 1);
 

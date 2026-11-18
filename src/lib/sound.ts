@@ -1,8 +1,4 @@
-/**
- * Two very quiet sounds, made on the spot with WebAudio (no audio files): a pencil tick when an article is saved, and
- * a soft page turn when one is read to the end. Only when the reader has turned sound on (Reader settings), which it
- * never is by default, and only in answer to something they did.
- */
+/** Save and finish sounds, synthesised with WebAudio. Only plays when sound is on in reader settings. */
 import { settings } from "./settings.svelte";
 
 export type SoundName = "save" | "finish";
@@ -16,7 +12,6 @@ function audio(): AudioContext | null {
   return context;
 }
 
-/** A buffer of soft noise, the raw material for both: paper and graphite are mostly noise. */
 function noise(ctx: AudioContext, seconds: number): AudioBuffer {
   const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate);
   const data = buffer.getChannelData(0);
@@ -37,7 +32,6 @@ function play(ctx: AudioContext, buffer: AudioBuffer, filter: BiquadFilterNode, 
   source.stop(start + buffer.duration);
 }
 
-/** A pencil tick: a few milliseconds of bright, filtered noise. */
 function tick(ctx: AudioContext) {
   const filter = ctx.createBiquadFilter();
   filter.type = "bandpass";
@@ -49,7 +43,6 @@ function tick(ctx: AudioContext) {
   ]);
 }
 
-/** A page turn: a short sweep of noise, rising then falling away. */
 function pageTurn(ctx: AudioContext) {
   const filter = ctx.createBiquadFilter();
   filter.type = "bandpass";
@@ -65,7 +58,7 @@ function pageTurn(ctx: AudioContext) {
   ]);
 }
 
-/** Plays one of Lemma's sounds, if the reader has sound on. Safe to call anywhere (does nothing on the server). */
+/** No-op on the server or when sound is off. */
 export function playSound(name: SoundName): void {
   if (settings.sound !== "on") return;
   const ctx = audio();
@@ -74,6 +67,6 @@ export function playSound(name: SoundName): void {
     if (name === "save") tick(ctx);
     else pageTurn(ctx);
   } catch {
-    // audio unavailable: silence is fine
+    // audio unavailable
   }
 }

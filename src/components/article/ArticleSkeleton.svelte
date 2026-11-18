@@ -4,7 +4,7 @@
 
     let { seed }: { seed: string } = $props();
 
-    // Waiting gets a word after a while: a gentle line at 2s, and an honest one at 6s if Wikipedia is still slow.
+    // show a waiting message after 2s, and a different one after 6s
     let waited = $state<0 | 1 | 2>(0);
     $effect(() => {
         void seed;
@@ -66,7 +66,7 @@
             {#if waited === 0}
                 <div class="skeleton bar meta"></div>
             {:else}
-                <!-- in place of the action row, the same height, so nothing shifts when it appears -->
+                <!-- same height as the action row, to avoid layout shift -->
                 {#key waitLine}<p class="waiting">{waitLine}</p>{/key}
             {/if}
         </div>

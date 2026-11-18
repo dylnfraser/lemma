@@ -2,7 +2,7 @@
     import { pick } from "$lib/voice";
     import RandomButton from "./RandomButton.svelte";
 
-    // The library's empty states: a small pencil drawing, one plain sentence, and what to do.
+    // The library's empty states: a small hand-drawn scene, a line of what goes here, and how to put it there.
     let { kind }: { kind: "saved" | "history" | "notes" } = $props();
 
     const historyLine = pick(["A blank page. Start anywhere.", "Nothing read yet. Start anywhere.", "A blank page. Anywhere is a fine place to start."]);
@@ -11,7 +11,6 @@
 <div class="empty">
     <svg class="scene" viewBox="0 0 220 130" fill="none" aria-hidden="true">
         {#if kind === "saved"}
-            <!-- an empty bookshelf: one book left, leaning against the end -->
             <g class="ink">
                 <path d="M22 104.6c40-.8 120-.4 176 .3" />
                 <path d="M24 111.4c36-.5 110-.3 172 .4" />
@@ -26,14 +25,12 @@
             </g>
             <path class="ink faint" d="M40 98.6c10-.2 26-.3 38 .2M96 99c6 0 12-.1 18 .3" />
         {:else if kind === "history"}
-            <!-- a blank sheet, a corner turned down -->
             <g class="ink">
                 <path d="M68 16.4c26-.6 52-.4 72 .2l13 13.2c.5 28 .2 62-.4 88.6-28 .6-58 .4-84.6-.2-.5-34-.3-70 0-101.8z" />
                 <path d="M140 16.6c.3 4.8.1 9.4.6 13.4 4.2-.4 8.4-.3 12.4-.2" />
             </g>
             <path class="ink faint" d="M82 46c18-.3 36-.2 54 .3" />
         {:else}
-            <!-- a sheet with one line marked, and a pencil resting on it -->
             <g class="ink">
                 <path d="M62 18.2c30-.5 64-.3 94 .3.6 33 .4 66-.3 98.4-31 .5-63 .3-93.5-.3-.6-33-.5-66-.2-98.4z" />
                 <path class="faint" d="M76 42c22-.3 44-.2 66 .2M76 56c20-.2 42-.1 62 .3M76 84c22-.2 44-.2 64 .1M76 98c16-.1 30 0 44 .2" />
@@ -72,7 +69,6 @@
         overflow: visible;
     }
 
-    /* drawn in the pencil, like the rest of the hand-drawn layer; the one fill is the book's spine */
     .ink,
     .ink path {
         stroke: var(--pencil);

@@ -2,15 +2,11 @@ import { prefersReducedMotion } from "svelte/motion";
 import { cubicOut, quintOut } from "svelte/easing";
 import { slide, type TransitionConfig } from "svelte/transition";
 
-/**
- * JS-side counterparts of the motion tokens in app.css, for Svelte transitions and the Web Animations API. The
- * vocabulary (see app.css): things arrive by fading up a short rise, popovers grow from their trigger, and only the
- * tagline and the home wordmark come out of a blur. Entrances stay within DURATION.enter.
- */
+/** JS-side counterparts of the motion tokens in app.css, for Svelte transitions and the Web Animations API. */
 export const DURATION = { instant: 90, fast: 200, enter: 240, base: 260, slow: 420 } as const;
-/** Matches --blur: for the tagline and wordmark only (the one place things arrive out of a blur). */
+/** Matches --blur (tagline and wordmark only). */
 export const BLUR_PX = 4;
-/** Matches --rise: how far blocks rise as they arrive. */
+/** Matches --rise. */
 export const RISE_PX = 3;
 export const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 export const EASE_SPRING = "cubic-bezier(0.34, 1.4, 0.64, 1)";
@@ -51,8 +47,8 @@ function isNearViewport(node: Element, margin = 200): boolean {
 }
 
 /**
- * Popovers, panels and dialogs: they grow out of the control that opened them. Set transform-origin on the element
- * (or pass `origin`, e.g. "top right") to where the trigger is. The transition counterpart of the `.pop-in` class.
+ * Popovers, panels and dialogs: they grow out of where they're anchored (set transform-origin on the element, or pass
+ * `origin`). The transition counterpart of `.pop-in`.
  */
 export function pop(
   node: Element,

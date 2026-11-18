@@ -1,7 +1,4 @@
-/**
- * Passages the reader has copied as a quote or a link (QuoteShare), so the article can pencil a faint bracket beside
- * them next time. Only in this browser; a short list per article, the oldest dropping off.
- */
+// passages copied or shared via QuoteShare, so ArticleMarginalia can bracket them next time
 import type { TextAnchor } from "./anchors";
 
 type Quoted = TextAnchor & { at: number };
@@ -47,7 +44,7 @@ export const quoted = {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
-      // not kept: the bracket just won't be there next time
+      // storage full or blocked; not worth surfacing
     }
   },
 };

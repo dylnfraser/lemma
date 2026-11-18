@@ -1,17 +1,12 @@
-/**
- * Small judgements about an article as something to read: where its back matter starts, which sentence to lift out
- * as a pull quote.
- */
 import type { ArticleBlock } from "./types";
 
-/** Section titles that begin the back matter (See also, Notes, References…), rather than the article proper. */
+/** section titles that start the back matter */
 export const BACK_MATTER =
   /^(see also|notes|footnotes|explanatory notes|citations|references|notes and references|sources|bibliography|works cited|further reading|external links)$/i;
 
-/** Back-matter sections that start folded: long lists the reader rarely wants open. */
+/** back-matter sections that start folded */
 export const FOLDED_BACK_MATTER = /^(references|notes and references|citations|footnotes|sources|bibliography|works cited|further reading|external links)$/i;
 
-/** The id of the first back-matter h2, or "". */
 export function backMatterHeadingId(blocks: ArticleBlock[]): string {
   for (const block of blocks) {
     if (block.type === "heading" && block.heading.level === 2 && BACK_MATTER.test(block.heading.text.trim())) return block.heading.id;
@@ -19,7 +14,6 @@ export function backMatterHeadingId(blocks: ArticleBlock[]): string {
   return "";
 }
 
-/** Ids of the back-matter sections that start folded. */
 export function foldedBackMatterIds(blocks: ArticleBlock[]): string[] {
   return blocks.flatMap((block) =>
     block.type === "heading" && block.heading.level === 2 && FOLDED_BACK_MATTER.test(block.heading.text.trim()) ? [block.heading.id] : [],
@@ -37,21 +31,17 @@ const textOf = (html: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** The first sentence of a paragraph's text, if it ends cleanly. */
+/** "" if there's no clean sentence break */
 export function firstSentence(text: string): string {
-  // a full stop that isn't an initial or an abbreviation ("St.", "c."): followed by a space and a capital
+  // require a following capital so initials and abbreviations ("St.", "c.") don't end it
   const match = /^(.{40,260}?[.!?])(?=\s+["“‘(]?[A-Z])/.exec(text);
   return match ? match[1] : /[.!?]$/.test(text) && text.length <= 260 ? text : "";
 }
 
-/** Long enough to earn a pull quote: about a quarter of an hour's reading. */
+/** roughly 15 minutes' reading */
 export const PULL_QUOTE_MIN_WORDS = 3500;
 
-/**
- * A sentence to lift out of a long article: the opening sentence of a section in the middle of it, which tends to say
- * something general and striking rather than a detail. Returns the block to show it before (the next section's
- * heading) and the sentence; null for short articles or when nothing fits.
- */
+/** first sentence of a middle section; `before` is the index of the next section's heading */
 export function pullQuote(blocks: ArticleBlock[], words: number): { before: number; text: string } | null {
   if (words < PULL_QUOTE_MIN_WORDS) return null;
   const sections: number[] = [];

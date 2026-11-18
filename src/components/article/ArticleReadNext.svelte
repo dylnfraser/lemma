@@ -15,13 +15,10 @@
     let showAllCategories = $state(false);
     let shownCategories = $derived(showAllCategories ? categories : categories.slice(0, CATEGORY_PREVIEW));
     let categoryList = $state<HTMLElement>();
-    // the extra chips rise in one after another on "Show all" (not on first render, nor on "Show fewer")
+    // only animate the extra chips on "Show all", not on first render or "Show fewer"
     let revealing = $state(false);
 
-    /**
-     * Showing all (or fewer) categories: the list grows or shrinks to its new height in one smooth change, rather
-     * than jumping, while the extra chips rise in a few at a time.
-     */
+    /** animates the list's height between the two states */
     async function toggleCategories() {
         const list = categoryList;
         const from = list?.offsetHeight ?? 0;

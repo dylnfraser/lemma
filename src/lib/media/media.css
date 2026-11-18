@@ -1,13 +1,5 @@
-/*
- * How Lemma sets pictures and clips: in its own components (Figure, BlurImage, ImageFan, Lightbox) and inside
- * Wikipedia's HTML (galleries, the infobox, legacy frames, players; see enhanceMedia.ts). Global, because much of it
- * styles markup no component owns. Imported by the components that show media.
- */
+/* global: much of this styles Wikipedia markup that no component owns (see enhanceMedia.ts) */
 
-/* ---------- corners ---------- */
-
-/* Every picture has the one media radius (--media-radius, app.css), so pictures, their frames and their hover outline
-   all share a shape. */
 .zoom-image,
 .zoom-image img,
 .map-frame,
@@ -16,22 +8,13 @@
     corner-shape: var(--media-corner);
 }
 
-/* For components: their own border-radius (var(--media-radius)), drawn as a squircle where supported. (Here rather than
-   in their styles, which don't know the property yet.) */
+/* corner-shape here, not in component styles, which don't accept the property yet */
 .media-smooth,
 .media-smooth > img {
     corner-shape: var(--media-corner);
 }
 
-/* ---------- letting media past the text column ---------- */
-
-/*
- * Wide pictures, maps and opened galleries reach a little past the column on both sides (up to 1.3× its width), and
- * panoramas run the width of the screen, centred on the text. Only into room that's there: on one-column layouts,
- * the space beside the column; beside the contents sidebar and the margin infobox, only the gap between them and
- * the text. Portrait and ordinary pictures stay in the column. `100%` is the column (these are only used for
- * margins and widths of blocks in it). --gap and --pad come from ReaderLayout.
- */
+/* bleed past the text column: 100% is the column width; --gap and --pad come from ReaderLayout */
 .media-figure,
 .media-breakout {
     --bleed-wide: min(15%, max(0px, (100vw - 100%) / 2 - var(--pad, 1rem)));
@@ -59,7 +42,7 @@
     margin-inline: calc(-1 * var(--bleed-full));
 }
 
-/* static maps in Wikipedia's figures: centred in their (flex) block, so a wide one overflows evenly both ways */
+/* the block is flex-centred, so a wide map overflows evenly on both sides */
 .article-body .block.figure .map-frame {
     max-width: calc(100% + 2 * var(--bleed-wide));
 }
@@ -72,15 +55,7 @@
     }
 }
 
-/* ---------- what opens the viewer: corner marks ---------- */
-
-/*
- * On hover (or keyboard focus), pencil corner marks spring in just outside a picture that opens the viewer, like crop
- * marks on a print. They're one rounded frame (::after, a few pixels out, its radius the picture's plus that gap, so
- * the curves sit concentric with the picture's own corners) masked down to its four corners. The picture stays
- * still; while the pointer moves over it the marks drift a few pixels toward it (parallax.ts sets --px/--py,
- * -0.5..0.5), as if they sat on a sheet just above the print. No drift with reduced motion.
- */
+/* corner marks on zoomable media: one rounded frame masked to its corners; --px/--py (-0.5..0.5) come from parallax.ts */
 .media-corners,
 .zoom-image {
     position: relative;
@@ -110,7 +85,7 @@
         translate var(--dur-slow) var(--ease-out);
 }
 
-/* inside a cropped montage cell there's no room outside the picture: the marks sit just inside it, in white */
+/* montage cells are cropped, so the marks go inside */
 .tmulti .zoom-image::after {
     --corner-gap: -4px;
     --arm: 10px;
@@ -138,13 +113,7 @@
     scale: 1;
 }
 
-/* ---------- the lead picture as a print ---------- */
-
-/*
- * The article's lead picture is set as a print: a paper border, a faint inset edge and a soft shadow on the page. Put
- * .media-print on the box around the picture (Figure's button); the border is its
- * padding, --print-edge wide.
- */
+/* lead picture; the border is the padding */
 .media-print {
     --paper: var(--bg-color);
     --print-edge: var(--space-2);
@@ -155,7 +124,6 @@
     border: 1px solid var(--rule);
     box-shadow: var(--shadow-1);
 
-    /* the picture sits square in its mount */
     & :is(img, .blur-up, .blur-up-wrap) {
         border-radius: 0;
         outline: none;
@@ -163,8 +131,7 @@
     }
 }
 
-
-/* ---------- animated pictures held still (reduced motion; see stillFrame.ts) ---------- */
+/* reduced motion: see stillFrame.ts */
 
 img.media-held {
     visibility: hidden;
@@ -180,13 +147,7 @@ img.media-held {
     }
 }
 
-/* ---------- diagrams on paper ---------- */
-
-/*
- * Diagrams and maps are mostly dark line art on transparency, which vanishes on a dark page. Rather than inverting
- * them (which turns their colours wrong), they sit on a light paper card with a faint fibre, like a printed plate
- * (see mayHaveTransparency and darkColors.ts). Pictures Wikipedia marks as safe to invert still are.
- */
+/* dark mode: transparent line art gets a light backing, since inverting would change its colours */
 :root[data-scheme="dark"] img.light-backing {
     background-color: oklch(0.95 0.008 85);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.07'/%3E%3C/svg%3E");
@@ -199,18 +160,12 @@ img.media-held {
     }
 }
 
-/* line art Wikipedia marks as safe to invert (Lemma's own figures, the fan, the viewer) */
+/* images Wikipedia marks as safe to invert */
 :root[data-scheme="dark"] img.invert-dark {
     filter: invert(1) hue-rotate(180deg);
 }
 
-/* ---------- captions as field notes ---------- */
-
-/*
- * Captions read like notes in a field book: small italic, after a short dash, with the figure's number ("fig. 3")
- * in old-style figures. Lemma's own figures carry .field-note; captions inside Wikipedia's figures and players get
- * the same voice.
- */
+/* captions */
 .field-note,
 .article-body .block.figure :is(figcaption, .thumbcaption),
 .article-body .block.media figure:not(.media-audio) > figcaption {
@@ -240,9 +195,7 @@ img.media-held {
     text-decoration-color: color-mix(in oklch, currentColor 35%, transparent);
 }
 
-/* ---------- blur-up placeholders inside Wikipedia's HTML (see enhanceMedia.ts) ---------- */
-
-/* while a picture loads, it sits in a wrapper over a blurred 20px copy of itself; the wrapper goes once it's in */
+/* blur-up placeholders in Wikipedia's HTML (see enhanceMedia.ts); the wrapper is removed once loaded */
 .blur-up-wrap {
     position: relative;
     display: inline-block;
@@ -273,7 +226,7 @@ img.media-held {
     }
 }
 
-/* ---------- moving pictures: short clips that play like animated pictures (see enhanceMedia.ts) ---------- */
+/* short clips played like GIFs (see enhanceMedia.ts) */
 
 .article-body video.moving-picture {
     background: none;

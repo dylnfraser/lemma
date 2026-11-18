@@ -3,8 +3,7 @@
     import { notes, type Annotation } from "$lib/notes.svelte";
     import Icon from "../icons/Icon.svelte";
 
-    // A commonplace book: every highlight and note, gathered under its article (the most recently marked first). Each
-    // quote links back to its place in the article.
+    // highlights and notes grouped by article, most recently marked first
     let { entries }: { entries: readonly Annotation[] } = $props();
 
     let groups = $derived.by(() => {
@@ -96,7 +95,6 @@
         }
     }
 
-    /* the quoted passage, in the article's face; highlights get a marker stroke behind them */
     .quote {
         display: block;
         font-family: var(--body-font, inherit);
@@ -119,7 +117,7 @@
         }
     }
 
-    /* the reader's own words, in the pencil hand: the one place handwriting carries content, so it's never hidden */
+    /* not .hand-note: the reader's own notes are content, so the notes-off setting mustn't hide them */
     .note {
         margin: var(--space-2) 0 0;
         font-family: var(--hand-font);

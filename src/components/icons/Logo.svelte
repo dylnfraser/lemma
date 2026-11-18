@@ -2,8 +2,7 @@
     // Lemma's mark, drawn inline so its colours follow the reader's theme (an <img> of logo.svg can only follow the
     // device's). The tile and ink colours are --logo-tile and --logo-ink, set per theme in app.css.
     //
-    // `seasonal` (the navbar's tile): a little snow on it in the last days of December, and a slight tilt on 1 April.
-    // Decided in the browser on the day, so a prerendered page never keeps yesterday's touch.
+    // `seasonal`: snow in late December, a tilt on 1 April. Decided in the browser so prerendered pages don't go stale.
     let { size = 36, seasonal = false }: { size?: number; seasonal?: boolean } = $props();
     const uid = $props.id();
 
@@ -16,7 +15,7 @@
         season = month === 11 && day >= 20 ? "snow" : month === 3 && day === 1 ? "tilt" : null;
     });
 
-    // a few flakes resting along the top of the tile and drifting down its face (in the logo's 108-unit box)
+    // [x, y, r] in the logo's 108-unit viewBox
     const FLAKES = [
         [18, 12, 2.6],
         [34, 8, 1.8],
@@ -97,7 +96,6 @@
         stroke-width: 0.6;
     }
 
-    /* 1 April: knocked slightly askew, for the day */
     .logo.tilt {
         rotate: -7deg;
     }

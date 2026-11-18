@@ -1,12 +1,6 @@
 <!--
     @component
-    One picture in the article, as Lemma sets it: arriving over a blurred stand-in (BlurImage), given room by its shape
-    (wide pictures reach past the text column, panoramas run the width of the screen; see media.css), opening the
-    viewer on click with pencilled corner marks on hover, and captioned as a field note ("– fig. 3 …").
-
-    The article's lead picture is set as a print: a paper border with a soft shadow under it.
-    An animated GIF plays as usual, unless the reader prefers reduced motion: then it shows its first frame, with a
-    button to play it.
+    A single article image that opens the lightbox. GIFs show a still frame and a Play button under reduced motion.
 -->
 <script lang="ts">
     import { prefersReducedMotion } from "svelte/motion";
@@ -20,13 +14,11 @@
 
     interface Props {
         image: ArticleImage;
-        /** Sanitized caption HTML (the picture's own, or its block's). */
+        /** sanitized HTML */
         caption?: string;
-        /** Its figure number in the article, shown as "fig. 3". */
         number?: number;
-        /** The article's lead picture: fetched first, and set as a print (unless `print` says otherwise). */
+        /** loads eagerly with high priority */
         lead?: boolean;
-        /** Set as a print; defaults to `lead`. */
         print?: boolean;
     }
 
@@ -37,14 +29,13 @@
     let shape = $derived(mediaShape(image.width, image.height));
     let ratio = $derived(image.width && image.height ? image.width / image.height : undefined);
 
-    // ---------- a GIF under reduced motion: a still frame, played on request ----------
+    // ---------- GIFs under reduced motion ----------
 
     let animated = $derived(isAnimatedImage(image.src));
     let held = $derived(animated && prefersReducedMotion.current);
     let playing = $state(false);
     let frozen = $state(false);
 
-    /** Draws the picture's current (first) frame onto the canvas laid over it (drawFrame, stillFrame.ts). */
     function freeze() {
         if (!held || playing || !picture || !canvas) return;
         if (drawFrame(picture, canvas)) frozen = true;
@@ -103,9 +94,8 @@
 </figure>
 
 <style>
-    /* (its width and margins are media.css's: they depend on its shape) */
+    /* width and margins are in media.css */
     .media-figure {
-        /* the print's paper border (none for other pictures) */
         --edge: 0px;
 
         &.print {
@@ -113,10 +103,7 @@
         }
     }
 
-    /*
-     * The picture takes its final size before it loads (from Wikipedia's width/height), so the page never jumps: as
-     * wide as fits, no taller than the height cap, never stretched past the file's own pixels. A print adds its border.
-     */
+    /* sized before load to avoid layout shift; never wider than the file's own pixels */
     .frame {
         position: relative;
         width: min(
@@ -149,8 +136,7 @@
         }
     }
 
-    /* the lead picture as a print: the paper, its edge and shadow are media.css's (.media-print); these only win back
-       what the plain .trigger rules above would take away */
+    /* override the .trigger reset above; the rest of .media-print is in media.css */
     .trigger:global(.media-print) {
         padding: var(--edge);
         background: var(--paper);
@@ -161,7 +147,7 @@
         }
     }
 
-    /* ---------- a GIF held still ---------- */
+    /* ---------- GIF still frame ---------- */
 
     .still {
         position: absolute;
@@ -193,8 +179,6 @@
         color: var(--text-color);
         cursor: pointer;
     }
-
-    /* ---------- the caption, as a field note ---------- */
 
     figcaption {
         max-width: 52ch;

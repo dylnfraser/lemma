@@ -16,7 +16,7 @@
     let scrollable = $state(false);
     let active = $state(false);
     let dragging = $state(false);
-    // On an article: where each section (h2) begins, as offsets along the track, marked with a tiny tick.
+    // h2 positions on the track: where the thumb's top is when each section reaches the top. Measured on resize only
     let ticks = $state<number[]>([]);
 
     let idleTimer: ReturnType<typeof setTimeout>;
@@ -50,8 +50,6 @@
         if (!frame) frame = requestAnimationFrame(measure);
     }
 
-    // Each tick sits where the thumb's top will be when its section reaches the top of the window, so the thumb
-    // passes over a tick as you cross into that section. Only measured when sizes change, never per scroll.
     let tickFrame = 0;
     function measureTicks() {
         tickFrame = 0;
@@ -230,7 +228,6 @@
         background: color-mix(in oklch, var(--text-color) 62%, transparent);
     }
 
-    /* section boundaries: hairline ticks beside the thumb's path, there whenever the thumb is */
     .tick {
         position: absolute;
         right: 0;

@@ -47,16 +47,12 @@ export const trail = {
   },
 };
 
-/**
- * The article on screen, if this is an article page and it has been recorded (while the next one loads, the thread
- * still ends at the previous one, so this stays null until it arrives).
- */
+/** Null until the current article has been recorded (while it loads, the thread ends at the previous one). */
 export function articleOnScreen(routeId: string | null, pathname: string): string | null {
   const last = state.titles.at(-1);
   if (routeId !== "/wiki/[title]" || !last) return null;
   const path = safeDecodeURIComponent(getArticlePath(last));
-  // A redirect (Mollusc → Mollusca) swaps the address for the article's own just before recording it, and that swap
-  // doesn't reach `pathname`: the browser's address is checked too (this reruns when the trail changes).
+  // redirects replace the URL without updating `pathname`, so check location too
   const current = typeof location === "undefined" ? "" : location.pathname;
   return safeDecodeURIComponent(pathname) === path || safeDecodeURIComponent(current) === path ? last : null;
 }

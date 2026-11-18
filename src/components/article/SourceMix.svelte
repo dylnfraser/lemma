@@ -12,7 +12,7 @@
         /** Ids of the claims flagged as needing a source, in reading order. */
         claims?: string[];
         onJump?: (id: string) => void;
-        /** Whether the reference list it sums up is open: folded, only the summary line and the bar show. */
+        /** whether the reference list is open */
         expanded?: boolean;
     }
 
@@ -60,8 +60,7 @@
             </button>
         {/if}
     </div>
-    <!-- the bar and key compare kinds of source: with only one kind there's nothing to compare, and a single solid bar
-         just looks like a scrollbar -->
+    <!-- a single-colour bar looks like a scrollbar -->
     {#if kinds.length > 1}
         <div class="bar" aria-hidden="true">
             {#each kinds as { kind, count } (kind)}

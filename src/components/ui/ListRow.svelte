@@ -1,24 +1,6 @@
 <!--
     @component
-    One row of a list of articles: library, most read, related, read next, search results. Every list gets the same
-    thumbnail size (--list-thumb, 3rem square, nearly square corners), a title in the display face, a line of
-    description, and whatever metadata on the right (a time, a count, a view figure).
-
-        <ListRow href={getArticlePath(title)} {title} description={entry.description} thumbnail={entry.thumbnail}>
-            {#snippet meta()}2h ago{/snippet}
-        </ListRow>
-
-    Props:
-      - title (string): also the fallback thumbnail's letter. Pass `titleContent` (a snippet) instead to mark it up
-        (search matches), keeping `title` for the letter.
-      - description?: one line, truncated
-      - thumbnail?: an image URL (already sized: ask Wikimedia for ~2× --list-thumb); without one, a paper tile with
-        the title's first letter
-      - href?: renders the row as a link; otherwise a <div> (put your own button inside via `children`)
-      - meta?: snippet, right-aligned, in --faint at --text-xs
-      - children?: snippet, extra content under the description (a progress line, a note)
-      - rest: passed to the root element (role, aria-*, onclick, data-sveltekit-*)
-    Hovering a linked row colours its title (no background fill).
+    An article row (thumbnail, title, description, meta). Renders a link when `href` is set, otherwise a <div>.
 -->
 <script lang="ts">
     import type { Snippet } from "svelte";
@@ -73,7 +55,6 @@
         transition: background-color var(--dur-fast) var(--ease-out);
     }
 
-    /* hovering a row colours its title; no fill behind it */
     .linked:hover {
         color: inherit;
 
@@ -90,7 +71,6 @@
         border-radius: var(--media-radius);
         object-fit: cover;
         background: var(--secondary);
-        /* pale pictures don't bleed into the page */
         outline: 1px solid var(--image-edge);
         outline-offset: -1px;
     }

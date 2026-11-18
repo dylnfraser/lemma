@@ -6,7 +6,7 @@ export type FeedPage = {
   description: string;
   extract: string;
   thumbnail: { src: string; width: number; height: number } | null;
-  /** The full-size image, for showing it large (the featured article); null when there's no picture. */
+  /** Full-size image, or null. */
   image: { src: string; width: number; height: number } | null;
 };
 
@@ -39,7 +39,7 @@ export type FeaturedFeed = {
   mostRead: MostReadPage[];
 };
 
-/** A most-read article with yesterday's views and the days before (oldest first), for a sparkline. */
+/** A most-read article with recent daily views (oldest first). */
 export type MostReadPage = FeedPage & { views: number; viewHistory: number[] };
 
 type RawPage = {

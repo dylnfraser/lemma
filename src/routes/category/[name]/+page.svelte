@@ -155,7 +155,7 @@
 </ReaderLayout>
 
 <style>
-    /* the same header as an article's: on the column's edge, ruled off below */
+    /* matches the article header */
     :global(.category-header) {
         margin: var(--space-6) 0 var(--space-6);
         padding-bottom: var(--space-5);

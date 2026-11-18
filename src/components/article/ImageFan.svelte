@@ -16,7 +16,7 @@
         images: ArticleImage[];
         /** A caption for the whole set ({{multiple image}}), shown instead of the front image's own caption. */
         caption?: string;
-        /** The set's figure number in the article ("fig. 3"); its pictures' own captions are 3a, 3b… */
+        /** individual pictures are numbered 3a, 3b… */
         number?: number;
     }
 
@@ -30,8 +30,7 @@
     const EASING = EASE_OUT;
     const DURATION_MS = 340;
     const STAGGER_MS = 14;
-    // The surrounding text glides with the change of shape (stack to grid and back), without overshoot, a little
-    // slower than the pictures so the page settles after them.
+    // the height change, slightly slower than the cards
     const HEIGHT_EASING = "cubic-bezier(0.25, 1, 0.5, 1)";
     const HEIGHT_MS = DURATION.slow;
     // Final clip extends past the image so its drop shadow is never cut off when the clip is removed.
@@ -77,7 +76,6 @@
         });
     }
 
-    /** An element's corner radius in px (cards and pictures use the media radius, which may be a squircle's). */
     function radiusOf(element: Element | null | undefined) {
         return element ? Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0 : 0;
     }
@@ -290,7 +288,6 @@
         {/if}
     </div>
 {:else}
-    <!-- under reduced motion, animated GIFs show their first frame (stillFrame.ts) -->
     <figure class="fan-figure" use:holdStills>
         <button
             type="button"
@@ -372,12 +369,9 @@
         box-shadow: var(--shadow-1);
         transform: translate(var(--x), var(--y)) rotate(var(--r));
         transform-origin: 50% 90%;
-        /* settles back calmly */
         transition: transform var(--dur-base) var(--ease-out);
     }
 
-    /* On hover the cards spread further apart, turning about a point near their foot like a hand fanning out a few
-       cards: each a beat after the one in front, on the spring, so the spread has a little give. */
     .fan:is(:hover, :focus-visible) .card {
         transition:
             transform var(--dur-base) var(--ease-spring) calc(var(--i) * 25ms);
@@ -392,7 +386,7 @@
     }
 
 
-    /* captions are field notes (media.css); wrapping is inherited from the article: pretty, except in Safari */
+    /* caption styles are in media.css */
     .fan-figure > figcaption,
     figcaption {
         max-width: 52ch;

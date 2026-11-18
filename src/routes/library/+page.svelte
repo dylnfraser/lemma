@@ -26,7 +26,7 @@
               : "history",
     );
 
-    // Reading 100 articles hangs a small ribbon on the heading, once: it's shown on this visit and never again.
+    // read once at load, so the ribbon stays for this visit after being marked shown
     const ribbon = library.ribbonDue;
     onMount(() => {
         if (ribbon) library.markRibbonShown();
@@ -34,7 +34,7 @@
 
     let month = $derived(monthInProse(library.readIn()));
 
-    // ---------- clear history, with undo instead of a confirmation ----------
+    // ---------- clear history (with undo) ----------
 
     const UNDO_MS = 8000;
     let cleared = $state<{ snapshot: HistorySnapshot; message: string } | null>(null);
@@ -43,10 +43,7 @@
     let clearing = false;
     let panelArea = $state<HTMLElement>();
 
-    /**
-     * Swaps what the tab shows (the ledger for the empty page, or back) without a jump: the area eases from the old
-     * content's height to the new one's while the new content fades in.
-     */
+    /** Runs `change` and animates the panel's height from old to new. */
     async function morphPanel(change: () => void) {
         const area = panelArea;
         const from = area?.offsetHeight ?? 0;
@@ -62,11 +59,7 @@
         });
     }
 
-    /**
-     * Clearing animates before it happens: the rows on screen fade and lift away one after another, top to bottom;
-     * then the history is cleared and the area eases to the empty page's height as it fades in. Rows off screen just
-     * go. With reduced motion, it clears at once.
-     */
+    /** Animates the visible rows out, then clears. */
     async function clearHistory() {
         if (clearing) return;
         const ledger = document.querySelector<HTMLElement>(".ledger");
@@ -100,7 +93,6 @@
         undoTimer = setTimeout(() => (cleared = null), UNDO_MS);
     }
 
-    // switching tabs: the area eases to the new tab's height rather than jumping
     function selectTab(next: Tab) {
         if (next === tab) return;
         morphPanel(() => (tab = next));
@@ -144,7 +136,6 @@
         {#snippet titleContent()}
             Your library
             {#if ribbon}
-                <!-- a thank-you for the 100th article: shown once -->
                 <span class="ribbon" title="100 articles read. Thank you for reading."><span>100</span></span>
             {/if}
         {/snippet}
@@ -240,13 +231,11 @@
         gap: var(--space-3);
     }
 
-    /* what the tab shows, and the undo line over its top */
     .panel-area {
         position: relative;
     }
 
-    /* the undo line: always there (so screen readers hear it arrive), empty most of the time. It floats in the empty
-       page's top margin rather than taking a line of its own, so showing it moves nothing. */
+    /* always rendered so screen readers announce it; absolute so showing it doesn't shift the layout */
     .undo {
         position: absolute;
         z-index: 1;
@@ -285,7 +274,6 @@
         }
     }
 
-    /* the month's reading, in a sentence, closing the page */
     .month {
         margin: var(--space-8) 0 var(--space-4);
         padding-top: var(--space-4);
@@ -297,7 +285,6 @@
         text-wrap: balance;
     }
 
-    /* the 100th-article ribbon: a little bookmark hung off the title */
     .ribbon {
         display: inline-grid;
         place-items: start center;

@@ -1,5 +1,5 @@
 /**
- * The reader's settings: theme, text size, body font, line width, citations, margin notes and sound. Like the library they live only in this browser
+ * The reader's settings. Like the library they live only in this browser
  * (localStorage), and other tabs stay in step. They're applied as attributes on <html> (see app.css): app.html applies
  * the stored ones before the first paint, so a dark or sepia page never flashes light, and this keeps them current.
  */
@@ -9,17 +9,13 @@ export type BodyFont = "mixed" | "serif" | "sans";
 export type LineWidth = "narrow" | "normal" | "wide";
 /** How footnote markers show in the text: as numbers, as small dots, or not at all. */
 export type CitationStyle = "show" | "subtle" | "hidden";
-/** The hand-drawn layer (pencilled notes and marks, src/components/hand): some readers want the page clean. */
+/** The hand-drawn notes and marks (src/components/hand). */
 export type MarginNotes = "on" | "off";
-/** A very quiet tick on save and a page turn at the end of an article (src/lib/sound.ts). Never on by default. */
+/** See src/lib/sound.ts. */
 export type Sound = "off" | "on";
 
 export const THEMES: readonly Theme[] = ["system", "light", "sepia", "dark"];
-/**
- * serif: one serif voice throughout, the reading default. mixed: serif headings, titles and standfirst over sans text.
- * sans: sans throughout. (Serif became the default with the design rework; readers who'd chosen mixed keep it, since
- * the whole settings object is stored.)
- */
+/** mixed: serif headings and titles over sans text; serif or sans: one typeface throughout. */
 export const BODY_FONTS: readonly BodyFont[] = ["serif", "mixed", "sans"];
 export const LINE_WIDTHS: readonly LineWidth[] = ["narrow", "normal", "wide"];
 export const CITATION_STYLES: readonly CitationStyle[] = ["show", "subtle", "hidden"];
@@ -77,11 +73,7 @@ const state = $state<ReaderSettings>(read());
 
 const systemDark = typeof window !== "undefined" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
-/*
- * Reading late: after 11pm (until 5am) on a dark page, the page warms a few degrees and the text steps down a little
- * (data-late, app.css). The first time, a note says so and offers to undo it; undoing turns it off for good. app.html
- * applies the same rule before the first paint: keep the two in step.
- */
+// late hour (11pm-5am, dark pages only): sets data-late. app.html applies the same rule before first paint
 const LATE_KEY = "lemma:late-hour";
 type LatePreference = "seen" | "off" | null;
 
@@ -107,7 +99,7 @@ function apply() {
   const root = document.documentElement;
   root.dataset.theme = state.theme;
   root.dataset.scheme = state.theme === "dark" || (state.theme === "system" && systemDark?.matches) ? "dark" : "light";
-  // the browser's own colours (form controls, scrollbars) follow the chosen scheme, not the system's
+  // native controls and scrollbars follow the chosen scheme, not the system's
   root.style.colorScheme = root.dataset.scheme;
   root.dataset.font = state.font;
   root.dataset.width = state.width;
@@ -130,11 +122,10 @@ function writeLate(value: "seen" | "off") {
   try {
     localStorage.setItem(LATE_KEY, value);
   } catch {
-    // storage blocked: the note may show again next time
+    // storage blocked
   }
 }
 
-/** The late-hour dimming: whether it's on now, whether its one-time note is still to show, and its undo. */
 export const lateHour = {
   get active() {
     return late.active;
@@ -142,7 +133,7 @@ export const lateHour = {
   get noteDue() {
     return late.active && late.preference === null;
   },
-  /** Checks the clock again (the hour can turn while the page is open). */
+  /** The hour can change while the page is open. */
   refresh: () => typeof document !== "undefined" && applyLate(),
   dismiss: () => writeLate("seen"),
   undo() {
@@ -159,28 +150,20 @@ function write() {
   }
 }
 
-/**
- * Runs a change of colours with every CSS transition off for its first frames. Otherwise each control that eases its
- * colours (buttons, chips, fields) would start from the old theme's: on a switch to dark they'd flash light and fade
- * down, and the theme reveal's snapshot would catch them mid-fade.
- */
+/** Disables transitions for two frames so controls don't fade from the old theme's colours mid-reveal. */
 function withoutTransitions(change: () => void) {
   const root = document.documentElement;
   root.dataset.recolouring = "";
   change();
-  // the new colours are worked out now, while transitions are off
+  // force style recalc while transitions are off
   void root.offsetHeight;
   requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.recolouring));
 }
 
-/** Where a theme change was asked for, in viewport pixels: the new theme spreads out from there. */
+/** Viewport coordinates the theme reveal starts from. */
 export type RevealOrigin = { x: number; y: number };
 
-/**
- * Changes the page's colours with a short cross-fade where the browser can (rather than everything snapping at once).
- * Given an origin (the theme swatch that was clicked), the new colours spread out from it in a circle instead.
- * Reduced motion: a plain swap.
- */
+/** Changes the page's colours with a short cross-fade where the browser can, or a circular reveal from `origin`. */
 function changeColours(change: () => void, origin?: RevealOrigin) {
   const update = () => withoutTransitions(change);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -190,7 +173,7 @@ function changeColours(change: () => void, origin?: RevealOrigin) {
     document.startViewTransition(update);
     return;
   }
-  // app.css turns off the default cross-fade for this transition, so only the circle shows
+  // app.css disables the default cross-fade for .theme-reveal
   root.classList.add("theme-reveal");
   const transition = document.startViewTransition(update);
   transition.ready
@@ -250,7 +233,6 @@ export const settings = {
     return (Object.keys(DEFAULTS) as (keyof ReaderSettings)[]).every((key) => state[key] === DEFAULTS[key]);
   },
 
-  /** `origin`: where the reader clicked, for the circular reveal. */
   setTheme: (theme: Theme, origin?: RevealOrigin) => update({ theme }, origin),
   setFont: (font: BodyFont) => update({ font }),
   setWidth: (width: LineWidth) => update({ width }),

@@ -141,8 +141,7 @@
         position: relative;
     }
 
-    /* the shell (card, corners, shadow, entrance) is <Popover>'s; here where it sits and its size. It grows out of the
-       pill it belongs to, and its rows run to its edges (no padding of its own). */
+    /* card styling comes from <Popover> */
     .languages :global(.panel) {
         position: absolute;
         z-index: 15;

@@ -241,6 +241,5 @@ export function enhanceContent(node: HTMLElement) {
   // collapsibles nested in collapsibles work independently
   for (const element of node.querySelectorAll<HTMLElement>(".mw-collapsible")) makeCollapsible(element);
   if (node.matches(".mw-collapsible")) makeCollapsible(node);
-  // pictures arrive over a blurred stand-in; short clips play as moving pictures
   return enhanceMedia(node);
 }

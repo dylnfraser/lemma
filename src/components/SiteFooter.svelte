@@ -1,6 +1,5 @@
 <script lang="ts">
     import { page } from "$app/state";
-    // The colophon, at the foot of every page: what it's set in and where the words come from. Quiet on purpose.
 </script>
 
 <footer class="site-footer">

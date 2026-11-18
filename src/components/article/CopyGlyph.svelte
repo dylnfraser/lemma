@@ -1,7 +1,6 @@
 <!--
     @component
-    A copy button's icon that turns into a tick when the copy worked (or a cross when it didn't): the icon shrinks
-    away as the tick draws itself in, in the same cell, so nothing beside it moves. Instant with reduced motion.
+    Copy icon that swaps to a tick or cross in place.
 -->
 <script lang="ts">
     import Icon, { type IconName } from "../icons/Icon.svelte";
@@ -53,7 +52,7 @@
             stroke-linejoin: round;
             stroke-dasharray: 1;
             stroke-dashoffset: 1;
-            /* undrawn at once on the way back, so the icon returns cleanly */
+            /* reset instantly when going back to idle */
             transition: stroke-dashoffset 0s;
         }
     }

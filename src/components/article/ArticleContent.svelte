@@ -29,11 +29,11 @@
         assessment?: Assessment | null;
         claimsNeedingSources?: string[];
         onJump?: (id: string) => void;
-        /** The article's length, for deciding on a pull quote. */
+        /** word count, for deciding on a pull quote */
         words?: number;
-        /** Set a lead picture in the text as a print. Off when the infobox's picture is the lead (and the print). */
+        /** set the lead picture as a print; off when the infobox has the lead picture */
         printLead?: boolean;
-        /** Drawn over (and under) the body: highlights, notes, pencil marks (ArticleMarginalia). */
+        /** overlay layer (ArticleMarginalia) */
         children?: Snippet;
     }
 
@@ -59,10 +59,10 @@
             : -1,
     );
 
-    // The source summary stays in sight when its section (References) is folded: it goes under that section's heading.
+    // under the References heading, so the summary stays visible when the section is folded
     let sourcesHeadingId = $derived(sourcesAt >= 0 ? (blocks[sourcesAt].sectionIds[0] ?? "") : "");
 
-    // One sentence lifted out of a long article, set large between two of its middle sections.
+    // pull quote, long articles only
     let pulled = $derived(pullQuote(blocks, words));
 
     // A picture among the first few blocks is on screen as the article opens: it loads straight away, and first.
@@ -87,24 +87,23 @@
 
     $effect(() => stopPronunciation);
 
-    // Sections are told apart by their headings and the space above them, with a small fleuron between them; a
-    // different ornament marks where the reading ends and the back matter (See also, Notes, References…) begins.
+    // first h2 of the back matter (See also, Notes, References…)
     let backMatterId = $derived(
         blocks
             .flatMap((block) => (block.type === "heading" ? [block.heading] : []))
             .find((heading) => heading.level === 2 && BACK_MATTER.test(heading.text.trim()))?.id ?? "",
     );
 
-    // The opening paragraph gets the drop cap.
+    // the opening paragraph gets the drop cap
     let leadIndex = $derived(blocks.findIndex((block) => block.type === "html" && block.kind === "paragraph"));
+
+    // sections before the back matter are numbered
+    let backMatterIndex = $derived(backMatterId ? blocks.findIndex((block) => block.type === "heading" && block.heading.id === backMatterId) : blocks.length);
+    let firstSectionIndex = $derived(blocks.findIndex((block) => block.type === "heading" && block.heading.level === 2));
 
     // The blocks showing just before a section heading (an h2), counting folds: they leave the spacing to the heading
     // (see .before-section). Worked out here rather than with a `:has(+ h2)` rule, which Safari re-checks across the
     // whole article whenever a section folds.
-    // The article proper's sections, numbered in the margin (not the back matter)
-    let backMatterIndex = $derived(backMatterId ? blocks.findIndex((block) => block.type === "heading" && block.heading.id === backMatterId) : blocks.length);
-    let firstSectionIndex = $derived(blocks.findIndex((block) => block.type === "heading" && block.heading.level === 2));
-
     let beforeSection = $derived.by(() => {
         const indices = new Set<number>();
         let nextIsSection = false;
@@ -153,7 +152,6 @@
 <div class="article-body mw-parser-output" class:skip-offscreen={skipOffscreen} onclick={handleClick} use:templateStyles={styles}>
     {#each blocks as block, i (i)}
         {#if pulled?.before === i && !isBlockHiddenByCollapsed(block, collapsedSectionIds)}
-            <!-- a repeat of a sentence in the text, for the eye only -->
             <aside class="pull-quote" aria-hidden="true" transition:fold><p>{pulled.text}</p></aside>
         {/if}
         {#if i === backMatterIndex && !isBlockHiddenByCollapsed(block, collapsedSectionIds)}
@@ -197,7 +195,6 @@
                         title="Copy link to section"
                         onclick={() => copySectionLink(heading.id)}
                     >
-                        <!-- the link icon turns into a tick (or a cross) -->
                         <CopyGlyph icon="link" state={copied ? (copied.ok ? "done" : "failed") : "idle"} size="0.95em" />
                     </button
                     ><span class="copy-note" class:on={copied} aria-hidden="true">{copied && !copied.ok ? "Couldn't copy" : "Copied"}</span>
@@ -248,15 +245,14 @@
     /* ---------- body text ---------- */
 
     .article-body {
-        /* the drop cap: the article's colour (its accent, tinted by the lead picture) at low chroma */
+        /* the accent hue at low chroma */
         --drop-cap-color: oklch(0.5 0.07 var(--accent-hue));
 
         :global([data-scheme="dark"]) & {
             --drop-cap-color: oklch(0.8 0.06 var(--accent-hue));
         }
 
-        /* the box the reader's highlights and notes are placed in (ArticleMarginalia); isolated so highlights can sit
-           behind the words without going behind the page */
+        /* positioning box for ArticleMarginalia; isolated so highlights can go behind the text but not the page */
         position: relative;
         isolation: isolate;
         /* fewer lone words on a paragraph's last line (inherited by lists, quotes and captions) */
@@ -293,14 +289,10 @@
             font-family: inherit;
         }
 
-        /* The opening paragraph is the article's first paragraph, in the same face, size and setting as the rest, so
-           the text reads as one piece; only a drop cap (on wider screens) marks where it starts. */
+        /* drop cap, wider screens only */
         @media (min-width: 640px) {
-
-            /* three lines deep, in the article's colour (tinted by its lead picture) at low chroma */
             .lead :global(p:first-of-type::first-letter) {
                 float: left;
-                /* clear of the lines beside it by about a word space */
                 margin: 0.06em 0.14em 0 0;
                 font-size: var(--drop-cap-size);
                 font-weight: var(--weight-display-strong);
@@ -308,11 +300,11 @@
                 color: var(--drop-cap-color);
             }
 
-            /* where the browser can sink the letter by lines itself, it sits exactly three lines deep */
+            /* initial-letter sinks it exactly three lines */
             @supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
                 .lead :global(p:first-of-type::first-letter) {
                     float: none;
-                    /* here the letter keeps the text's size, so em is the text's: about a word space and a half */
+                    /* em is the body text size here, not the letter's */
                     margin: 0 0.4em 0 0;
                     font-size: inherit;
                     line-height: inherit;
@@ -331,8 +323,7 @@
             font-style: normal;
         }
 
-        /* links: quiet underlines so dense paragraphs stay readable (the "Archived" and identifier chips in
-           references are boxed labels instead, app.css) */
+        /* .archived and .identifier chips are styled in app.css */
         :global(a:not(.archived, .identifier)) {
             color: inherit;
             text-decoration-line: underline;
@@ -403,7 +394,6 @@
             inset: -0.9em -0.5em;
         }
 
-        /* reached for, the number lifts a pixel (its preview grows out of it: LinkPreview) */
         :global(sup.reference a) {
             top: 0;
             transition:
@@ -416,7 +406,7 @@
             color: var(--text-color);
         }
 
-        /* "citation needed": an editor's flag, not part of the text. Quiet here; Lemma circles it in pencil. */
+        /* "citation needed"; ArticleMarginalia circles it */
         :global(.Template-Fact) {
             font-size: var(--em-xs);
             font-style: italic;
@@ -429,7 +419,7 @@
             text-decoration: none;
         }
 
-        /* links to articles the reader has read before (from Lemma's history): a dotted underline instead */
+        /* links to articles in the reader's history */
         :global(a.read-before) {
             text-decoration-style: dotted;
             text-decoration-thickness: 1.5px;
@@ -1008,9 +998,9 @@
         letter-spacing: -0.005em;
     }
 
-    /* ---------- ornaments, numbers, the end ---------- */
+    /* ---------- ornaments and section numbers ---------- */
 
-    /* a small fleuron in the space above each major section after the first */
+    /* fleuron above each section after the first */
     .article-body :global(h2.fleuron) {
         margin-top: 5rem;
 
@@ -1030,8 +1020,7 @@
         }
     }
 
-    /* Section numbers hung in the left margin, light and in old-style figures, where the fold button sits; it takes
-       their place when the heading is hovered or folded. Wide screens only (narrow ones have no margin). */
+    /* section numbers in the left margin, swapped for the fold chevron on hover or when folded; wide screens only */
     .article-body {
         counter-reset: section;
     }
@@ -1062,8 +1051,7 @@
         }
     }
 
-    /* the end of the article proper, before the back matter: nothing to see, just the point reading progress is
-       measured to (ArticleView) */
+    /* reading progress is measured to this (ArticleView) */
     .end-mark {
         height: 0;
     }
@@ -1087,7 +1075,6 @@
             color: var(--muted);
         }
 
-        /* a short rule with a dot in it, under the quote */
         &::after {
             content: "";
             display: block;
@@ -1104,7 +1091,7 @@
         margin-top: var(--space-8);
     }
 
-    /* ---------- J / K: the heading jumped to gets a highlighter sweep, left to right, that fades ---------- */
+    /* ---------- J / K: sweep on the heading jumped to ---------- */
 
     @property --sweep {
         syntax: "<percentage>";
@@ -1325,7 +1312,7 @@
             vertical-align: middle;
             margin: -0.2em 0 0 0;
 
-            /* out of the line while hidden, so the heading doesn't carry its space */
+            /* absolute while hidden so it takes no space */
             &:not(.on) {
                 position: absolute;
             }

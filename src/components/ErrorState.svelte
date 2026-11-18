@@ -1,14 +1,7 @@
 <!--
     @component
-    What a page shows when it can't show what was asked for. Laid out like every page (PageHeader): the heading, a line
-    of what happened, and what to do next.
-
-    Two kinds get more than words:
-      - kind="not-found" with a `subject` (the title asked for): the title struck through in pencil, "Wikipedia doesn't
-        have a page by that name, yet.", and "Did you mean…" suggestions from Wikipedia's search, with a pencilled
-        "try:" pointing at them.
-      - kind="offline": the reader's saved and recently read articles, so there's still somewhere to go.
-    `art` is drawn above the heading (the route 404's tilted logo).
+    Error page body. kind="not-found" with a `subject` adds search suggestions; kind="offline" lists saved and recent
+    articles.
 -->
 <script lang="ts">
     import type { Snippet } from "svelte";
@@ -30,7 +23,7 @@
         /** Label for the retry action ("Try again", "Give it another go"…). */
         retryLabel?: string;
         kind?: "not-found" | "offline" | "other";
-        /** The title that was asked for (a not-found article). */
+        /** The title that wasn't found. */
         subject?: string;
         art?: Snippet;
     }
@@ -41,7 +34,7 @@
 
     let notFound = $derived(kind === "not-found" && !!subject);
 
-    // ---------- not found: what Wikipedia's search makes of the title ----------
+    // ---------- not found: search suggestions ----------
 
     type Suggestion = { title: string } & PageCard;
     let suggestions = $state<Suggestion[] | null>(null);
@@ -62,7 +55,7 @@
         return () => controller.abort();
     });
 
-    // ---------- offline: somewhere to go anyway ----------
+    // ---------- offline: saved and recent articles ----------
 
     const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
     let saved = $derived(library.saved.slice(0, 6));
@@ -147,7 +140,6 @@
         margin-bottom: var(--space-5);
     }
 
-    /* the asked-for title, with a pencil line through it */
     .struck {
         position: relative;
         display: inline;

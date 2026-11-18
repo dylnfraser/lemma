@@ -22,7 +22,7 @@
         revisionId: number | null;
         /** When the article was last edited (for the citation's date), once the page has fetched it. */
         lastEdited?: Date | null;
-        /** More items for the end of the line. */
+        /** extra items appended to the row */
         children?: Snippet;
     }
 
@@ -164,11 +164,8 @@
 
 <svelte:window onpointerdown={handleWindowPointerDown} />
 
-<!-- one quiet line of text: Save · Cite · Listen. Each item's icon shows in the gap before it on hover or focus (the
-     first one's hangs into the margin), and the bookmark stays once the article is saved. -->
 <div class="actions">
     <button type="button" class="item save" class:saved class:bounce={justSaved && saved} aria-pressed={saved} onclick={toggleSaved}>
-        <!-- the bookmark fills from the bottom when saved, and drains back down when not -->
         <span class="lead-icon save-icon" aria-hidden="true">
             <Icon name="bookmark" size="0.95em" />
             <span class="fill"><Icon name="bookmark-filled" size="0.95em" /></span>
@@ -256,7 +253,6 @@
         color: var(--muted);
     }
 
-    /* plain words, not pills: the focus ring still applies (app.css) */
     .item {
         position: relative;
         display: inline-flex;
@@ -277,7 +273,7 @@
         }
     }
 
-    /* the separator, and in its place on hover or focus the item's icon */
+    /* separator, replaced by the item's icon on hover or focus */
     .dot {
         display: inline-block;
         width: 1.4em;
@@ -313,7 +309,7 @@
         }
     }
 
-    /* the first item has no separator: its icon hangs in the margin, like hanging punctuation */
+    /* no separator before the first item, so its icon hangs in the margin */
     .save .lead-icon {
         left: -1.35em;
     }
@@ -331,8 +327,7 @@
         color: var(--faint);
     }
 
-    /* The showing label sets the width; the other lies over it, out of the layout. Changing, the old label slides
-       up and away as the new one slides up into place. */
+    /* the visible label sets the width; the other overlays it */
     .label-swap {
         position: relative;
         display: inline-grid;
@@ -360,7 +355,6 @@
         }
     }
 
-    /* the filled bookmark over the outline one, revealed from the bottom up */
     .save-icon .fill {
         display: inline-flex;
         clip-path: inset(100% 0 0 0);
@@ -371,7 +365,7 @@
         clip-path: inset(0 0 0 0);
     }
 
-    /* one small bounce as it fills, only when the reader saves (not when the page opens already saved) */
+    /* only on save, not when the page opens already saved */
     .save.bounce .save-icon {
         animation: bookmark-bounce var(--dur-base) var(--ease-spring);
     }
@@ -388,7 +382,7 @@
         position: relative;
     }
 
-    /* the shell (card, corners, shadow, entrance) is <Popover>'s; here only where it sits, its size and padding */
+    /* card styling comes from <Popover> */
     .cite :global(.cite-panel) {
         position: absolute;
         /* clips the citation while the panel eases between heights (border-box, so those heights include the padding) */
@@ -398,7 +392,6 @@
         left: 0;
         width: min(30rem, calc(100vw - 2.5rem));
         padding: var(--space-2);
-        /* grown out of the Cite button */
         --pop-origin: 1.5rem 0;
 
         @media (max-width: 600px) {

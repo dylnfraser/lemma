@@ -303,7 +303,6 @@
         }
     }
 
-    /* a full-text result: the list row, with room for the passage that matched */
     .results :global(.list-row.search-result) {
         --list-thumb: 4rem;
         align-items: flex-start;
@@ -313,7 +312,6 @@
         font-size: var(--text-lg);
     }
 
-    /* the letters of the title that match the search, in the accent */
     .results :global(.search-result .title mark) {
         background: none;
         color: var(--accent);

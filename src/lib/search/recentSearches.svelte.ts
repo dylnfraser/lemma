@@ -1,8 +1,4 @@
-/**
- * The reader's recent searches, newest first, kept in this browser only (localStorage). A search counts once the
- * reader acts on it (opens a result or searches all of Wikipedia), not for every half-typed query. Each one can be
- * removed on its own, or all at once.
- */
+/** Recent searches, newest first, in localStorage. Only recorded once the reader acts on a search. */
 
 const STORAGE_KEY = "lemma:recent-searches:v1";
 const MAX = 12;
@@ -24,7 +20,7 @@ function save(queries: string[]) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(queries));
   } catch {
-    // storage full or blocked: the list lasts until the page reloads
+    // storage full or blocked: the list lasts until reload
   }
 }
 

@@ -1,20 +1,6 @@
 <!--
     @component
-    The one button. Three variants and two sizes, so Save, Cite, Clear history, Random article and the search submit
-    stop styling themselves:
-      - quiet: text only (a quiet action line, "Save · Cite"); muted, darkening on hover
-      - outlined: a hairline pill on the card colour, for secondary actions
-      - filled: the accent, for the one primary action on a screen (accent is for links and that action only)
-    Sizes: sm (inline with text, 2rem tall) and md (2.5rem). Controls are pills; content is square-ish (see the radius
-    tokens in app.css).
-
-    Renders an <a> when `href` is given, else a <button type="button">; every other attribute (onclick, aria-*,
-    disabled, title, data-*) is passed through. Put an <Icon> in the children for an icon; the gap is set.
-
-        <Button variant="quiet" size="sm" onclick={save}><Icon name="bookmark" /> Save</Button>
-        <Button href="/library" variant="outlined">Library</Button>
-
-    Presses like every button (app.css): it sinks and springs back.
+    Renders an <a> when `href` is set, otherwise a <button type="button">.
 -->
 <script lang="ts">
     import type { Snippet } from "svelte";
@@ -74,7 +60,7 @@
         padding: 0 var(--space-3);
         font-size: var(--text-sm);
 
-        /* a fingertip needs more than 2rem */
+        /* larger touch target */
         @media (pointer: coarse) {
             height: 2.25rem;
         }
@@ -86,7 +72,7 @@
         font-size: var(--text-sm);
     }
 
-    /* text-like: no box at rest, so the padding only widens the target */
+    /* no box at rest, so the padding only widens the hit area */
     .quiet {
         padding-inline: var(--space-1);
         border-radius: var(--radius-md);

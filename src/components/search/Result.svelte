@@ -6,7 +6,7 @@
     interface Props {
         id: string;
         title: string;
-        /** What's been typed; the letters of the title that match it are drawn in the accent. */
+        /** The typed query, for highlighting matches in the title. */
         query?: string;
         desc?: string;
         imgsrc?: string;
@@ -39,7 +39,6 @@
 </ListRow>
 
 <style>
-    /* a dropdown row: smaller than a page list's, but the same row */
     :global(.list-row.res) {
         --list-thumb: 2.25rem;
         --bleed: var(--space-1);
@@ -62,7 +61,6 @@
         font-size: var(--text-xs);
     }
 
-    /* the typed letters, as they match, in the accent */
     :global(.list-row.res mark) {
         background: none;
         color: var(--accent);

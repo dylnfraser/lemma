@@ -1,14 +1,9 @@
-/** A run of a title: either text that matches what was typed, or the text around it. */
 export type MatchPart = { text: string; match: boolean };
 
-/**
- * Splits `title` into runs, marking the characters that match `query` so they can be drawn in the accent colour.
- * Each word of the query is looked for in the title (case- and accent-insensitive), preferring the start of a word
- * ("tur" in "Alan Turing" marks "Tur", not a "tur" inside another word); words that aren't found mark nothing.
- */
+/** Splits `title` into runs marking matches for each query word (case- and accent-insensitive, word starts first). */
 export function matchParts(title: string, query: string): MatchPart[] {
   const fold = (text: string) => text.normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
-  // folding can change lengths (a precomposed letter becomes two units), so fold letter by letter and keep the map
+  // folding can change lengths (é becomes two units), so fold per letter and keep an index map
   const letters = [...title];
   const folded = letters.map(fold);
   const haystack = folded.join("");

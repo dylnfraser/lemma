@@ -1,13 +1,7 @@
-/**
- * The picture-hover parallax (media.css): while the pointer is over a picture that opens the viewer, the corner marks
- * drift with it. The drift is measured from where the pointer was just after the marks finished appearing (SETTLE_MS
- * after it came onto the picture), not from the picture's centre: the marks spring in where they belong, hold still
- * while they do, and only then follow the pointer from wherever it has got to. It's written as --px/--py, the distance
- * travelled as a fraction of the picture's size (clamped to -0.5..0.5). The picture itself stays still. One listener
- * for the whole document, installed once; nothing for touch, or with reduced motion.
- */
+// Sets --px/--py on hovered pictures for the corner-mark drift in media.css. Measured from where the pointer was once
+// the marks finished their entrance, not from the centre, so they don't jump. Mouse only, no reduced motion.
 const PICTURES = ".media-corners, .zoom-image";
-// the marks' entrance (media.css: --dur-base) and a beat more
+// a bit longer than --dur-base, the marks' entrance
 const SETTLE_MS = 320;
 let installed = false;
 
@@ -16,8 +10,6 @@ export function installParallax() {
     installed = true;
     const motion = matchMedia("(prefers-reduced-motion: no-preference)");
     let frame = 0;
-    // the picture under the pointer, when the pointer came onto it, and the point the drift is measured from (which
-    // follows the pointer until the marks have settled)
     let current: { element: HTMLElement; since: number; x: number; y: number } | null = null;
     let pointer = { x: 0, y: 0 };
 
@@ -40,7 +32,7 @@ export function installParallax() {
             if (!element) return;
             current ??= { element, since: event.timeStamp, x: event.clientX, y: event.clientY };
             pointer = { x: event.clientX, y: event.clientY };
-            // still settling in: the reference point moves with the pointer, so the marks hold still
+            // keep the origin under the pointer until the entrance is done
             if (event.timeStamp - current.since < SETTLE_MS) {
                 current.x = pointer.x;
                 current.y = pointer.y;

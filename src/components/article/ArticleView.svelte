@@ -79,7 +79,7 @@
     const firstImage = article.infobox?.images[0] ?? blocks.find((block) => block.type === "images")?.images[0];
     const thumbnail = firstImage ? resizeWikimediaThumb(firstImage.src, LIBRARY_THUMB_WIDTH) : "";
     const headingsById = new Map(headings.map((heading) => [heading.id, heading]));
-    // the long back matter (References, Further reading, External links) starts folded; the source summary stays out
+    // References, Further reading and External links start folded
     const collapsedSections = new SvelteSet<string>(foldedBackMatterIds(blocks));
     const collapsedOutline = new SvelteSet<string>(getCollapsibleHeadingIds(headings));
     // branches opened automatically (to follow the reader), as opposed to ones the reader opened
@@ -325,10 +325,7 @@
         scheduleActiveUpdate();
     }
 
-    /**
-     * Back to a remembered place: the last stretch eases in (a short glide, never the whole length of the page), so
-     * the page arrives rather than appears. At once with reduced motion.
-     */
+    /** jumps to just short of `top`, then eases the last stretch; instant with reduced motion */
     function easeScrollTo(top: number) {
         const reach = 90;
         if (prefersReducedMotion.current || Math.abs(top - window.scrollY) < 4) {
@@ -363,8 +360,7 @@
             headingId: heading ? activeHeadingId : "",
             headingText: heading ? (headingsById.get(activeHeadingId)?.text ?? "") : "",
             offset: Math.round(window.scrollY - headingTop),
-            // through the article proper (to its closing ornament), so reaching the end counts as finished even
-            // with the references and footer still below
+            // measured to the end mark, so the references and footer don't count
             progress: scrollable > 0 ? Math.round(readProgress * 1000) / 1000 : 1,
         };
     }
@@ -380,7 +376,7 @@
         positionTimer = undefined;
         // only while the article is on screen: after navigating away the scroll position belongs to the next page
         if (settling || !articleElement?.isConnected) return;
-        // Finished stays finished: going back over it doesn't undo that (the library shows it with a tick).
+        // once finished, scrolling back up doesn't unfinish it
         const finished = (library.position(title)?.progress ?? 0) >= FINISHED;
         const position = currentPosition();
         if (finished && position.progress < FINISHED) library.savePosition(title, { ...position, progress: 1 });
@@ -393,7 +389,6 @@
 
     // Lemma's own warm hue; an article's accents lean most of the way toward its lead picture's colour from it
     const BASE_HUE = 75;
-    // (only part of the way: a faint colour of its own, never a costume)
     const TINT_STRENGTH = 0.55;
 
     // the first photograph: logos, maps and diagrams (SVGs) say little about an article's mood
@@ -459,8 +454,7 @@
         if (!range) return false;
         const rect = range.getBoundingClientRect();
         window.scrollTo({ top: window.scrollY + rect.top - window.innerHeight / 3 });
-        // a highlighter stroke drawn across it, as if someone marked it for you (ArticleMarginalia); it stays until
-        // the reader clicks or starts selecting elsewhere
+        // marked by ArticleMarginalia until the next click
         quoteMark = body ? anchorForRange(body, range) : null;
         window.addEventListener("pointerdown", () => (quoteMark = null), { once: true });
         settling = false;
@@ -578,7 +572,7 @@
         window.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
     }
 
-    // the lead's (or infobox's) pronunciation recording, which the title plays when pressed
+    // pronunciation audio from the lead or infobox, played by the headword
     const AUDIO = /class="pronounce"[^>]*data-audio="([^"]+)"|data-audio="([^"]+)"[^>]*class="pronounce"/;
     // svelte-ignore state_referenced_locally
     const headwordAudio = (() => {
@@ -593,7 +587,7 @@
 
     // ---------- reading time, finishing ----------
 
-    // reaching the closing ornament (or near enough) counts as finished
+    // at (or near) the end mark counts as finished
     const FINISHED = 0.98;
     let readProgress = $state(0);
     let body = $state<HTMLElement>();
@@ -603,7 +597,7 @@
     function measureProgress() {
         const end = body?.querySelector<HTMLElement>(".end-mark");
         if (!end || !body) return;
-        // 1 when the end of the article proper comes up into the lower part of the window
+        // 1 once the end mark is 85% of the way down the viewport
         const endTop = end.getBoundingClientRect().top + window.scrollY;
         const span = endTop - window.innerHeight * 0.85;
         readProgress = span <= 0 ? 1 : Math.max(0, Math.min(1, window.scrollY / span));
@@ -643,7 +637,7 @@
     // ---------- the bookmark ribbon ----------
 
     let saved = $derived(library.isSaved(title));
-    // it drops in when the reader saves; an article opened already saved just has it there
+    // only animate on save, not when opening an already saved article
     let ribbonDrops = $state(false);
     let wasSaved: boolean | null = null;
     $effect(() => {
@@ -669,7 +663,7 @@
         else body?.querySelector(".focus-current")?.classList.remove("focus-current");
     }
 
-    // the block under the reading line (a little above the middle of the window) is the one in focus
+    // the block at 40% of the viewport height is the focused one
     function updateFocusParagraph() {
         if (!focusMode || focusFrame) return;
         focusFrame = requestAnimationFrame(() => {
@@ -693,10 +687,7 @@
 
     // ---------- reveal once ----------
 
-    /**
-     * Section headings and figures below the fold fade up once as they first come into view. Never what's already
-     * on screen or scrolled past (a jump lands without anything appearing behind it), and not with reduced motion.
-     */
+    /** fades in headings and figures below the fold the first time they're scrolled into view */
     function revealOnce(root: HTMLElement) {
         if (prefersReducedMotion.current || typeof IntersectionObserver === "undefined") return () => {};
         const targets = [...root.querySelectorAll<HTMLElement>(".article-body > :is(h2, .wiki-images, .block.images, .block.figure, .table-scroll, .pull-quote)")].filter(
@@ -709,7 +700,7 @@
                     if (!entry.isIntersecting) continue;
                     const element = entry.target as HTMLElement;
                     observer.unobserve(element);
-                    // arriving from below, as the reader scrolls down onto it: it fades up; otherwise it's just there
+                    // only animate when scrolled onto from above, not after a jump
                     const fromBelow = entry.boundingClientRect.top > (entry.rootBounds?.height ?? window.innerHeight) * 0.5;
                     element.classList.remove("reveal-pending");
                     if (fromBelow) element.classList.add("revealing");
@@ -853,7 +844,6 @@
                 </p>
             {/if}
             {#if saved}
-                <!-- a bookmark ribbon hanging from the top edge of the page, by the title -->
                 <span class="ribbon" class:drops={ribbonDrops} aria-hidden="true"></span>
             {/if}
         </PageHeader>
@@ -927,10 +917,9 @@
 
 <style>
     /*
-     * The article fades in as a whole, and what's on screen at first (the header, infobox and opening blocks) also
-     * rises a few pixels, like every page (no blur: see the motion vocabulary in app.css). Moving the whole article
-     * instead would make the browser recomposite every element of a long article on each frame of the entrance;
-     * opacity alone is free. `backwards` so no translate lingers afterwards (it would trap fixed/sticky children).
+     * The article fades in as a whole; only the opening elements also rise. Moving the whole article would make the
+     * browser recomposite every element on each frame of the entrance; opacity alone is free. `backwards` so no
+     * translate lingers afterwards (it would trap fixed/sticky children).
      */
     article {
         position: relative;
@@ -958,8 +947,7 @@
 
     /*
      * The article's colour (its accent, tinted by the lead photo) laid across the top of the page in a few soft,
-     * overlapping washes, fading out as the page goes on: faint, with a visible grain over it, so it reads as a tint in
-     * the paper rather than a gradient on a screen.
+     * overlapping washes, fading out as the page goes on. The grain keeps the gradient from banding.
      */
     .mood {
         position: absolute;
@@ -1006,8 +994,6 @@
         }
     }
 
-    /* (the reading-progress hairline lives in the Navbar, with the rest of the chrome) */
-
     /* With room in the right margin (ReaderLayout measures it), the infobox sits there, level with the title.
        Otherwise: inline under the header. */
     :global(.infobox-in-margin) .infobox-slot {
@@ -1017,15 +1003,12 @@
         width: min(21rem, var(--side-width));
     }
 
-    /* Title → standfirst → one quiet action line, close together on the column's left edge (PageHeader), and the
-       text starting a line below: one block, not three bands. */
     article :global(.article-header) {
         position: relative;
         max-width: none;
         margin: var(--space-6) 0 var(--space-6);
     }
 
-    /* the title (and dates) in italic display serif, set a little tighter, as on a title page */
     article :global(#title) {
         font-family: var(--display-font);
         font-size: var(--text-display);
@@ -1037,7 +1020,6 @@
         padding-right: var(--space-7);
     }
 
-    /* the standfirst: Wikipedia's short description in italic serif, a step under the title rather than a second one */
     article :global(.article-header .description) {
         margin-top: var(--space-1);
         font-family: var(--display-font);
@@ -1046,7 +1028,6 @@
         line-height: 1.35;
     }
 
-    /* one line: Save · Cite · Listen, on a shared baseline */
     article :global(.article-header .actions) {
         align-items: baseline;
         gap: 0;
@@ -1067,13 +1048,11 @@
         }
     }
 
-    /* A bookmark ribbon hanging from the top edge of the page, near the title's end, while the article is saved. It
-       drops in from under the navbar when the reader saves (the one other gesture on the page, with the headword). */
     .ribbon {
         position: absolute;
         z-index: -1;
         right: var(--space-4);
-        /* from the very top of the page (the header sits below the navbar and the page's top padding) */
+        /* up past the navbar and page padding to the top of the page */
         top: calc(-1 * (var(--nav-height) + var(--space-8) + var(--space-6)));
         width: 1.1rem;
         height: calc(var(--nav-height) + var(--space-8) + var(--space-6) + 2.6rem);
@@ -1097,7 +1076,7 @@
     }
 
 
-    /* Two colours for text in the dark: warm off-white headings over a warm grey body, instead of both tinted alike. */
+    /* dark mode: headings lighter than body text */
     :global([data-scheme="dark"]) article {
         color: oklch(0.8 0.018 75);
 
@@ -1122,7 +1101,7 @@
         animation: enter var(--dur-enter) var(--ease-out) backwards;
     }
 
-    /* ---------- focus mode (F): only the text column, the block being read in full ink ---------- */
+    /* ---------- focus mode ---------- */
 
     :global(html[data-focus-mode]) {
         :global(.outline),
@@ -1179,8 +1158,7 @@
         }
     }
 
-    /* Toasts sit centred at the foot of the window, above the floating Contents pill where there is one (narrow
-       screens). (`translate` centres it; the entrance animates `transform`, so the two don't fight.) */
+    /* centred with `translate` because the entrance animates `transform` */
     .resume-toast {
         position: fixed;
         z-index: 30;
