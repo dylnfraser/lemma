@@ -178,7 +178,6 @@
 
     <span class="cite" bind:this={citeRoot}>
         <button type="button" class="item cite-toggle" aria-expanded={citeOpen} aria-controls="{uid}-cite" onclick={toggleCite}>
-            <span class="dot" aria-hidden="true">·</span>
             <span class="lead-icon" aria-hidden="true"><Icon name="quote" size="0.9em" /></span>
             Cite
         </button>
@@ -216,7 +215,6 @@
 
     {#if spoken}
         <button type="button" class="item" aria-expanded={listening} aria-controls="{uid}-listen" onclick={toggleListening}>
-            <span class="dot" aria-hidden="true">·</span>
             <span class="lead-icon" aria-hidden="true"><Icon name="headphones" size="0.95em" /></span>
             Listen{#if spoken.minutes}<span class="detail">&nbsp;({spoken.minutes} min)</span>{/if}
         </button>
@@ -247,76 +245,50 @@
     .actions {
         display: flex;
         flex-wrap: wrap;
-        align-items: baseline;
-        gap: 0 var(--space-1);
+        align-items: center;
+        gap: var(--space-2);
         font-size: var(--text-sm);
         color: var(--muted);
     }
 
+    /* soft pills, icon and label together */
     .item {
         position: relative;
         display: inline-flex;
-        align-items: baseline;
-        padding: var(--space-1) 0;
+        align-items: center;
+        gap: var(--space-2);
+        min-height: 2rem;
+        padding: 0 var(--space-3) 0 0.7rem;
+        box-sizing: border-box;
         border: none;
-        background: none;
+        border-radius: var(--radius-pill);
+        background: color-mix(in oklch, var(--secondary) 22%, transparent);
         font: inherit;
+        font-weight: var(--weight-medium);
         color: inherit;
         cursor: pointer;
         transition:
+            background-color var(--dur-fast) var(--ease-out),
             color var(--dur-fast) var(--ease-out),
             var(--press-transition);
 
         &:hover,
         &[aria-expanded="true"] {
+            background: color-mix(in oklch, var(--secondary) 40%, transparent);
             color: var(--text-color);
+        }
+
+        @media (pointer: coarse) {
+            min-height: 2.5rem;
         }
     }
 
-    /* separator, replaced by the item's icon on hover or focus */
-    .dot {
-        display: inline-block;
-        width: 1.4em;
-        text-align: center;
-        transition: opacity var(--dur-fast) var(--ease-out);
-    }
-
     .lead-icon {
-        position: absolute;
-        left: 0.22em;
-        top: 50%;
         display: inline-grid;
-        translate: 0 -50%;
-        opacity: 0;
-        scale: 0.85;
-        transition:
-            opacity var(--dur-fast) var(--ease-out),
-            scale var(--dur-fast) var(--ease-out);
 
         > :global(*) {
             grid-area: 1 / 1;
         }
-    }
-
-    .item:is(:hover, :focus-visible) {
-        .dot {
-            opacity: 0;
-        }
-
-        .lead-icon {
-            opacity: 1;
-            scale: 1;
-        }
-    }
-
-    /* no separator before the first item, so its icon hangs in the margin */
-    .save .lead-icon {
-        left: -1.35em;
-    }
-
-    .save.saved .lead-icon {
-        opacity: 1;
-        scale: 1;
     }
 
     .save.saved {

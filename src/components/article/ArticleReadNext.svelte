@@ -132,10 +132,10 @@
         padding: 0;
         border: none;
         font-family: default-sans;
-        font-size: var(--text-xs);
-        font-weight: var(--weight-strong);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-medium);
+        font-variant-caps: all-small-caps;
+        letter-spacing: 0.06em;
         color: var(--muted);
     }
 
@@ -163,21 +163,15 @@
         height: var(--card-height);
         padding: var(--space-2);
         box-sizing: border-box;
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-sm);
-        background: var(--bg-color);
+        border-radius: var(--radius-md);
+        background: color-mix(in oklch, var(--secondary) 22%, transparent);
         color: inherit;
         text-decoration: none;
-        transition:
-            border-color var(--dur-base) var(--ease-out),
-            translate var(--dur-base) var(--ease-out),
-            box-shadow var(--dur-base) var(--ease-out);
+        transition: background-color var(--dur-base) var(--ease-out);
 
         &:hover {
             color: inherit;
-            border-color: var(--secondary);
-            translate: 0 -1px;
-            box-shadow: var(--shadow-1);
+            background: color-mix(in oklch, var(--secondary) 40%, transparent);
 
             img {
                 scale: 1.05;

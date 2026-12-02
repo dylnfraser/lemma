@@ -155,19 +155,17 @@
 
     /* the same boxes as .article-header in ArticleView */
     .header {
-        margin: var(--space-6) 0 1.75rem;
-        padding-bottom: 1.75rem;
-        border-bottom: 1px solid var(--rule);
+        margin: var(--space-7) 0 var(--space-8);
     }
 
     /* set exactly like ArticleView's #title */
     .title {
         margin: 0;
         font-family: var(--display-font);
-        font-size: var(--text-display);
-        font-weight: var(--weight-display-strong);
-        line-height: 1.1;
-        letter-spacing: -0.01em;
+        font-size: var(--text-title);
+        font-weight: var(--weight-display);
+        line-height: 1.05;
+        letter-spacing: -0.025em;
         text-wrap: balance;
         color: var(--text-color);
     }
@@ -176,7 +174,7 @@
         --line: calc(1.15rem * 1.4);
         --bar: 0.7rem;
         width: min(55%, 17rem);
-        margin-top: var(--space-2);
+        margin-top: var(--space-3);
     }
 
     /* stands in for the row of action pills */
@@ -215,10 +213,9 @@
         left: calc(100% + var(--gap));
         box-sizing: border-box;
         width: min(21rem, var(--side-width));
-        padding: var(--space-4);
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-sm);
-        background: color-mix(in oklch, var(--bg-color) 70%, var(--page-bg));
+        padding: var(--space-5);
+        border-radius: var(--radius-lg);
+        background: color-mix(in oklch, var(--secondary) 22%, var(--page-bg));
     }
 
     .infobox-title {
@@ -254,10 +251,10 @@
     /* matches the outline in ArticleBreadcrumbs: label, then entries beside a faint rail */
     .outline-title {
         margin: 0 0 0.6rem calc(8px + 1.1rem + 0.2rem);
-        font-size: var(--text-xs);
-        font-weight: var(--weight-strong);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-medium);
+        font-variant-caps: all-small-caps;
+        letter-spacing: 0.06em;
         color: var(--muted);
     }
 

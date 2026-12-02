@@ -145,10 +145,9 @@
         /* the toggle at the bottom sits this far in from the card's edges */
         --inset: 0.5rem;
         box-sizing: border-box;
-        padding: var(--space-4) var(--space-4) var(--inset);
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-sm);
-        background: color-mix(in oklch, color-mix(in oklch, var(--bg-color) 70%, var(--page-bg)) 94%, oklch(0.85 0.05 85));
+        padding: var(--space-5) var(--space-5) var(--inset);
+        border-radius: var(--radius-lg);
+        background: color-mix(in oklch, var(--secondary) 22%, var(--page-bg));
         font-size: var(--text-sm);
         line-height: 1.45;
         font-variant-numeric: lining-nums tabular-nums;
@@ -301,6 +300,16 @@
         margin-top: var(--space-1);
         padding: var(--space-2) 0 0.15rem;
 
+        /* a heading that links to its topic ("Conservation status") stays a label, not an underlined link */
+        :global(a) {
+            color: inherit;
+            text-decoration: none;
+
+            &:hover {
+                color: var(--link-hover);
+            }
+        }
+
         /* keep a heading's citation or qualifier on its line ("Racial makeup (2022)³") */
         :global(div) {
             display: inline;
@@ -339,10 +348,10 @@
         align-items: center;
         gap: var(--space-1);
         margin-bottom: var(--space-2);
-        font-size: var(--text-xs);
-        font-weight: var(--weight-strong);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-medium);
+        font-variant-caps: all-small-caps;
+        letter-spacing: 0.06em;
         color: var(--muted);
     }
 

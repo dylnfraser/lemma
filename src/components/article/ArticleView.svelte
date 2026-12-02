@@ -800,11 +800,6 @@
     onafterprint={handleAfterPrint}
 />
 
-<!-- the article's mood: a faint wash of its colour across the top of the page -->
-<div class="mood" aria-hidden="true"></div>
-<!-- its mirror image above the page, only seen when the page is pulled down past the top (macOS rubber-banding) -->
-<div class="mood above" aria-hidden="true"></div>
-
 <ReaderLayout outlineLabel={highlightActive ? headingsById.get(activeHeadingId)?.text : undefined}>
     {#snippet outline()}
         {#if headings.length > 0}
@@ -945,55 +940,6 @@
         }
     }
 
-    /*
-     * The article's colour (its accent, tinted by the lead photo) laid across the top of the page in a few soft,
-     * overlapping washes, fading out as the page goes on. The grain keeps the gradient from banding.
-     */
-    .mood {
-        position: absolute;
-        z-index: -1;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 115vh;
-        pointer-events: none;
-        /* spread across the whole width, but unevenly: denser on the left, a different tone toward the right */
-        background:
-            radial-gradient(75% 55% at 18% 6%, color-mix(in oklch, var(--accent) 6%, transparent), transparent 78%),
-            radial-gradient(70% 50% at 88% 2%, color-mix(in oklch, var(--link-hover) 4%, transparent), transparent 78%),
-            radial-gradient(130% 70% at 55% 22%, color-mix(in oklch, var(--accent) 2.5%, transparent), transparent 82%);
-        mask-image: linear-gradient(to bottom, black 35%, transparent);
-
-        /* colour carries further on a dark page: half as strong there */
-        :global([data-scheme="dark"]) & {
-            opacity: 0.5;
-        }
-
-        &::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            opacity: 0.11;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-            mix-blend-mode: multiply;
-        }
-
-        :global([data-scheme="dark"]) &::after {
-            mix-blend-mode: screen;
-            opacity: 0.06;
-        }
-
-        @media print {
-            display: none;
-        }
-
-        /* reflected about the page's top edge, so the colour runs on seamlessly instead of stopping at a hard line */
-        &.above {
-            top: -115vh;
-            transform: scaleY(-1);
-        }
-    }
-
     /* With room in the right margin (ReaderLayout measures it), the infobox sits there, level with the title.
        Otherwise: inline under the header. */
     :global(.infobox-in-margin) .infobox-slot {
@@ -1003,35 +949,51 @@
         width: min(21rem, var(--side-width));
     }
 
+    /* Between phone widths and room in the margin, the infobox floats right and the lead wraps beside it, rather than
+       stacking full width above the text. Everything but running text keeps clear of it (a new block formatting
+       context narrows beside a float instead of sliding under it). */
+    @media (min-width: 760px) {
+        :global(.reader:not(.infobox-in-margin)) .infobox-slot {
+            float: right;
+            width: min(19rem, 42%);
+            margin: 0.3rem 0 var(--space-5) var(--space-6);
+
+            :global(.infobox.inline) {
+                margin: 0;
+            }
+        }
+
+        :global(.reader:not(.infobox-in-margin)) article :global(.article-body > .block:not(.paragraph, .figure)) {
+            display: flow-root;
+        }
+    }
+
     article :global(.article-header) {
         position: relative;
         max-width: none;
-        margin: var(--space-6) 0 var(--space-6);
+        margin: var(--space-7) 0 var(--space-6);
     }
 
     article :global(#title) {
         font-family: var(--display-font);
-        font-size: var(--text-display);
-        font-style: italic;
+        /* upright and large: the title is the one loud thing on the page */
+        font-size: var(--text-title);
         font-weight: var(--weight-display);
-        line-height: 1.1;
-        letter-spacing: -0.02em;
+        line-height: 1.05;
+        letter-spacing: -0.025em;
         /* clear of the bookmark ribbon */
         padding-right: var(--space-7);
     }
 
     article :global(.article-header .description) {
-        margin-top: var(--space-1);
-        font-family: var(--display-font);
+        margin-top: var(--space-3);
         font-size: var(--text-lg);
-        font-style: italic;
-        line-height: 1.35;
+        line-height: 1.4;
+        color: var(--muted);
     }
 
     article :global(.article-header .actions) {
-        align-items: baseline;
-        gap: 0;
-        margin-top: var(--space-3);
+        margin-top: var(--space-5);
     }
 
     .redirected {
@@ -1110,8 +1072,7 @@
         article :global(.article-header .actions),
         :global(.related),
         :global(.read-next),
-        :global(.article-footer),
-        .mood {
+        :global(.article-footer) {
             opacity: 0;
             pointer-events: none;
             transition: opacity var(--dur-slow) var(--ease-out);

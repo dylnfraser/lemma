@@ -1000,24 +1000,9 @@
 
     /* ---------- ornaments and section numbers ---------- */
 
-    /* fleuron above each section after the first */
+    /* sections are set apart by space, not ornament */
     .article-body :global(h2.fleuron) {
-        margin-top: 5rem;
-
-        &::before {
-            content: "❧";
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: calc(100% + 1.4rem);
-            font-family: var(--display-font);
-            font-size: var(--text-base);
-            font-weight: var(--weight-regular);
-            line-height: 1;
-            text-align: center;
-            color: var(--faint);
-            pointer-events: none;
-        }
+        margin-top: 4.5rem;
     }
 
     /* section numbers in the left margin, swapped for the fold chevron on hover or when folded; wide screens only */
@@ -1031,12 +1016,17 @@
 
     @media (min-width: 1051px) {
         .article-body :global(h2.numbered::after) {
-            content: counter(section);
+            content: counter(section, decimal-leading-zero);
             position: absolute;
             top: 0;
-            right: calc(100% + 0.85rem);
-            font-weight: var(--weight-regular);
-            font-variant-numeric: oldstyle-nums;
+            right: calc(100% + 1rem);
+            /* centred on the heading's first line */
+            font-family: default-sans;
+            font-size: var(--text-xs);
+            font-weight: var(--weight-medium);
+            font-variant-numeric: lining-nums tabular-nums;
+            letter-spacing: 0.04em;
+            line-height: calc(var(--text-xl) * 1.25);
             color: var(--faint);
             pointer-events: none;
             transition: opacity var(--dur-fast) var(--ease-out);
@@ -1073,17 +1063,6 @@
             text-align: center;
             text-wrap: balance;
             color: var(--muted);
-        }
-
-        &::after {
-            content: "";
-            display: block;
-            width: 4.5rem;
-            height: 6px;
-            margin: var(--space-5) auto 0;
-            background:
-                radial-gradient(circle, var(--faint) 0 2px, transparent 2.5px) center / 6px 6px no-repeat,
-                linear-gradient(to right, var(--rule) 0 38%, transparent 38% 62%, var(--rule) 62%) center / 100% 1px no-repeat;
         }
     }
 
@@ -1164,9 +1143,9 @@
         margin-top: 1.5em;
         font-family: default-sans;
         font-size: var(--text-sm);
-        font-weight: var(--weight-strong);
+        font-weight: var(--weight-medium);
+        font-variant-caps: all-small-caps;
         letter-spacing: 0.06em;
-        text-transform: uppercase;
         color: var(--muted);
     }
 

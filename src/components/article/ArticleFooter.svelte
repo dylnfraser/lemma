@@ -132,9 +132,7 @@
 
 <style>
     .article-footer {
-        margin-top: 4rem;
-        padding-top: var(--space-6);
-        border-top: 1px solid var(--rule);
+        margin-top: 5rem;
         font-size: var(--text-sm);
         line-height: 1.55;
         color: var(--muted);
