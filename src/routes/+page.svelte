@@ -32,33 +32,34 @@
 <svelte:window onkeydown={handleWindowKeydown} />
 
 <main id="main">
-    <header class="nameplate">
-        <Masthead />
+    <section class="hero">
+        <header class="nameplate">
+            <Masthead />
 
-        <h1 id="header">
-            <span class="sr-only">Lemma</span>
-            <span aria-hidden="true">
-                {#each wordmark as char, i}
-                    <span class="char" style:--i={i}>{char}</span>
-                {/each}
-            </span>
-        </h1>
+            <h1 id="header">
+                <span class="sr-only">Lemma</span>
+                <span aria-hidden="true">
+                    {#each wordmark as char, i}
+                        <span class="char" style:--i={i}>{char}</span>
+                    {/each}
+                </span>
+            </h1>
 
-        <p class="motto">Wiki without the noise</p>
-    </header>
+            <p class="motto">Wiki without the noise</p>
+        </header>
 
-    <div class="search-row">
-        <div class="search-slot">
-            <Searchbar bind:this={searchbar} shortcutHint {suggestions} />
+        <div class="search-row">
+            <div class="search-slot">
+                <Searchbar bind:this={searchbar} shortcutHint {suggestions} />
+            </div>
+
+            <nav class="quick-links" aria-label="More ways in">
+                <RandomButton variant="text" label="Random article" />
+                <span class="dot" aria-hidden="true">·</span>
+                <a href="/library">Your library</a>
+            </nav>
         </div>
-
-        <nav class="quick-links" aria-label="More ways in">
-            <RandomButton variant="text" label="Random article" />
-            <span class="dot" aria-hidden="true">·</span>
-            <a href="/library">Your library</a>
-        </nav>
-
-    </div>
+    </section>
 
     <HomeFeed onload={(result) => (feed = result)} />
 </main>
@@ -80,29 +81,29 @@
         }
     }
 
-    /* ---------- the nameplate ---------- */
+    /* ---------- the first screen: name, search, nothing else ---------- */
+
+    /* One focal point. The wordmark and search sit in the middle of the first screen with room around them, and
+       today's page starts below a single hairline. */
+    .hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        /* fills the first screen exactly: main's top padding already clears the nav */
+        min-height: calc(100svh - var(--nav-height) - var(--space-2));
+        box-sizing: border-box;
+        margin-bottom: var(--space-8);
+        border-bottom: 1px solid var(--rule);
+    }
 
     .nameplate {
-        --rule-ink: color-mix(in oklch, var(--text-color) 70%, var(--page-bg));
         display: flex;
         flex-direction: column;
         align-items: center;
         width: 100%;
-        position: relative;
-        padding-bottom: var(--space-5);
         text-align: center;
-
-        /* borders rather than a gradient so both lines snap to whole pixels and match */
-        &::after {
-            content: "";
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            box-sizing: content-box;
-            height: 2px;
-            border-block: 2px solid var(--rule-ink);
-        }
 
         .motto {
             max-width: 36rem;
@@ -115,7 +116,7 @@
     }
 
     #header {
-        margin: var(--space-6) 0 var(--space-2);
+        margin: var(--space-4) 0 var(--space-2);
         font-family: default-serif;
         font-size: var(--text-nameplate);
         font-weight: var(--weight-display);
@@ -147,7 +148,8 @@
         flex-direction: column;
         align-items: center;
         width: min(36rem, 100%);
-        padding-block: var(--space-7) calc(var(--space-8) + var(--space-4));
+        /* more below than above, so the group sits a little above the centre of the screen */
+        padding-block: var(--space-7) calc(var(--space-8) * 2.5);
     }
 
     /* Only the bar's height is reserved: as results appear the card grows over the content below instead of pushing
@@ -156,8 +158,16 @@
         position: relative;
         z-index: 5;
         align-self: stretch;
-        height: 46px;
+        /* a touch taller and roomier than the navbar's search: this is the page's one control */
+        --search-inset: var(--space-4);
+        --list-pad: var(--space-2);
+        height: 54px;
         text-align: left;
+
+        :global(.searchbar) {
+            height: 52px;
+            padding-right: var(--space-3);
+        }
 
         :global(.search) {
             position: absolute;
@@ -166,6 +176,8 @@
             right: 0;
             width: 100%;
             margin-inline: 0;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-2);
         }
     }
 

@@ -87,7 +87,7 @@
                         <p>{page.extract}</p>
                     </div>
                 {/if}
-                <a class="jump" href={getArticlePath(page.title)}>Read the article <span aria-hidden="true">→</span></a>
+                <a class="jump" href={getArticlePath(page.title)}>Read the article <span class="arrow" aria-hidden="true">→</span></a>
             </article>
         {/if}
 
@@ -160,7 +160,7 @@
                 <ol>
                     {#each mostRead as page, i}
                         <li>
-                            <span class="rank" aria-hidden="true">{i + 1}</span>
+                            <span class="rank" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                             <a href={getArticlePath(page.title)}>
                                 <span class="title">{page.title}</span>
                                 {#if page.description}<span class="description">{page.description}</span>{/if}
@@ -192,14 +192,21 @@
         padding-right: var(--gutter);
     }
 
+    /* the side column is a soft panel rather than a ruled-off column */
     .rail {
-        padding-left: var(--gutter);
-        border-left: 1px solid var(--rule);
+        align-self: start;
+        margin-left: var(--gutter);
+        padding: var(--space-6);
+        border-radius: var(--radius-lg);
+        background: color-mix(in oklch, var(--secondary) 22%, transparent);
     }
 
     .picture,
-    .on-this-day,
     .most-read {
+        margin-top: calc(var(--space-8) * 1.5);
+    }
+
+    .on-this-day {
         margin-top: var(--space-7);
     }
 
@@ -229,9 +236,8 @@
         .rail {
             grid-row: auto;
             grid-column: auto;
-            margin-top: var(--space-7);
-            padding-left: 0;
-            border-left: none;
+            margin-top: var(--space-8);
+            margin-left: 0;
         }
 
         .picture {
@@ -239,29 +245,24 @@
         }
     }
 
-    .section-head {
+    /* section labels are quiet: the content under them carries the page */
+    .section-head,
+    .kicker {
         margin: 0 0 var(--space-4);
-        padding-top: var(--space-2);
-        border-top: 2px solid var(--text-color);
         font-family: default-sans;
         font-size: var(--text-sm);
-        font-weight: var(--weight-strong);
+        font-weight: var(--weight-medium);
         font-variant-caps: all-small-caps;
         letter-spacing: 0.06em;
         line-height: 1.2;
-        color: var(--text-color);
+        color: var(--muted);
+    }
+
+    .kicker {
+        margin-bottom: var(--space-2);
     }
 
     /* ---------- the lead story ---------- */
-
-    .kicker {
-        margin: 0 0 var(--space-2);
-        font-size: var(--text-sm);
-        font-weight: var(--weight-strong);
-        font-variant-caps: all-small-caps;
-        letter-spacing: 0.06em;
-        color: var(--muted);
-    }
 
     .headline {
         margin: 0;
@@ -296,10 +297,10 @@
 
     .lead-image {
         display: block;
-        margin-top: var(--space-5);
+        margin-top: var(--space-6);
         overflow: hidden;
         aspect-ratio: 16 / 9;
-        border-radius: var(--media-radius);
+        border-radius: var(--radius-lg);
         background: var(--secondary);
         outline: 1px solid var(--image-edge);
         outline-offset: -1px;
@@ -313,53 +314,42 @@
         }
     }
 
-    .story {
-        margin-top: var(--space-5);
-        columns: 2;
-        column-gap: var(--space-6);
-        column-rule: 1px solid var(--rule);
-
-        @media (max-width: 560px) {
-            columns: 1;
-        }
-
-        p {
-            margin: 0;
-            font-family: var(--body-font);
-            font-size: var(--text-base);
-            line-height: 1.6;
-            text-align: justify;
-            hyphens: auto;
-            text-wrap: pretty;
-
-            /* justified text gets rivers at phone widths */
-            @media (max-width: 560px) {
-                text-align: left;
-            }
-
-            &::first-letter {
-                float: left;
-                margin: 0.06em 0.08em 0 0;
-                font-family: var(--display-font);
-                font-size: var(--drop-cap-size);
-                font-weight: var(--weight-display);
-                line-height: 0.8;
-            }
-        }
+    .story p {
+        max-width: 62ch;
+        margin: var(--space-5) 0 0;
+        font-family: var(--body-font);
+        font-size: var(--text-base);
+        line-height: 1.65;
+        color: color-mix(in oklch, var(--text-color) 88%, var(--page-bg));
+        text-wrap: pretty;
     }
 
+    /* the one button on the page below the search */
     .jump {
-        display: inline-block;
-        margin-top: var(--space-4);
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-top: var(--space-5);
+        padding: var(--space-2) var(--space-4);
+        border-radius: var(--radius-pill);
+        background: var(--text-color);
+        color: var(--page-bg);
         font-size: var(--text-sm);
         font-weight: var(--weight-strong);
-        color: var(--text-color);
         text-decoration: none;
+        transition: background-color var(--dur-fast) ease;
 
-        &:hover {
-            color: var(--link-hover);
+        .arrow {
+            transition: translate var(--dur-base) var(--ease-out);
         }
 
+        &:hover {
+            background: color-mix(in oklch, var(--text-color) 85%, var(--page-bg));
+
+            .arrow {
+                translate: 3px 0;
+            }
+        }
     }
 
     /* ---------- in the news, on this day ---------- */
@@ -382,10 +372,6 @@
 
         &:first-child {
             padding-top: 0;
-        }
-
-        & + li {
-            border-top: 1px solid var(--rule);
         }
 
         :global(a) {
@@ -433,7 +419,7 @@
         /* keep tall pictures within the viewport */
         width: min(100%, calc(60vh * var(--ratio)));
         overflow: hidden;
-        border-radius: var(--media-radius);
+        border-radius: var(--radius-lg);
         outline: 1px solid var(--image-edge);
         outline-offset: -1px;
 
@@ -469,7 +455,8 @@
     .most-read ol {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        column-gap: var(--gutter);
+        gap: var(--space-2);
+        margin-inline: calc(var(--space-3) * -1);
 
         @media (max-width: 820px) {
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -485,26 +472,40 @@
         grid-template-columns: 2rem minmax(0, 1fr) auto;
         align-items: baseline;
         gap: var(--space-2);
-        padding-block: var(--space-3);
-        border-bottom: 1px solid var(--rule);
+        position: relative;
+        padding: var(--space-3);
+        border-radius: var(--radius-md);
+        transition: background-color var(--dur-fast) ease;
+
+        &:hover,
+        &:has(:focus-visible) {
+            background: var(--hover-fill);
+        }
 
         a {
             display: grid;
             min-width: 0;
             text-decoration: none;
+            outline: none;
 
-            &:hover .title {
-                text-decoration: underline;
-                text-decoration-color: var(--rule);
+            /* the whole tile is the link */
+            &::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                border-radius: inherit;
+            }
+
+            &:focus-visible::after {
+                outline: 2px solid var(--accent);
+                outline-offset: -2px;
             }
         }
     }
 
     .rank {
-        font-family: var(--display-font);
-        font-size: var(--text-xl);
-        font-weight: var(--weight-display);
-        line-height: 1;
+        font-size: var(--text-xs);
+        font-variant-numeric: lining-nums tabular-nums;
         color: var(--faint);
     }
 

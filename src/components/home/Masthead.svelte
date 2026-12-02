@@ -14,37 +14,22 @@
 </script>
 
 <p class="folio">
-    <span class="date">{#if line}<time datetime={iso}>{line.date}</time>{/if}</span>
-    <span class="edition">{line?.edition ?? ""}</span>
+    {#if line}<time datetime={iso}>{line.date}</time><span class="dot" aria-hidden="true">·</span><span>{line.edition}</span>{/if}
 </p>
 
 <style>
+    /* a quiet line above the wordmark, not a strip across the page */
     .folio {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        align-items: baseline;
-        gap: var(--space-4);
-        width: 100%;
+        display: flex;
+        justify-content: center;
+        gap: var(--space-2);
         height: 1lh;
-        box-sizing: content-box;
         margin: 0;
-        padding-block: var(--space-2);
-        border-bottom: 1px solid var(--rule);
         font-size: var(--text-xs);
         font-variant-numeric: lining-nums tabular-nums;
+        letter-spacing: 0.02em;
         line-height: 1.4;
-        color: var(--muted);
-
-        > * {
-            animation: fade-in var(--home-dur, var(--dur-slow)) var(--home-ease, var(--ease-out)) backwards;
-        }
-    }
-
-    .date {
-        text-align: left;
-    }
-
-    .edition {
-        text-align: right;
+        color: var(--faint);
+        animation: fade-in var(--home-dur, var(--dur-slow)) var(--home-ease, var(--ease-out)) backwards;
     }
 </style>
