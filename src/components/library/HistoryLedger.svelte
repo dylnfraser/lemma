@@ -105,13 +105,7 @@
         align-items: center;
         gap: var(--space-3);
         padding-left: var(--space-2);
-        margin: var(--space-6) 0 var(--space-2);
-
-        &::after {
-            content: "";
-            flex: 1;
-            border-top: 1px dashed color-mix(in oklch, var(--pencil) 50%, transparent);
-        }
+        margin: var(--space-7) 0 var(--space-2);
     }
 
     ul {
@@ -124,7 +118,12 @@
         display: flex;
         align-items: center;
         gap: var(--space-2);
-        border-bottom: 1px solid color-mix(in oklch, var(--rule) 60%, transparent);
+        border-radius: var(--radius-md);
+        transition: background-color var(--dur-fast) var(--ease-out);
+
+        &:hover {
+            background: var(--hover-fill);
+        }
 
         &:hover .remove,
         &:focus-within .remove {
@@ -141,7 +140,6 @@
         font-variant-numeric: tabular-nums;
         text-align: right;
         color: var(--faint);
-        border-right: 1px solid color-mix(in oklch, var(--danger) 25%, transparent);
         align-self: stretch;
         display: grid;
         align-items: center;

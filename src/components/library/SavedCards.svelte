@@ -3,11 +3,9 @@
     import { getArticlePath, LIBRARY_THUMB_WIDTH, resizeWikimediaThumb } from "$lib/article/articleUtils";
     import { library, type LibraryEntry } from "$lib/library.svelte";
     import { DURATION, cubicOut, motion, rise } from "$lib/motion";
-    import { seededBetween } from "$lib/seeded";
     import Mark from "../hand/Mark.svelte";
     import Icon from "../icons/Icon.svelte";
 
-    // each card gets a stable tilt (±0.4°) seeded from its title
     let { entries }: { entries: readonly LibraryEntry[] } = $props();
 
     const savedOn = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -18,7 +16,6 @@
         {@const position = library.position(entry.title)}
         {@const finished = library.isFinished(entry.title)}
         <li
-            style:--tilt="{seededBetween(entry.title, -0.4, 0.4).toFixed(2)}deg"
             style:--i={Math.min(i, 12)}
             animate:flip={{ duration: motion(DURATION.base), easing: cubicOut }}
             out:rise={{ duration: DURATION.base }}
@@ -49,7 +46,7 @@
     .cards {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
-        gap: var(--space-5);
+        gap: var(--space-3);
         margin: 0;
         padding: var(--space-3) 0 0;
         list-style: none;
@@ -76,25 +73,18 @@
         flex-direction: column;
         gap: var(--space-2);
         min-height: 8.5rem;
-        padding: var(--space-4) var(--space-4) var(--space-3);
-        border: 1px solid var(--rule);
-        border-radius: var(--radius-sm);
-        background: var(--bg-color);
-        box-shadow: var(--shadow-1);
+        padding: var(--space-5) var(--space-5) var(--space-4);
+        border-radius: var(--radius-lg);
+        background: color-mix(in oklch, var(--secondary) 22%, transparent);
         color: inherit;
         text-decoration: none;
-        rotate: var(--tilt);
         transition:
-            rotate var(--dur-base) var(--ease-spring),
-            translate var(--dur-base) var(--ease-spring),
-            box-shadow var(--dur-base) var(--ease-out),
+            background-color var(--dur-base) var(--ease-out),
             scale var(--dur-instant) var(--ease-out);
 
         &:hover,
         &:focus-visible {
-            rotate: 0deg;
-            translate: 0 -1px;
-            box-shadow: var(--shadow-2);
+            background: color-mix(in oklch, var(--secondary) 38%, transparent);
 
             .title {
                 color: var(--link-hover);
@@ -110,8 +100,6 @@
         display: flex;
         align-items: flex-start;
         gap: var(--space-3);
-        padding-bottom: var(--space-2);
-        border-bottom: 1px solid color-mix(in oklch, var(--danger) 30%, transparent);
     }
 
     .title {
@@ -171,16 +159,17 @@
 
     .remove {
         position: absolute;
-        top: calc(-1 * var(--space-2));
-        right: calc(-1 * var(--space-2));
+        top: var(--space-2);
+        right: var(--space-2);
         display: grid;
         place-items: center;
         width: 1.75rem;
         height: 1.75rem;
         padding: 0;
-        border: 1px solid var(--rule);
+        border: none;
         border-radius: var(--radius-pill);
-        background: var(--bg-color);
+        background: var(--page-bg);
+        box-shadow: var(--shadow-1);
         color: var(--muted);
         cursor: pointer;
         opacity: 0;

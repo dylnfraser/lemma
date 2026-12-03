@@ -202,8 +202,7 @@
         align-items: center;
         justify-content: space-between;
         gap: var(--space-3);
-        padding-bottom: var(--space-3);
-        border-bottom: 1px solid var(--rule);
+        padding-bottom: var(--space-2);
     }
 
     .tabs {
@@ -275,9 +274,7 @@
     }
 
     .month {
-        margin: var(--space-8) 0 var(--space-4);
-        padding-top: var(--space-4);
-        border-top: 1px solid color-mix(in oklch, var(--rule) 60%, transparent);
+        margin: 5rem 0 var(--space-4);
         font-family: var(--display-font);
         font-style: italic;
         color: var(--muted);
