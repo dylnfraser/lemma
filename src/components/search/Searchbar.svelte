@@ -522,7 +522,7 @@
         align-items: center;
         gap: var(--space-2);
         height: 44px;
-        padding: 0 var(--space-2) 0 var(--space-3);
+        padding: 0 var(--space-2) 0 var(--search-inset, var(--space-3));
         box-sizing: border-box;
     }
 
@@ -747,7 +747,17 @@
     [role="listbox"]:not([hidden]) {
         display: grid;
         gap: 0;
-        padding: var(--space-1);
+        padding: var(--space-1) var(--list-pad, var(--space-1)) var(--list-pad, var(--space-1));
+    }
+
+    /* --search-inset: everything in the card lines up on this edge (search icon, group labels, thumbnails, key hints).
+       --list-pad: how far the listbox sits in from the card, so a highlighted row has a margin round it.
+       Both can be set by a page around the search (the home page does).
+       Result rows: the thumbnail starts on the card's inset, the highlight stops short of the card's edge */
+    .search :global(.list-row.res) {
+        --bleed: 0px;
+        margin-inline: 0;
+        padding-inline: calc(var(--search-inset, var(--space-3)) - var(--list-pad, var(--space-1)));
     }
 
     /* ---------- recent searches and trail ---------- */
@@ -760,7 +770,7 @@
         display: flex;
         align-items: baseline;
         justify-content: space-between;
-        padding: var(--space-1) var(--space-2) var(--space-1);
+        padding: var(--space-2) calc(var(--search-inset, var(--space-3)) - var(--list-pad, var(--space-1))) var(--space-1);
     }
 
     .clear-recent {
@@ -782,7 +792,7 @@
         align-items: center;
         gap: var(--space-3);
         min-height: 2.25rem;
-        padding: 0 var(--space-1) 0 var(--space-3);
+        padding: 0 var(--space-1) 0 calc(var(--search-inset, var(--space-3)) - var(--list-pad, var(--space-1)));
         border-radius: var(--radius-md);
         cursor: pointer;
         user-select: none;
@@ -967,7 +977,7 @@
         justify-content: flex-end;
         align-items: center;
         gap: var(--space-4);
-        padding: var(--space-2) var(--space-3);
+        padding: var(--space-2) var(--search-inset, var(--space-3));
         border-top: 1px solid color-mix(in oklch, var(--rule) 70%, transparent);
         background: color-mix(in oklch, var(--secondary) 12%, transparent);
         font-size: var(--text-xs);
