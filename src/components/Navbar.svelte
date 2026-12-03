@@ -72,7 +72,11 @@
         else if (progress < 0.9) finished = false;
     }
 
+    // the bar's hairline only shows once there's something scrolled under it
+    let scrolled = $state(false);
+
     function handleScroll() {
+        scrolled = scrollY > 2;
         if (!onArticleRoute) return;
         frame ||= requestAnimationFrame(measure);
 
@@ -95,16 +99,19 @@
         finished = false;
     });
 
-    onMount(() => () => {
-        cancelAnimationFrame(frame);
-        clearTimeout(pauseTimer);
+    onMount(() => {
+        scrolled = scrollY > 2;
+        return () => {
+            cancelAnimationFrame(frame);
+            clearTimeout(pauseTimer);
+        };
     });
 </script>
 
 <svelte:window onscroll={handleScroll} onpointermove={handlePointerMove} />
 
 <header id="navbar">
-    <div class="bar">
+    <div class="bar" class:scrolled>
         <a id="header" href="/" aria-label="Lemma home">
             <Logo seasonal />
             <span class="wordmark" aria-hidden="true">
@@ -178,12 +185,17 @@
         padding: 0 max(var(--inset), env(safe-area-inset-right)) 0 max(var(--inset), env(safe-area-inset-left));
         box-sizing: border-box;
         background: color-mix(in oklch, var(--page-bg) 80%, transparent);
-        border-bottom: 1px solid color-mix(in oklch, var(--secondary) 70%, transparent);
+        border-bottom: 1px solid transparent;
         backdrop-filter: blur(6px);
         transition:
+            border-color var(--dur-base) var(--ease-out),
             opacity var(--dur-base) var(--ease-out),
             translate var(--dur-base) var(--ease-out),
             visibility 0s linear 0s;
+
+        &.scrolled {
+            border-bottom-color: color-mix(in oklch, var(--secondary) 70%, transparent);
+        }
 
         /* phones: blurring the text scrolling under the bar is a steady cost on every frame, so the bar is close to
            opaque instead */

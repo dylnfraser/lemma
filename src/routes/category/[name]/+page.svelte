@@ -191,10 +191,10 @@
         padding: 0;
         border: none;
         font-family: default-sans;
-        font-size: var(--text-xs);
-        font-weight: var(--weight-strong);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-medium);
+        font-variant-caps: all-small-caps;
+        letter-spacing: 0.06em;
         color: var(--muted);
     }
 
