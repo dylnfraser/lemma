@@ -1,5 +1,13 @@
 // Plays the clips behind pronunciation buttons (see convertPronunciations). One clip at a time across the page.
 
+/**
+ * Only Wikimedia's own clips are played: Lemma fetches nothing from anywhere else. Checked here as well as when the
+ * buttons are made (convertPronunciations), since a data-audio can also arrive already written into the article's HTML.
+ */
+export function isWikimediaAudio(url: string): boolean {
+  return url.startsWith("https://upload.wikimedia.org/");
+}
+
 let audio: HTMLAudioElement | null = null;
 let playingButton: HTMLElement | null = null;
 
@@ -13,7 +21,7 @@ export function stopPronunciation() {
 export function playPronunciation(button: HTMLElement) {
   const wasPlaying = button === playingButton;
   stopPronunciation();
-  if (wasPlaying || !button.dataset.audio) return;
+  if (wasPlaying || !button.dataset.audio || !isWikimediaAudio(button.dataset.audio)) return;
 
   audio = new Audio(button.dataset.audio);
   playingButton = button;

@@ -1,4 +1,5 @@
 import { normalizeProtocol } from "$lib/api/wikipedia";
+import { isWikimediaAudio } from "$lib/pronunciation";
 import { rewriteArticleLink } from "./articleLinks";
 import { EDIT_AFFORDANCE_SELECTOR } from "./articleUtils";
 import type { RelatedTopics, SisterLink, SpokenAudio } from "./types";
@@ -170,7 +171,8 @@ export function convertPronunciations(root: Element) {
       // fall through to the link
     }
     url ||= widget.querySelector("a[href]")?.getAttribute("href") ?? "";
-    if (!url) {
+    url = normalizeProtocol(url);
+    if (!isWikimediaAudio(url)) {
       widget.remove();
       return;
     }
@@ -178,7 +180,7 @@ export function convertPronunciations(root: Element) {
     const button = root.ownerDocument.createElement("button");
     button.type = "button";
     button.className = "pronounce";
-    button.dataset.audio = normalizeProtocol(url);
+    button.dataset.audio = url;
     button.setAttribute("aria-label", "Listen to the pronunciation");
     button.title = "Listen";
     widget.replaceWith(button);
