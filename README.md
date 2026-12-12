@@ -240,3 +240,7 @@ To create and preview a production build:
 bun run build
 bun run preview
 ```
+
+## License
+
+Lemma's code is released under the [MIT License](LICENSE). Wikipedia's articles and media keep their own licenses (text under CC BY-SA 4.0); Lemma only displays them.

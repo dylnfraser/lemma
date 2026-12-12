@@ -2,6 +2,7 @@
   "name": "lemma",
   "private": true,
   "version": "0.0.1",
+  "license": "MIT",
   "type": "module",
   "packageManager": "bun@1.4.2",
   "engines": {
