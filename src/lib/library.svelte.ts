@@ -3,6 +3,8 @@
  * only in this browser (localStorage); nothing is sent anywhere. Other tabs stay in step through the storage event.
  */
 
+import { persist } from "./storage.svelte";
+
 export type LibraryEntry = {
   title: string;
   description: string;
@@ -97,13 +99,10 @@ const state = $state<Stored>(read());
 
 let writePending = false;
 
-function write() {
+/** Returns whether the browser kept the library. */
+function write(): boolean {
   writePending = false;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // storage full or blocked (private mode): the library just doesn't persist
-  }
+  return persist(STORAGE_KEY, state);
 }
 
 /**

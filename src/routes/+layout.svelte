@@ -9,6 +9,7 @@
     import { installParallax } from "$lib/media/parallax";
     import { rise } from "$lib/motion";
     import { lateHour } from "$lib/settings.svelte";
+    import { storageTrouble } from "$lib/storage.svelte";
     import { articleOnScreen } from "$lib/trail.svelte";
     import { pick } from "$lib/voice";
     import Navbar from "../components/Navbar.svelte";
@@ -148,6 +149,20 @@
         lateNote = null;
     }
 
+    // ---------- storage refused ----------
+
+    // the browser wouldn't keep a note, a save or the library (storage full, or blocked): said once, then left alone
+    let storageNote = $state(false);
+    let storageNoteTimer: ReturnType<typeof setTimeout>;
+
+    $effect(() => {
+        if (!storageTrouble.noteDue) return;
+        storageTrouble.dismiss();
+        storageNote = true;
+        clearTimeout(storageNoteTimer);
+        storageNoteTimer = setTimeout(() => (storageNote = false), 12000);
+    });
+
     // ---------- print title page ----------
 
     let revisionId = $state<number | null>(null);
@@ -190,6 +205,7 @@
         return () => {
             clearInterval(clock);
             clearTimeout(lateNoteTimer);
+            clearTimeout(storageNoteTimer);
             titleWatch.disconnect();
             document.removeEventListener("click", rememberLink, true);
         };
@@ -232,9 +248,14 @@
 <SiteFooter />
 
 {#if lateNote}
-    <div class="late-note" role="status" transition:rise={{ y: -8 }}>
+    <div class="quiet-note" role="status" transition:rise={{ y: -8 }}>
         <span>{lateNote}</span>
         <button type="button" onclick={undoLate}>Undo</button>
+    </div>
+{:else if storageNote}
+    <div class="quiet-note" role="status" transition:rise={{ y: -8 }}>
+        <span>This browser isn’t keeping your notes and saves. Its storage may be full or turned off.</span>
+        <button type="button" onclick={() => (storageNote = false)}>OK</button>
     </div>
 {/if}
 
@@ -264,7 +285,7 @@
         }
     }
 
-    .late-note {
+    .quiet-note {
         position: fixed;
         z-index: 30;
         top: calc(var(--nav-height) + var(--space-3));

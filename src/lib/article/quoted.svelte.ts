@@ -1,4 +1,5 @@
 // passages copied or shared via QuoteShare, so ArticleMarginalia can bracket them next time
+import { persist } from "$lib/storage.svelte";
 import type { TextAnchor } from "./anchors";
 
 type Quoted = TextAnchor & { at: number };
@@ -30,7 +31,8 @@ export const quoted = {
     return state.byTitle[title] ?? [];
   },
 
-  add(title: string, anchor: TextAnchor) {
+  /** Returns whether the browser kept it. */
+  add(title: string, anchor: TextAnchor): boolean {
     const others = (state.byTitle[title] ?? []).filter(
       (entry) => entry.quote !== anchor.quote || entry.prefix !== anchor.prefix,
     );
@@ -43,10 +45,6 @@ export const quoted = {
         .forEach((old) => delete next[old]);
     }
     state.byTitle = next;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // storage full or blocked; not worth surfacing
-    }
+    return persist(STORAGE_KEY, next);
   },
 };

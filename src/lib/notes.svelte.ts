@@ -1,4 +1,8 @@
 // Highlights and notes, in localStorage and synced across tabs. Anchored by quote plus prefix/suffix (see anchors.ts).
+// There's no cap: every note is the reader's own writing, so none is ever dropped to make room. If the browser runs out
+// of space the write fails and the reader is told (storage.svelte.ts).
+
+import { persist } from "./storage.svelte";
 
 /** colours are --hl-* in app.css */
 export type HighlightColor = "yellow" | "green" | "pink";
@@ -24,7 +28,6 @@ export type Annotation = {
 };
 
 const STORAGE_KEY = "lemma:notes:v1";
-const MAX_NOTES = 2000;
 
 function read(): Annotation[] {
   if (typeof localStorage === "undefined") return [];
@@ -42,12 +45,9 @@ function read(): Annotation[] {
 
 const state = $state<{ all: Annotation[] }>({ all: read() });
 
-function write() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.all));
-  } catch {
-    // storage full or blocked (private mode)
-  }
+/** Returns whether the browser kept the notes. */
+function write(): boolean {
+  return persist(STORAGE_KEY, state.all);
 }
 
 if (typeof window !== "undefined") {
@@ -74,7 +74,7 @@ export const notes = {
 
   add(annotation: Omit<Annotation, "id" | "at">): Annotation {
     const entry: Annotation = { ...annotation, id: newId(), at: Date.now() };
-    state.all = [entry, ...state.all].slice(0, MAX_NOTES);
+    state.all = [entry, ...state.all];
     write();
     return entry;
   },
