@@ -3,3 +3,13 @@
 # can be cached for good rather than re-checked on every visit.
 /_app/immutable/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Every response. The Content-Security-Policy itself is a <meta> tag in each page (kit.csp in vite.config.ts, which
+# hashes the inline scripts); this one adds what a <meta> can't: no framing, and no plugins or base-URL tricks.
+/*
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
