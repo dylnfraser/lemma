@@ -29,9 +29,25 @@ describe("formatCitation", () => {
 
   it("formats BibTeX with a safe key and escaped title", () => {
     const bibtex = formatCitation("BibTeX", { ...source, title: "C++ {templates}" });
-    expect(bibtex).toContain("@misc{wiki:C_templates,");
-    expect(bibtex).toContain('title = "C++ \\{templates\\} --- {W}ikipedia{,} The Free Encyclopedia"');
+    expect(bibtex).toContain("@misc{wiki:Cplusplus_templates,");
+    expect(bibtex).toContain("title = {C++ \\{templates\\} --- {W}ikipedia{,} The Free Encyclopedia},");
     expect(bibtex).toContain('note = "[Online; accessed 21-October-2026]"');
+  });
+
+  it("keeps quotes and LaTeX's special characters from breaking the BibTeX title", () => {
+    const title = (name: string) => formatCitation("BibTeX", { ...source, title: name }).split("\n")[2];
+    expect(title('"Weird Al" Yankovic')).toBe(
+      '  title = {"Weird Al" Yankovic --- {W}ikipedia{,} The Free Encyclopedia},',
+    );
+    expect(title("AT&T 100% $5 #1 snake_case")).toContain("AT\\&T 100\\% \\$5 \\#1 snake\\_case ---");
+    expect(title("a\\b ~^")).toContain("a\\textbackslash{}b \\textasciitilde{}\\textasciicircum{} ---");
+  });
+
+  it("gives C, C# and C++ different BibTeX keys", () => {
+    const key = (name: string) => formatCitation("BibTeX", { ...source, title: name }).split(",")[0];
+    expect(key("C (programming language)")).toBe("@misc{wiki:C_programming_language");
+    expect(key("C# (programming language)")).toBe("@misc{wiki:Csharp_programming_language");
+    expect(key("C++")).toBe("@misc{wiki:Cplusplus");
   });
 
   it("falls back to the access date when the revision date is unknown", () => {

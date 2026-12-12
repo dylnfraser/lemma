@@ -41,6 +41,28 @@ const MLA_MONTHS = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "June", "July", "Aug.
 const monthDayYear = (date: Date) => `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 const dayMonthYearMla = (date: Date) => `${date.getDate()} ${MLA_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 
+/**
+ * A BibTeX key for the article. Symbols that tell titles apart (C, C#, C++) are spelt out rather than dropped, so each
+ * gets its own key.
+ */
+function bibtexKey(title: string): string {
+  const spelt = title.replaceAll("#", "sharp").replaceAll("+", "plus");
+  return `wiki:${spelt.replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "")}`;
+}
+
+/**
+ * Escapes a title for a braced BibTeX field: braces and backslashes for BibTeX itself, and the characters LaTeX treats
+ * as commands (& # % $ _ ~ ^) so the title typesets as written. Quotes need nothing inside braces.
+ */
+function escapeLatex(text: string): string {
+  return text.replace(/[{}\\&#%$_~^]/g, (char) => {
+    if (char === "\\") return "\\textbackslash{}";
+    if (char === "~") return "\\textasciitilde{}";
+    if (char === "^") return "\\textasciicircum{}";
+    return `\\${char}`;
+  });
+}
+
 /** A citation of the article in a common style, following Wikipedia's own "Cite this page" formats. */
 export function formatCitation(style: CitationStyle, { title, revisionId, revised, accessed }: CitationSource): string {
   const url = permanentUrl(title, revisionId);
@@ -54,12 +76,10 @@ export function formatCitation(style: CitationStyle, { title, revisionId, revise
     case "Chicago":
       return `Wikipedia contributors, “${title},” Wikipedia, The Free Encyclopedia, ${url} (accessed ${monthDayYear(accessed)}).`;
     case "BibTeX": {
-      const key = `wiki:${title.replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "")}`;
-      const escaped = title.replace(/([{}\\])/g, "\\$1");
       return [
-        `@misc{${key},`,
+        `@misc{${bibtexKey(title)},`,
         `  author = "{Wikipedia contributors}",`,
-        `  title = "${escaped} --- {W}ikipedia{,} The Free Encyclopedia",`,
+        `  title = {${escapeLatex(title)} --- {W}ikipedia{,} The Free Encyclopedia},`,
         `  year = "${dated.getFullYear()}",`,
         `  url = "${url}",`,
         `  note = "[Online; accessed ${accessed.getDate()}-${MONTHS[accessed.getMonth()]}-${accessed.getFullYear()}]"`,
