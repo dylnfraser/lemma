@@ -14,8 +14,8 @@
 
         <p>
             Lemma is a Wikipedia reader. It shows you the article and leaves out most of everything else: no edit links,
-            banners or sidebars, just the text, its pictures and its sources, set in type that’s comfortable to read for a
-            while.
+            banners or sidebars, just the text, its pictures and its sources, set in type that’s comfortable to read for
+            a while.
         </p>
 
         <section>
@@ -30,8 +30,9 @@
         <section>
             <h2>How it works</h2>
             <p>
-                Your browser fetches each article straight from Wikipedia: there’s no Lemma server fetching them for you,
-                no account and no tracking. The articles you save, your history and your settings stay in this browser.
+                Your browser fetches each article straight from Wikipedia: there’s no Lemma server fetching them for
+                you, no account and no tracking. The articles you save, your history and your settings stay in this
+                browser.
             </p>
             <p>It’s built with SvelteKit, Svelte 5, Vite, TypeScript, and Bun.</p>
         </section>
@@ -43,7 +44,6 @@
     .about {
         animation: enter var(--dur-slow) var(--ease-out) backwards;
     }
-
 
     .about-header {
         margin: 1.5rem 0 2rem;

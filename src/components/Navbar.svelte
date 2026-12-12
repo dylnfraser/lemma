@@ -35,7 +35,11 @@
     });
 
     function enterRight(_node: Element): TransitionConfig {
-        return { duration: motion(DURATION.base), easing: cubicOut, css: (t, u) => `opacity: ${t}; transform: translateX(${u * 14}px);` };
+        return {
+            duration: motion(DURATION.base),
+            easing: cubicOut,
+            css: (t, u) => `opacity: ${t}; transform: translateX(${u * 14}px);`,
+        };
     }
 
     function leaveLeft(node: Element): TransitionConfig {
@@ -43,10 +47,10 @@
         return {
             duration: motion(DURATION.base),
             easing: cubicOut,
-            css: (t, u) => `opacity: ${t}; transform: translateX(${-u * 14}px); max-width: ${t * width}px; margin-right: ${-u * 6}px;`,
+            css: (t, u) =>
+                `opacity: ${t}; transform: translateX(${-u * 14}px); max-width: ${t * width}px; margin-right: ${-u * 6}px;`,
         };
     }
-
 
     let settingsOpen = $state(false);
 
@@ -125,10 +129,17 @@
             <nav class="thread" aria-label="Articles you've just read">
                 {#if stepsCut}<span class="thread-more" aria-hidden="true">…</span>{/if}
                 {#each steps as step, i (step)}
-                    <span class="step" animate:flip={{ duration: motion(DURATION.base), easing: cubicOut }} in:enterRight out:leaveLeft>
+                    <span
+                        class="step"
+                        animate:flip={{ duration: motion(DURATION.base), easing: cubicOut }}
+                        in:enterRight
+                        out:leaveLeft
+                    >
                         {#if i < steps.length - 1}
                             <a href={getArticlePath(step)}>{step}</a>
-                            <span class="thread-arrow" aria-hidden="true"><Icon name="arrow-right" size="0.8em" /></span>
+                            <span class="thread-arrow" aria-hidden="true">
+                                <Icon name="arrow-right" size="0.8em" />
+                            </span>
                         {:else}
                             <span class="thread-current" aria-current="page">{step}</span>
                         {/if}
@@ -139,7 +150,12 @@
 
         <nav aria-label="Primary">
             {#if page.route.id !== "/"}
-                <button type="button" class="search-button" onclick={() => openSearch()} aria-keyshortcuts="Control+K Meta+K /">
+                <button
+                    type="button"
+                    class="search-button"
+                    onclick={() => openSearch()}
+                    aria-keyshortcuts="Control+K Meta+K /"
+                >
                     <SearchIcon size={20} />
                     <span>Search</span>
                     <kbd aria-hidden="true">/</kbd>

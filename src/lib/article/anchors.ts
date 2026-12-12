@@ -75,11 +75,17 @@ export function rangesForAnchors(root: Element, anchors: readonly TextAnchor[]):
 }
 
 /** one box per line, relative to `origin` */
-export function lineBoxes(range: Range, origin: DOMRect): { left: number; top: number; width: number; height: number }[] {
+export function lineBoxes(
+  range: Range,
+  origin: DOMRect,
+): { left: number; top: number; width: number; height: number }[] {
   const lines: { left: number; top: number; right: number; bottom: number }[] = [];
   for (const rect of range.getClientRects()) {
     if (rect.width < 1 || rect.height < 1) continue;
-    const line = lines.find((other) => Math.abs(other.top - rect.top) < rect.height / 2 || Math.abs(other.bottom - rect.bottom) < rect.height / 2);
+    const line = lines.find(
+      (other) =>
+        Math.abs(other.top - rect.top) < rect.height / 2 || Math.abs(other.bottom - rect.bottom) < rect.height / 2,
+    );
     if (line) {
       line.left = Math.min(line.left, rect.left);
       line.right = Math.max(line.right, rect.right);

@@ -55,7 +55,10 @@
     // the summary goes before the first reference list that cites anything (not a list of explanatory notes)
     let sourcesAt = $derived(
         sources && totalSources(sources) > 0
-            ? blocks.findIndex((block) => block.type === "html" && block.kind === "references" && block.html.includes("data-source="))
+            ? blocks.findIndex(
+                  (block) =>
+                      block.type === "html" && block.kind === "references" && block.html.includes("data-source="),
+              )
             : -1,
     );
 
@@ -98,8 +101,14 @@
     let leadIndex = $derived(blocks.findIndex((block) => block.type === "html" && block.kind === "paragraph"));
 
     // sections before the back matter are numbered
-    let backMatterIndex = $derived(backMatterId ? blocks.findIndex((block) => block.type === "heading" && block.heading.id === backMatterId) : blocks.length);
-    let firstSectionIndex = $derived(blocks.findIndex((block) => block.type === "heading" && block.heading.level === 2));
+    let backMatterIndex = $derived(
+        backMatterId
+            ? blocks.findIndex((block) => block.type === "heading" && block.heading.id === backMatterId)
+            : blocks.length,
+    );
+    let firstSectionIndex = $derived(
+        blocks.findIndex((block) => block.type === "heading" && block.heading.level === 2),
+    );
 
     // The blocks showing just before a section heading (an h2), counting folds: they leave the spacing to the heading
     // (see .before-section). Worked out here rather than with a `:has(+ h2)` rule, which Safari re-checks across the
@@ -144,12 +153,15 @@
         clearTimeout(copiedResetTimer);
         copiedResetTimer = setTimeout(() => (copyStatus = null), 1500);
     }
-
-
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (delegates clicks on in-article links) -->
-<div class="article-body mw-parser-output" class:skip-offscreen={skipOffscreen} onclick={handleClick} use:templateStyles={styles}>
+<div
+    class="article-body mw-parser-output"
+    class:skip-offscreen={skipOffscreen}
+    onclick={handleClick}
+    use:templateStyles={styles}
+>
     {#each blocks as block, i (i)}
         {#if pulled?.before === i && !isBlockHiddenByCollapsed(block, collapsedSectionIds)}
             <aside class="pull-quote" aria-hidden="true" transition:fold><p>{pulled.text}</p></aside>
@@ -172,7 +184,10 @@
                     class:before-section={beforeSection.has(i)}
                     class:numbered={heading.level === 2 && i < backMatterIndex}
                     class:folded={collapsed}
-                    class:fleuron={heading.level === 2 && i < backMatterIndex && i !== firstSectionIndex && pulled?.before !== i}
+                    class:fleuron={heading.level === 2 &&
+                        i < backMatterIndex &&
+                        i !== firstSectionIndex &&
+                        pulled?.before !== i}
                     data-heading
                     transition:fold
                 >
@@ -195,9 +210,14 @@
                         title="Copy link to section"
                         onclick={() => copySectionLink(heading.id)}
                     >
-                        <CopyGlyph icon="link" state={copied ? (copied.ok ? "done" : "failed") : "idle"} size="0.95em" />
-                    </button
-                    ><span class="copy-note" class:on={copied} aria-hidden="true">{copied && !copied.ok ? "Couldn't copy" : "Copied"}</span>
+                        <CopyGlyph
+                            icon="link"
+                            state={copied ? (copied.ok ? "done" : "failed") : "idle"}
+                            size="0.95em"
+                        />
+                    </button><span class="copy-note" class:on={copied} aria-hidden="true">
+                        {copied && !copied.ok ? "Couldn't copy" : "Copied"}
+                    </span>
                 </svelte:element>
             {/if}
             {#if shown && heading.id === sourcesHeadingId && sources}
@@ -214,18 +234,37 @@
             {@const caption = image.caption || block.caption}
             {#if shown}
                 <div class="wiki-images" class:before-section={beforeSection.has(i)} transition:fold>
-                    <Figure {image} {caption} lead={i === leadImageIndex} print={printLead && i === leadImageIndex} number={figureNumber(blocks, block)} />
+                    <Figure
+                        {image}
+                        {caption}
+                        lead={i === leadImageIndex}
+                        print={printLead && i === leadImageIndex}
+                        number={figureNumber(blocks, block)}
+                    />
                 </div>
             {/if}
         {:else if block.kind === "table"}
-            {#if shown}<div class="table-scroll" class:before-section={beforeSection.has(i)} transition:fold use:enhanceContent>{@html block.html}</div>{/if}
+            {#if shown}<div
+                    class="table-scroll"
+                    class:before-section={beforeSection.has(i)}
+                    transition:fold
+                    use:enhanceContent
+                >
+                    {@html block.html}
+                </div>{/if}
         {:else}
             <!-- spacing lives on this wrapper (not the HTML inside) so folding never jumps by a collapsed margin -->
             {#if shown && i === sourcesAt && sources && !sourcesHeadingId}
                 <SourceMix {sources} {assessment} claims={claimsNeedingSources} {onJump} />
             {/if}
             {#if shown}
-                <div class="block {block.kind}" class:lead={i === leadIndex} class:before-section={beforeSection.has(i)} transition:fold use:enhanceContent>
+                <div
+                    class="block {block.kind}"
+                    class:lead={i === leadIndex}
+                    class:before-section={beforeSection.has(i)}
+                    transition:fold
+                    use:enhanceContent
+                >
                     {@html block.html}
                 </div>
             {/if}
@@ -282,7 +321,6 @@
             scroll-margin-top: calc(var(--nav-height) + 1.5rem);
         }
 
-
         :global(p) {
             margin: 0 0 1.15em;
             /* the body font (app.css sets paragraphs in sans everywhere else) */
@@ -329,7 +367,11 @@
             text-decoration-line: underline;
             text-decoration-thickness: 1px;
             /* underlines carry a little of the article's accent */
-            text-decoration-color: color-mix(in oklch, color-mix(in oklch, var(--accent) 45%, currentColor) 32%, transparent);
+            text-decoration-color: color-mix(
+                in oklch,
+                color-mix(in oklch, var(--accent) 45%, currentColor) 32%,
+                transparent
+            );
             text-underline-offset: 0.22em;
             transition:
                 color var(--dur-fast),
@@ -684,7 +726,6 @@
             mask: var(--icon-volume) center / contain no-repeat;
             -webkit-mask: var(--icon-volume) center / contain no-repeat;
         }
-
     }
 
     .article-body :global(button.pronounce:hover),
@@ -956,7 +997,6 @@
 
     .block {
         margin: 0 0 1.15em;
-
 
         &.quote {
             margin: 1.75em 0;
@@ -1430,7 +1470,8 @@
         background:
             linear-gradient(to right, var(--page-bg) 30%, transparent) left / 2.5rem 100% no-repeat local,
             linear-gradient(to left, var(--page-bg) 30%, transparent) right / 2.5rem 100% no-repeat local,
-            radial-gradient(farthest-side at 0 50%, var(--shadow-color), transparent) left / 0.9rem 100% no-repeat scroll,
+            radial-gradient(farthest-side at 0 50%, var(--shadow-color), transparent) left / 0.9rem 100% no-repeat
+                scroll,
             radial-gradient(farthest-side at 100% 50%, var(--shadow-color), transparent) right / 0.9rem 100% no-repeat
                 scroll;
 
@@ -1547,7 +1588,14 @@
         /* anything coloured that couldn't be converted (gradients, images) keeps dark text, so it stays legible */
         .article-body
             :global(
-                :is([bgcolor], [style*="background"]):not([style*="--dark-bg"], [style*="var(--"], [style*="transparent"], [style*="background:none"], [style*="background: none"], [style*="inherit"])
+                :is([bgcolor], [style*="background"]):not(
+                    [style*="--dark-bg"],
+                    [style*="var(--"],
+                    [style*="transparent"],
+                    [style*="background:none"],
+                    [style*="background: none"],
+                    [style*="inherit"]
+                )
             ) {
             color: oklch(0.25 0.02 var(--hue));
         }

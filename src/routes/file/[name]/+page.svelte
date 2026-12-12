@@ -37,7 +37,9 @@
     let title = $derived(data.name.replace(/\.[a-z0-9]+$/i, ""));
     let isImage = $derived(file ? /^image\//.test(file.mime) : true);
     // blurred 20px placeholder while the details load (Special:FilePath redirects to the thumbnail)
-    let standIn = $derived(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(data.name)}?width=20`);
+    let standIn = $derived(
+        `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(data.name)}?width=20`,
+    );
     let standInFailed = $state(false);
 </script>
 
@@ -54,7 +56,10 @@
     {#if status === "error"}
         <div class="error">
             {#if error instanceof WikipediaError && error.kind === "not_found"}
-                <ErrorState heading="No such file" message={`Wikipedia and Wikimedia Commons don't have a file called “${data.name}”.`} />
+                <ErrorState
+                    heading="No such file"
+                    message={`Wikipedia and Wikimedia Commons don't have a file called “${data.name}”.`}
+                />
             {:else}
                 <ErrorState
                     heading="Something went sideways"
@@ -71,10 +76,25 @@
             {/if}
         </div>
     {:else}
-        <figure class="picture media-smooth" class:image={isImage} style:--ar={file.width && file.height ? file.width / file.height : undefined}>
+        <figure
+            class="picture media-smooth"
+            class:image={isImage}
+            style:--ar={file.width && file.height ? file.width / file.height : undefined}
+        >
             {#if isImage}
-                <a href={file.originalUrl} target="_blank" rel="noopener noreferrer" aria-label="Open the original file">
-                    <BlurImage src={file.src} alt={title} width={file.width} height={file.height} imageClass="file-picture" />
+                <a
+                    href={file.originalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open the original file"
+                >
+                    <BlurImage
+                        src={file.src}
+                        alt={title}
+                        width={file.width}
+                        height={file.height}
+                        imageClass="file-picture"
+                    />
                 </a>
             {:else}
                 <a class="download with-icon" href={file.originalUrl} target="_blank" rel="noopener noreferrer">
@@ -89,34 +109,47 @@
 
         <dl class="facts">
             {#if file.author}
-                <div><dt>Author</dt><dd>{@html file.author}</dd></div>
+                <div>
+                    <dt>Author</dt>
+                    <dd>{@html file.author}</dd>
+                </div>
             {/if}
             {#if file.date}
-                <div><dt>Date</dt><dd>{file.date}</dd></div>
+                <div>
+                    <dt>Date</dt>
+                    <dd>{file.date}</dd>
+                </div>
             {/if}
             {#if file.license}
                 <div>
                     <dt>Licence</dt>
                     <dd>
                         {#if file.licenseUrl}
-                            <a href={file.licenseUrl} target="_blank" rel="license noopener noreferrer">{file.license}</a>
+                            <a href={file.licenseUrl} target="_blank" rel="license noopener noreferrer">
+                                {file.license}
+                            </a>
                         {:else}{file.license}{/if}
                     </dd>
                 </div>
             {/if}
             {#if file.credit}
-                <div><dt>Source</dt><dd class="credit">{@html file.credit}</dd></div>
+                <div>
+                    <dt>Source</dt>
+                    <dd class="credit">{@html file.credit}</dd>
+                </div>
             {/if}
         </dl>
 
         <p class="links">
-            <a class="with-icon" href={file.originalUrl} target="_blank" rel="noopener noreferrer">Original file<Icon name="arrow-up-right" size="0.85em" /></a>
-            <a class="with-icon" href={file.sourcePage} target="_blank" rel="noopener noreferrer"
-                >{file.sourcePage.includes("commons.wikimedia.org") ? "Wikimedia Commons" : "Wikipedia"}<Icon
+            <a class="with-icon" href={file.originalUrl} target="_blank" rel="noopener noreferrer">
+                Original file<Icon name="arrow-up-right" size="0.85em" />
+            </a>
+            <a class="with-icon" href={file.sourcePage} target="_blank" rel="noopener noreferrer">
+                {file.sourcePage.includes("commons.wikimedia.org") ? "Wikimedia Commons" : "Wikipedia"}<Icon
                     name="arrow-up-right"
                     size="0.85em"
-                /></a
-            >
+                />
+            </a>
         </p>
 
         {#if file.usedIn.length > 0}
@@ -188,7 +221,6 @@
             scale: 1.1;
         }
     }
-
 
     .description {
         font-size: var(--text-base);

@@ -49,7 +49,12 @@
     type Rect = { cx: number; cy: number; width: number; height: number };
 
     function centre(rect: DOMRect): Rect {
-        return { cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2, width: rect.width, height: rect.height };
+        return {
+            cx: rect.left + rect.width / 2,
+            cy: rect.top + rect.height / 2,
+            width: rect.width,
+            height: rect.height,
+        };
     }
 
     /** Smoothly resize the block between the stack's and the grid's heights so the text below doesn't jump. */
@@ -82,12 +87,18 @@
 
     function fadeIn(elements: Iterable<Element>, delay: number) {
         for (const element of elements) {
-            element.animate([{ opacity: 0, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }], {
-                duration: motion(DURATION.base),
-                delay,
-                easing: EASE_OUT,
-                fill: "backwards",
-            });
+            element.animate(
+                [
+                    { opacity: 0, transform: "translateY(3px)" },
+                    { opacity: 1, transform: "none" },
+                ],
+                {
+                    duration: motion(DURATION.base),
+                    delay,
+                    easing: EASE_OUT,
+                    fill: "backwards",
+                },
+            );
         }
     }
 
@@ -207,7 +218,10 @@
 
             card.animate(
                 [
-                    { transform: `translate(${tx}px, ${ty}px) scale(${scale})`, borderRadius: `${imageRadius / scale}px` },
+                    {
+                        transform: `translate(${tx}px, ${ty}px) scale(${scale})`,
+                        borderRadius: `${imageRadius / scale}px`,
+                    },
                     { transform: getComputedStyle(card).transform, borderRadius: `${cardRadius}px` },
                 ],
                 { duration: DURATION_MS, delay: index * STAGGER_MS, easing: EASING, fill: "backwards" },
@@ -273,7 +287,9 @@
                     </button>
                     {#if image.caption}
                         <figcaption class="field-note">
-                            {#if number}<span class="fig-number">fig. {number}{String.fromCharCode(97 + (i % 26))}</span>{/if}
+                            {#if number}<span class="fig-number">
+                                    fig. {number}{String.fromCharCode(97 + (i % 26))}
+                                </span>{/if}
                             {@html image.caption}
                         </figcaption>
                     {/if}
@@ -315,7 +331,9 @@
                         alt=""
                         src={image.src}
                         fit="cover"
-                        imageClass={[image.invertInDarkMode && "invert-dark", image.lightBacking && "light-backing"].filter(Boolean).join(" ")}
+                        imageClass={[image.invertInDarkMode && "invert-dark", image.lightBacking && "light-backing"]
+                            .filter(Boolean)
+                            .join(" ")}
                         loading="lazy"
                         decoding="async"
                     />
@@ -373,8 +391,7 @@
     }
 
     .fan:is(:hover, :focus-visible) .card {
-        transition:
-            transform var(--dur-base) var(--ease-spring) calc(var(--i) * 25ms);
+        transition: transform var(--dur-base) var(--ease-spring) calc(var(--i) * 25ms);
     }
 
     .fan:is(:hover, :focus-visible) .card:not(:first-child) {
@@ -384,7 +401,6 @@
     .fan:is(:hover, :focus-visible) .card:first-child {
         transform: translateY(-1.5%);
     }
-
 
     /* caption styles are in media.css */
     .fan-figure > figcaption,
@@ -406,8 +422,6 @@
         &:focus {
             outline: none;
         }
-
-
     }
 
     .grid {
@@ -430,7 +444,7 @@
             max-height: min(28rem, 65dvh);
             margin-inline: auto;
             border-radius: var(--media-radius, var(--radius-sm));
-                box-shadow: none;
+            box-shadow: none;
         }
 
         figcaption {

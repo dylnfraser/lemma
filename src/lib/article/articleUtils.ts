@@ -154,12 +154,22 @@ export function getArticlePath(title: string): string {
 
 /** Lemma's page for a category ("British cryptographers" or "Category:British cryptographers"). */
 export function getCategoryPath(name: string): string {
-  return `/category/${encodeURIComponent(name.trim().replace(/^Category:/i, "").replaceAll(" ", "_"))}`;
+  return `/category/${encodeURIComponent(
+    name
+      .trim()
+      .replace(/^Category:/i, "")
+      .replaceAll(" ", "_"),
+  )}`;
 }
 
 /** Lemma's page for an image or other file ("Eiffel.jpg" or "File:Eiffel.jpg"). */
 export function getFilePath(name: string): string {
-  return `/file/${encodeURIComponent(name.trim().replace(/^(File|Image):/i, "").replaceAll(" ", "_"))}`;
+  return `/file/${encodeURIComponent(
+    name
+      .trim()
+      .replace(/^(File|Image):/i, "")
+      .replaceAll(" ", "_"),
+  )}`;
 }
 
 export function safeDecodeURIComponent(value: string): string {

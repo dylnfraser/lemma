@@ -43,7 +43,8 @@
         // scrollbar, the thumb stays pinned to that end and squashes against it, then springs back with the page.
         const overscroll = scrollY < 0 ? -scrollY : Math.max(0, scrollY - range);
         thumbSize = Math.max(MIN_SQUASHED, size - overscroll * SQUASH);
-        thumbOffset = scrollY < 0 ? 0 : scrollY > range ? trackHeight - thumbSize : (scrollY / range) * (trackHeight - thumbSize);
+        thumbOffset =
+            scrollY < 0 ? 0 : scrollY > range ? trackHeight - thumbSize : (scrollY / range) * (trackHeight - thumbSize);
     }
 
     function scheduleMeasure() {
@@ -102,7 +103,10 @@
         dragFrame ||= requestAnimationFrame(() => {
             dragFrame = 0;
             if (!dragStart) return;
-            scrollTo({ top: dragStart.scrollY + (dragY - dragStart.pointerY) * dragStart.pixelsPerTrackPixel, behavior: "instant" });
+            scrollTo({
+                top: dragStart.scrollY + (dragY - dragStart.pointerY) * dragStart.pixelsPerTrackPixel,
+                behavior: "instant",
+            });
         });
     }
 
@@ -120,7 +124,10 @@
         if (!track || event.pointerType === "touch") return;
         const clickY = event.clientY - track.getBoundingClientRect().top;
         const direction = clickY < thumbOffset ? -1 : 1;
-        scrollBy({ top: direction * innerHeight * 0.85, behavior: prefersReducedMotion.current ? "instant" : "smooth" });
+        scrollBy({
+            top: direction * innerHeight * 0.85,
+            behavior: prefersReducedMotion.current ? "instant" : "smooth",
+        });
     }
 
     // size the thumb as soon as the track exists

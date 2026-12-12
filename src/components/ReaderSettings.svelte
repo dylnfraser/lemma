@@ -3,7 +3,16 @@
     import { MediaQuery } from "svelte/reactivity";
     import { isKeyboardClick } from "$lib/focus";
     import { escapeCloses } from "$lib/layers";
-    import { BODY_FONTS, CITATION_STYLES, LINE_WIDTHS, SOUNDS, TEXT_SIZES, THEMES, settings, type Theme } from "$lib/settings.svelte";
+    import {
+        BODY_FONTS,
+        CITATION_STYLES,
+        LINE_WIDTHS,
+        SOUNDS,
+        TEXT_SIZES,
+        THEMES,
+        settings,
+        type Theme,
+    } from "$lib/settings.svelte";
     import { slidingTabs } from "$lib/slidingTabs";
     import { playSound } from "$lib/sound";
     import Icon from "./icons/Icon.svelte";
@@ -29,9 +38,15 @@
     let sample = $state(FALLBACK_SAMPLE);
 
     function readSample(): string {
-        const paragraphs = [...document.querySelectorAll<HTMLElement>("article .article-body p"), ...document.querySelectorAll<HTMLElement>("article p")];
+        const paragraphs = [
+            ...document.querySelectorAll<HTMLElement>("article .article-body p"),
+            ...document.querySelectorAll<HTMLElement>("article p"),
+        ];
         for (const paragraph of paragraphs) {
-            const text = (paragraph.textContent ?? "").replace(/\[[^\]]*\]/g, "").replace(/\s+/g, " ").trim();
+            const text = (paragraph.textContent ?? "")
+                .replace(/\[[^\]]*\]/g, "")
+                .replace(/\s+/g, " ")
+                .trim();
             if (text.length < 60) continue;
             const sentence = text.match(/^.{40,180}?[.!?](?=\s|$)/)?.[0] ?? text.slice(0, 140).replace(/\s\S*$/, "…");
             return sentence;
@@ -48,7 +63,11 @@
         const target = (event?.currentTarget as HTMLElement | null)?.querySelector(".swatch") ?? null;
         const rect = target?.getBoundingClientRect();
         const pointer = event instanceof MouseEvent && event.detail > 0 ? event : null;
-        const origin = pointer ? { x: pointer.clientX, y: pointer.clientY } : rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : undefined;
+        const origin = pointer
+            ? { x: pointer.clientX, y: pointer.clientY }
+            : rect
+              ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+              : undefined;
         settings.setTheme(theme, origin);
     }
 
@@ -109,11 +128,11 @@
     {#if open}
         <Popover class="panel" id="{uid}-panel" label="Reader settings" bind:element={panel}>
             {#if narrow.current}
-            <a class="library-row" href="/library" onclick={() => (open = false)}>
-                <Icon name="bookmark" size="1.1em" />
-                <span>Your library</span>
-                <Icon name="arrow-right" size="0.9em" />
-            </a>
+                <a class="library-row" href="/library" onclick={() => (open = false)}>
+                    <Icon name="bookmark" size="1.1em" />
+                    <span>Your library</span>
+                    <Icon name="arrow-right" size="0.9em" />
+                </a>
             {/if}
             <div class="setting">
                 <Label id="{uid}-theme">Theme</Label>
@@ -127,7 +146,8 @@
                             aria-checked={checked}
                             tabindex={checked ? 0 : -1}
                             onclick={(event) => chooseTheme(theme, event)}
-                            onkeydown={(event) => radioKeys(event, THEMES, settings.theme, (next) => chooseTheme(next, event))}
+                            onkeydown={(event) =>
+                                radioKeys(event, THEMES, settings.theme, (next) => chooseTheme(next, event))}
                         >
                             <span class="swatch {theme}" aria-hidden="true">Aa</span>
                             {THEME_NAMES[theme]}
@@ -144,8 +164,10 @@
                         class="step smaller"
                         aria-label="Smaller text"
                         disabled={settings.textSize === 0}
-                        onclick={() => settings.stepTextSize(-1)}>A</button
+                        onclick={() => settings.stepTextSize(-1)}
                     >
+                        A
+                    </button>
                     <span class="dots" role="img" aria-label="{Math.round(TEXT_SIZES[settings.textSize] * 100)}%">
                         {#each TEXT_SIZES as _, i}
                             <span class="dot" class:on={i <= settings.textSize}></span>
@@ -156,15 +178,22 @@
                         class="step larger"
                         aria-label="Larger text"
                         disabled={settings.textSize === TEXT_SIZES.length - 1}
-                        onclick={() => settings.stepTextSize(1)}>A</button
+                        onclick={() => settings.stepTextSize(1)}
                     >
+                        A
+                    </button>
                 </div>
                 <p class="sample">{sample}</p>
             </div>
 
             <div class="setting">
                 <Label id="{uid}-font">Font</Label>
-                <div class="segments segmented" role="radiogroup" aria-labelledby="{uid}-font" use:slidingTabs={settings.font}>
+                <div
+                    class="segments segmented"
+                    role="radiogroup"
+                    aria-labelledby="{uid}-font"
+                    use:slidingTabs={settings.font}
+                >
                     {#each BODY_FONTS as font}
                         {@const checked = settings.font === font}
                         <button
@@ -175,15 +204,21 @@
                             tabindex={checked ? 0 : -1}
                             onclick={() => settings.setFont(font)}
                             onkeydown={(event) => radioKeys(event, BODY_FONTS, settings.font, settings.setFont)}
-                            >{FONT_NAMES[font]}</button
                         >
+                            {FONT_NAMES[font]}
+                        </button>
                     {/each}
                 </div>
             </div>
 
             <div class="setting">
                 <Label id="{uid}-width">Line width</Label>
-                <div class="segments segmented" role="radiogroup" aria-labelledby="{uid}-width" use:slidingTabs={settings.width}>
+                <div
+                    class="segments segmented"
+                    role="radiogroup"
+                    aria-labelledby="{uid}-width"
+                    use:slidingTabs={settings.width}
+                >
                     {#each LINE_WIDTHS as width}
                         {@const checked = settings.width === width}
                         <button
@@ -193,15 +228,21 @@
                             tabindex={checked ? 0 : -1}
                             onclick={() => settings.setWidth(width)}
                             onkeydown={(event) => radioKeys(event, LINE_WIDTHS, settings.width, settings.setWidth)}
-                            >{WIDTH_NAMES[width]}</button
                         >
+                            {WIDTH_NAMES[width]}
+                        </button>
                     {/each}
                 </div>
             </div>
 
             <div class="setting">
                 <Label id="{uid}-citations">Citations</Label>
-                <div class="segments segmented" role="radiogroup" aria-labelledby="{uid}-citations" use:slidingTabs={settings.citations}>
+                <div
+                    class="segments segmented"
+                    role="radiogroup"
+                    aria-labelledby="{uid}-citations"
+                    use:slidingTabs={settings.citations}
+                >
                     {#each CITATION_STYLES as style}
                         {@const checked = settings.citations === style}
                         <button
@@ -210,9 +251,11 @@
                             aria-checked={checked}
                             tabindex={checked ? 0 : -1}
                             onclick={() => settings.setCitations(style)}
-                            onkeydown={(event) => radioKeys(event, CITATION_STYLES, settings.citations, settings.setCitations)}
-                            >{CITATION_NAMES[style]}</button
+                            onkeydown={(event) =>
+                                radioKeys(event, CITATION_STYLES, settings.citations, settings.setCitations)}
                         >
+                            {CITATION_NAMES[style]}
+                        </button>
                     {/each}
                 </div>
             </div>
@@ -248,7 +291,15 @@
 
             <div class="footer">
                 <span class="note">Saved in this browser</span>
-                <Button variant="outlined" size="sm" class="reset" disabled={settings.isDefault} onclick={() => settings.reset()}>Reset</Button>
+                <Button
+                    variant="outlined"
+                    size="sm"
+                    class="reset"
+                    disabled={settings.isDefault}
+                    onclick={() => settings.reset()}
+                >
+                    Reset
+                </Button>
             </div>
         </Popover>
     {/if}
@@ -513,7 +564,6 @@
         > :global(.icon) {
             color: var(--muted);
         }
-
     }
 
     /* ---------- font and width: segmented, with a sliding highlight (as in Cite) ---------- */
@@ -549,7 +599,6 @@
         .font-mixed::first-letter {
             font-family: default-serif;
         }
-
     }
 
     /* ---------- on/off settings ---------- */

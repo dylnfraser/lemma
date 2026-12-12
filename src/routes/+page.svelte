@@ -132,9 +132,7 @@
             animation:
                 enter-blur var(--home-dur) var(--home-ease) backwards,
                 font-weight-wave 1.6s ease-in-out;
-            animation-delay:
-                calc(var(--i) * var(--stagger) * 2),
-                calc(var(--i) * 0.12s + 2.4s);
+            animation-delay: calc(var(--i) * var(--stagger) * 2), calc(var(--i) * 0.12s + 2.4s);
             @media (prefers-reduced-motion: reduce) {
                 animation: none;
             }

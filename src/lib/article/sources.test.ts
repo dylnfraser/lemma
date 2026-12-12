@@ -6,7 +6,8 @@ const root = (html: string) => {
   const document = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   return document.body;
 };
-const reference = (inner: string) => root(`<ol class="references"><li id="cite_note-1">${inner}</li></ol>`).querySelector("li")!;
+const reference = (inner: string) =>
+  root(`<ol class="references"><li id="cite_note-1">${inner}</li></ol>`).querySelector("li")!;
 
 describe("classifySource", () => {
   it("goes by the citation template's type", () => {
@@ -17,7 +18,8 @@ describe("classifySource", () => {
   });
 
   it("goes by where a web citation links", () => {
-    const web = (href: string) => reference(`<cite class="citation web cs1"><a class="external" href="${href}">Page</a></cite>`);
+    const web = (href: string) =>
+      reference(`<cite class="citation web cs1"><a class="external" href="${href}">Page</a></cite>`);
     expect(classifySource(web("https://www.nytimes.com/2020/story"))).toBe("news");
     expect(classifySource(web("https://www.census.gov/data"))).toBe("government");
     expect(classifySource(web("https://www.gov.uk/guidance"))).toBe("government");
@@ -35,7 +37,9 @@ describe("classifySource", () => {
   });
 
   it("recognises a book by its ISBN, and leaves explanatory notes out", () => {
-    expect(classifySource(reference('Smith, A Book, <a href="/wiki/Special:BookSources/978-0">ISBN 978-0</a>'))).toBe("book");
+    expect(classifySource(reference('Smith, A Book, <a href="/wiki/Special:BookSources/978-0">ISBN 978-0</a>'))).toBe(
+      "book",
+    );
     expect(classifySource(reference("The name is also spelled differently in older sources."))).toBeNull();
   });
 });
@@ -51,13 +55,21 @@ describe("markSources", () => {
       </ol>
       <ul><li><cite class="citation book cs1">D</cite></li></ul>`);
     expect(markSources(body)).toEqual({ academic: 1, news: 2, book: 0, government: 0, web: 0 });
-    expect([...body.querySelectorAll("li")].map((li) => li.dataset.source ?? "")).toEqual(["news", "news", "academic", "", "book"]);
+    expect([...body.querySelectorAll("li")].map((li) => li.dataset.source ?? "")).toEqual([
+      "news",
+      "news",
+      "academic",
+      "",
+      "book",
+    ]);
   });
 });
 
 describe("markClaimsNeedingSources", () => {
   it("gives each flagged claim an id, in reading order", () => {
-    const body = root('<p>One<sup class="noprint Inline-Template Template-Fact">[citation needed]</sup> two<sup class="Template-Fact">[better source needed]</sup></p>');
+    const body = root(
+      '<p>One<sup class="noprint Inline-Template Template-Fact">[citation needed]</sup> two<sup class="Template-Fact">[better source needed]</sup></p>',
+    );
     expect(markClaimsNeedingSources(body)).toEqual(["lemma-flag-1", "lemma-flag-2"]);
     expect(body.querySelector(".Template-Fact")!.id).toBe("lemma-flag-1");
   });

@@ -30,7 +30,14 @@
         suggestions?: readonly string[];
     }
 
-    let { autofocus = false, initialQuery = "", suggestInitialQuery = true, onDismiss, shortcutHint = false, suggestions = [] }: Props = $props();
+    let {
+        autofocus = false,
+        initialQuery = "",
+        suggestInitialQuery = true,
+        onDismiss,
+        shortcutHint = false,
+        suggestions = [],
+    }: Props = $props();
 
     const debounceMs = 200;
     const uid = $props.id();
@@ -60,12 +67,17 @@
         const titles = (fromTrail.length > 0 ? fromTrail : library.history.map((entry) => entry.title))
             .filter((title) => getArticlePath(title) !== here)
             .slice(0, RECENT);
-        return titles.map((title) => library.history.find((entry) => entry.title === title) ?? { title, description: "", thumbnail: "" });
+        return titles.map(
+            (title) =>
+                library.history.find((entry) => entry.title === title) ?? { title, description: "", thumbnail: "" },
+        );
     });
     let recentFromTrail = $derived(trail.titles.length > 0);
     let showRecent = $derived(focused && !trimmedQuery && recentQueries.length + recentArticles.length > 0);
 
-    let showPanel = $derived(showRecent || (trimmedQuery.length > 0 && (isLoading || !!errorMessage || !!searchedQuery)));
+    let showPanel = $derived(
+        showRecent || (trimmedQuery.length > 0 && (isLoading || !!errorMessage || !!searchedQuery)),
+    );
     // Previous results stay visible while the next query loads so the list doesn't flicker on every keystroke.
     // The last option is always "Search all of Wikipedia", so there's something to choose even with no title matches.
     let showOptions = $derived(showRecent || (showPanel && !errorMessage && !!searchedQuery));
@@ -267,7 +279,8 @@
         const recent = recentQueries[activeIndex];
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
-            activeIndex = event.key === "ArrowDown" ? Math.min(activeIndex + 1, lastIndex) : Math.max(activeIndex - 1, -1);
+            activeIndex =
+                event.key === "ArrowDown" ? Math.min(activeIndex + 1, lastIndex) : Math.max(activeIndex - 1, -1);
         } else if (event.key === "Enter" && activeIndex >= 0) {
             event.preventDefault();
             if (recent !== undefined) useRecent(recent);
@@ -368,17 +381,30 @@
                     <span>{errorMessage}</span>
                 </p>
             {:else if results.length === 0 && !isLoading}
-                <p class="status no-titles" role="status"><span>No article titles match “<b>{searchedQuery}</b>”</span></p>
+                <p class="status no-titles" role="status">
+                    <span>No article titles match “<b>{searchedQuery}</b>”</span>
+                </p>
             {/if}
         {/if}
 
-        <div id={listboxId} role="listbox" aria-label={showRecent ? "Recent searches and articles" : "Search results"} hidden={!showOptions}>
+        <div
+            id={listboxId}
+            role="listbox"
+            aria-label={showRecent ? "Recent searches and articles" : "Search results"}
+            hidden={!showOptions}
+        >
             {#if showRecent}
                 {#if recentQueries.length > 0}
                     <div class="group" role="group" aria-labelledby="{uid}-recent">
                         <div class="group-head">
                             <Label id="{uid}-recent">Recent searches</Label>
-                            <button type="button" class="clear-recent" tabindex="-1" onmousedown={(event) => event.preventDefault()} onclick={() => recentSearches.clear()}>
+                            <button
+                                type="button"
+                                class="clear-recent"
+                                tabindex="-1"
+                                onmousedown={(event) => event.preventDefault()}
+                                onclick={() => recentSearches.clear()}
+                            >
                                 Clear
                             </button>
                         </div>
@@ -395,7 +421,9 @@
                                 onpointermove={() => (activeIndex = i)}
                                 onclick={() => useRecent(recent)}
                             >
-                                <span class="recent-icon" aria-hidden="true"><Icon name="history" size="0.875rem" /></span>
+                                <span class="recent-icon" aria-hidden="true">
+                                    <Icon name="history" size="0.875rem" />
+                                </span>
                                 <span class="recent-text">{recent}</span>
                                 <button
                                     type="button"
@@ -478,12 +506,12 @@
 
         {#if showPanel}
             <div class="hints" aria-hidden="true">
-                {#if showOptions}<span
-                        ><kbd><Icon name="arrow-up" /></kbd><kbd><Icon name="arrow-down" /></kbd> navigate</span
-                    >{/if}
-                {#if showRecent && activeIndex >= 0 && activeIndex < recentQueries.length}<span
-                        ><kbd>shift</kbd><kbd>del</kbd> remove</span
-                    >{/if}
+                {#if showOptions}<span>
+                        <kbd><Icon name="arrow-up" /></kbd><kbd><Icon name="arrow-down" /></kbd> navigate
+                    </span>{/if}
+                {#if showRecent && activeIndex >= 0 && activeIndex < recentQueries.length}<span>
+                        <kbd>shift</kbd><kbd>del</kbd> remove
+                    </span>{/if}
                 <span><kbd><Icon name="corner-down-left" /></kbd> open</span>
                 <span><kbd>esc</kbd> {onDismiss || showRecent ? "close" : "clear"}</span>
             </div>
@@ -770,7 +798,8 @@
         display: flex;
         align-items: baseline;
         justify-content: space-between;
-        padding: var(--space-2) calc(var(--search-inset, var(--space-3)) - var(--list-pad, var(--space-1))) var(--space-1);
+        padding: var(--space-2) calc(var(--search-inset, var(--space-3)) - var(--list-pad, var(--space-1)))
+            var(--space-1);
     }
 
     .clear-recent {

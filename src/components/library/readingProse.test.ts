@@ -16,7 +16,9 @@ describe("monthInProse", () => {
   });
 
   it("falls back to a plain line when no topic stands out", () => {
-    expect(monthInProse([{ categories: [] }, { categories: ["Rivers of France"] }])).toBe("You've read two articles this month.");
+    expect(monthInProse([{ categories: [] }, { categories: ["Rivers of France"] }])).toBe(
+      "You've read two articles this month.",
+    );
     expect(monthInProse([{ categories: ["Octopuses"] }])).toBe("You've read one article this month.");
   });
 });
@@ -36,4 +38,3 @@ describe("dayGroup", () => {
     expect(dayGroup(new Date(2026, 9, 1).getTime(), now)).toBe("Earlier");
   });
 });
-

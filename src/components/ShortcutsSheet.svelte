@@ -19,7 +19,7 @@
     const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
     const mod = isMac ? "⌘" : "Ctrl";
 
-    const groups: { title: string; keys: { keys: string[]; label: string}[] }[] = [
+    const groups: { title: string; keys: { keys: string[]; label: string }[] }[] = [
         {
             title: "Anywhere",
             keys: [
@@ -67,7 +67,12 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if open}
-    <div class="backdrop" transition:fade={{ duration: motion(DURATION.base) }} onclick={() => (open = false)} aria-hidden="true"></div>
+    <div
+        class="backdrop"
+        transition:fade={{ duration: motion(DURATION.base) }}
+        onclick={() => (open = false)}
+        aria-hidden="true"
+    ></div>
     <div
         class="sheet"
         role="dialog"
@@ -80,7 +85,9 @@
         <!-- a div, not <header>: inside the sheet a header would announce as a second banner beside the page's -->
         <div class="header">
             <h2 id="shortcuts-title"><Icon name="keyboard" size="1em" /> Keyboard shortcuts</h2>
-            <button type="button" class="close" aria-label="Close" onclick={() => (open = false)}><Icon name="x" size="0.85em" /></button>
+            <button type="button" class="close" aria-label="Close" onclick={() => (open = false)}>
+                <Icon name="x" size="0.85em" />
+            </button>
         </div>
         {#each groups as group}
             <section>

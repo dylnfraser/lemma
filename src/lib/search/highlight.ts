@@ -2,7 +2,11 @@ export type MatchPart = { text: string; match: boolean };
 
 /** Splits `title` into runs marking matches for each query word (case- and accent-insensitive, word starts first). */
 export function matchParts(title: string, query: string): MatchPart[] {
-  const fold = (text: string) => text.normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
+  const fold = (text: string) =>
+    text
+      .normalize("NFD")
+      .replace(/\p{Mn}/gu, "")
+      .toLowerCase();
   // folding can change lengths (é becomes two units), so fold per letter and keep an index map
   const letters = [...title];
   const folded = letters.map(fold);

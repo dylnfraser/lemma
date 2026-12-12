@@ -5,7 +5,9 @@ const base = "https://upload.wikimedia.org/wikipedia/commons";
 
 describe("placeholderSrc", () => {
   it("asks for a 20px copy of a thumbnail", () => {
-    expect(placeholderSrc(`${base}/thumb/a/ab/Octopus.jpg/960px-Octopus.jpg`)).toBe(`${base}/thumb/a/ab/Octopus.jpg/20px-Octopus.jpg`);
+    expect(placeholderSrc(`${base}/thumb/a/ab/Octopus.jpg/960px-Octopus.jpg`)).toBe(
+      `${base}/thumb/a/ab/Octopus.jpg/20px-Octopus.jpg`,
+    );
     expect(placeholderSrc(`//upload.wikimedia.org/wikipedia/commons/thumb/a/ab/D.svg/250px-D.svg.png`)).toBe(
       `${base}/thumb/a/ab/D.svg/20px-D.svg.png`,
     );

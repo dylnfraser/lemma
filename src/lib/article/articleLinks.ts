@@ -31,7 +31,11 @@ function rewriteWikiPath(anchor: HTMLAnchorElement, pathname: string, hash: stri
   const title = safeDecodeURIComponent(pathname.slice("/wiki/".length)).replaceAll("_", " ");
 
   // categories and files have pages of their own in Lemma
-  const lemmaPath = /^Category:./i.test(title) ? getCategoryPath(title) : /^(File|Image):./i.test(title) ? getFilePath(title) : null;
+  const lemmaPath = /^Category:./i.test(title)
+    ? getCategoryPath(title)
+    : /^(File|Image):./i.test(title)
+      ? getFilePath(title)
+      : null;
   if (lemmaPath) {
     anchor.setAttribute("href", lemmaPath);
     anchor.removeAttribute("target");

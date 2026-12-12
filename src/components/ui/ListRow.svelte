@@ -17,7 +17,17 @@
         class?: string;
     };
 
-    let { title, titleContent, description, thumbnail, href, meta, children, class: className = "", ...rest }: Props = $props();
+    let {
+        title,
+        titleContent,
+        description,
+        thumbnail,
+        href,
+        meta,
+        children,
+        class: className = "",
+        ...rest
+    }: Props = $props();
 
     let failed = $state(false);
 </script>
@@ -29,7 +39,9 @@
         <span class="thumb placeholder" aria-hidden="true">{title.trim().slice(0, 1)}</span>
     {/if}
     <span class="text">
-        <span class="title">{#if titleContent}{@render titleContent()}{:else}{title}{/if}</span>
+        <span class="title">
+            {#if titleContent}{@render titleContent()}{:else}{title}{/if}
+        </span>
         {#if description}
             <span class="description">{description}</span>
         {/if}

@@ -38,7 +38,8 @@ export function convertCollapsibleLists(table: HTMLElement, inlineMax = MAX_INLI
     // a rule opening the list only separated it from its (now hidden) title
     content.querySelector(":scope > li:first-child > hr:first-child")?.remove();
     const entries =
-      content.querySelectorAll("li li, dd").length || content.querySelectorAll("li").length + content.querySelectorAll("br").length;
+      content.querySelectorAll("li li, dd").length ||
+      content.querySelectorAll("li").length + content.querySelectorAll("br").length;
     if (entries <= inlineMax) {
       list.replaceWith(content);
       return;
@@ -109,7 +110,10 @@ function isEmpty(element: Element) {
  * Turns a Wikipedia infobox table into title + rows. Expects sanitized HTML whose links and icons have already been
  * processed; `toImage` converts article-sized images for the viewer (icons return null).
  */
-export function parseInfobox(table: HTMLElement, toImage: (image: HTMLImageElement) => ArticleImage | null): Infobox | null {
+export function parseInfobox(
+  table: HTMLElement,
+  toImage: (image: HTMLImageElement) => ArticleImage | null,
+): Infobox | null {
   table.querySelectorAll(INFOBOX_JUNK_SELECTOR).forEach((element) => element.remove());
   collapseMapSwitchers(table);
   convertCollapsibleLists(table);

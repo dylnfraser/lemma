@@ -5,10 +5,20 @@
 <script lang="ts">
     import Icon, { type IconName } from "../icons/Icon.svelte";
 
-    let { icon, state = "idle", size = "0.9em" }: { icon: IconName; state?: "idle" | "done" | "failed"; size?: string } = $props();
+    let {
+        icon,
+        state = "idle",
+        size = "0.9em",
+    }: { icon: IconName; state?: "idle" | "done" | "failed"; size?: string } = $props();
 </script>
 
-<span class="glyph" class:done={state === "done"} class:failed={state === "failed"} style:--size={size} aria-hidden="true">
+<span
+    class="glyph"
+    class:done={state === "done"}
+    class:failed={state === "failed"}
+    style:--size={size}
+    aria-hidden="true"
+>
     <span class="icon"><Icon name={icon} {size} /></span>
     <svg class="mark" viewBox="0 0 24 24" fill="none">
         {#if state === "failed"}

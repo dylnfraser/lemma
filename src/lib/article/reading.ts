@@ -5,18 +5,22 @@ export const BACK_MATTER =
   /^(see also|notes|footnotes|explanatory notes|citations|references|notes and references|sources|bibliography|works cited|further reading|external links)$/i;
 
 /** back-matter sections that start folded */
-export const FOLDED_BACK_MATTER = /^(references|notes and references|citations|footnotes|sources|bibliography|works cited|further reading|external links)$/i;
+export const FOLDED_BACK_MATTER =
+  /^(references|notes and references|citations|footnotes|sources|bibliography|works cited|further reading|external links)$/i;
 
 export function backMatterHeadingId(blocks: ArticleBlock[]): string {
   for (const block of blocks) {
-    if (block.type === "heading" && block.heading.level === 2 && BACK_MATTER.test(block.heading.text.trim())) return block.heading.id;
+    if (block.type === "heading" && block.heading.level === 2 && BACK_MATTER.test(block.heading.text.trim()))
+      return block.heading.id;
   }
   return "";
 }
 
 export function foldedBackMatterIds(blocks: ArticleBlock[]): string[] {
   return blocks.flatMap((block) =>
-    block.type === "heading" && block.heading.level === 2 && FOLDED_BACK_MATTER.test(block.heading.text.trim()) ? [block.heading.id] : [],
+    block.type === "heading" && block.heading.level === 2 && FOLDED_BACK_MATTER.test(block.heading.text.trim())
+      ? [block.heading.id]
+      : [],
   );
 }
 
@@ -54,7 +58,9 @@ export function pullQuote(blocks: ArticleBlock[], words: number): { before: numb
   if (sections.length < 4) return null;
   // try the middle section first, then its neighbours outward
   const middle = Math.floor(sections.length / 2);
-  const order = [0, 1, -1, 2, -2].map((step) => middle + step).filter((index) => index > 0 && index < sections.length - 1);
+  const order = [0, 1, -1, 2, -2]
+    .map((step) => middle + step)
+    .filter((index) => index > 0 && index < sections.length - 1);
   for (const index of order) {
     const start = sections[index];
     const end = sections[index + 1];

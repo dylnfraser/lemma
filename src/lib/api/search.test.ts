@@ -6,9 +6,9 @@ const mockFetch = (outcome: Response) => vi.fn<typeof fetch>(async () => outcome
 
 describe("snippetToHtml", () => {
   it("marks matches and escapes everything else", () => {
-    expect(snippetToHtml('The <span class="searchmatch">Enigma</span> &quot;machine&quot; <b>x</b> &lt;script&gt;')).toBe(
-      'The <mark>Enigma</mark> &quot;machine&quot; x &lt;script&gt;',
-    );
+    expect(
+      snippetToHtml('The <span class="searchmatch">Enigma</span> &quot;machine&quot; <b>x</b> &lt;script&gt;'),
+    ).toBe("The <mark>Enigma</mark> &quot;machine&quot; x &lt;script&gt;");
   });
 
   it("drops markup that isn't a match", () => {
@@ -51,7 +51,11 @@ describe("searchFullText", () => {
 describe("fetchPageCards", () => {
   it("keys descriptions and thumbnails by title", async () => {
     const fetcher = mockFetch(
-      json({ query: { pages: [{ title: "Pi", description: "Constant", thumbnail: { source: "//x/pi.png" } }, { title: "Tau" }] } }),
+      json({
+        query: {
+          pages: [{ title: "Pi", description: "Constant", thumbnail: { source: "//x/pi.png" } }, { title: "Tau" }],
+        },
+      }),
     );
     const cards = await fetchPageCards(["Pi", "Tau"], { fetch: fetcher });
     expect(cards.get("Pi")).toEqual({ description: "Constant", thumbnail: "https://x/pi.png" });

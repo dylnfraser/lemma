@@ -10,7 +10,9 @@ const html = (markup: string) => {
 describe("text anchors", () => {
   it("picks the occurrence whose context matches", () => {
     const text = "the cat sat. later the cat ran off.";
-    expect(bestOccurrence(text, { quote: "the cat", prefix: "later ", suffix: " ran" })).toBe(text.lastIndexOf("the cat"));
+    expect(bestOccurrence(text, { quote: "the cat", prefix: "later ", suffix: " ran" })).toBe(
+      text.lastIndexOf("the cat"),
+    );
     expect(bestOccurrence(text, { quote: "the cat", prefix: "", suffix: " sat" })).toBe(0);
     expect(bestOccurrence(text, { quote: "a dog", prefix: "", suffix: "" })).toBe(-1);
   });

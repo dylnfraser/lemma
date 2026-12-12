@@ -1,7 +1,8 @@
 /** Library copy built from reading history. Pure functions, so they're testable without a browser. */
 
 /** Categories that say how Wikipedia files an article, not what it's about. */
-const NOT_A_TOPIC = /\d|living people|births|deaths|articles|pages|wikipedia|stub|disambiguation|redirects|use .* dates|english|lists? of/i;
+const NOT_A_TOPIC =
+  /\d|living people|births|deaths|articles|pages|wikipedia|stub|disambiguation|redirects|use .* dates|english|lists? of/i;
 
 /** The month's most common topic, if it covers at least two articles and a fair share. */
 export function topTopic(reads: readonly { categories: readonly string[] }[]): string | null {
@@ -55,8 +56,8 @@ export function dayGroup(at: number, now = Date.now()): DayGroup {
 /** Clock time today and yesterday, weekday within a week, else the date. */
 export function marginTime(at: number, group: DayGroup): string {
   const date = new Date(at);
-  if (group === "Today" || group === "Yesterday") return date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  if (group === "Today" || group === "Yesterday")
+    return date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   if (group === "Last week") return date.toLocaleDateString("en-GB", { weekday: "short" });
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
-

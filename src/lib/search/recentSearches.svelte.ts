@@ -7,7 +7,9 @@ function read(): string[] {
   if (typeof localStorage === "undefined") return [];
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
-    return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.trim() !== "").slice(0, MAX) : [];
+    return Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === "string" && item.trim() !== "").slice(0, MAX)
+      : [];
   } catch {
     return [];
   }

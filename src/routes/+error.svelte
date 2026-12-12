@@ -18,7 +18,12 @@
 </svelte:head>
 
 <main id="main">
-    <ErrorState {heading} {message} onRetry={isNotFound ? undefined : () => location.reload()} retryLabel="Reload the page">
+    <ErrorState
+        {heading}
+        {message}
+        onRetry={isNotFound ? undefined : () => location.reload()}
+        retryLabel="Reload the page"
+    >
         {#snippet art()}
             <span class="tilted" class:still={!isNotFound}><Logo size={56} /></span>
         {/snippet}

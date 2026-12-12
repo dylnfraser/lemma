@@ -164,7 +164,8 @@ export const library = {
     // read back after assigning: pushing to the literal would bypass the state proxy
     state.stats.months[month] ??= [];
     const reads = state.stats.months[month];
-    if (!reads.some((read) => read.title === entry.title)) reads.push({ title: entry.title, categories: stored.categories ?? [] });
+    if (!reads.some((read) => read.title === entry.title))
+      reads.push({ title: entry.title, categories: stored.categories ?? [] });
     else if (stored.categories) reads.find((read) => read.title === entry.title)!.categories = stored.categories;
     for (const key of Object.keys(state.stats.months).sort().slice(0, -MONTHS_KEPT)) delete state.stats.months[key];
 
@@ -187,7 +188,10 @@ export const library = {
 
   /** Empties the history and reading positions; returns a snapshot for `restoreHistory`. */
   clearHistory(): HistorySnapshot {
-    const snapshot: HistorySnapshot = { history: $state.snapshot(state.history), positions: $state.snapshot(state.positions) };
+    const snapshot: HistorySnapshot = {
+      history: $state.snapshot(state.history),
+      positions: $state.snapshot(state.positions),
+    };
     state.history = [];
     state.positions = {};
     write();
@@ -232,7 +236,12 @@ export const library = {
 
   /** Plain data, for export. */
   snapshot() {
-    return $state.snapshot({ saved: state.saved, history: state.history, positions: state.positions, visits: state.visits });
+    return $state.snapshot({
+      saved: state.saved,
+      history: state.history,
+      positions: state.positions,
+      visits: state.visits,
+    });
   },
 
   /** Saves the article, or unsaves it if it already is; returns whether it's now saved. */

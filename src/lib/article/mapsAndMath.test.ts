@@ -21,7 +21,10 @@ describe("coordinates", () => {
 
   it("only takes the subject's coordinates (title or infobox), not any in the text", () => {
     expect(findArticleCoordinates(html(`<p>${COORD}</p>`))).toBeNull();
-    expect(findArticleCoordinates(html(`<table class="infobox"><tr><td>${COORD}</td></tr></table>`))).toEqual({ lat: 48.858222, lon: 2.2945 });
+    expect(findArticleCoordinates(html(`<table class="infobox"><tr><td>${COORD}</td></tr></table>`))).toEqual({
+      lat: 48.858222,
+      lon: 2.2945,
+    });
   });
 
   it("builds OpenStreetMap links with a marker", () => {
@@ -51,7 +54,9 @@ describe("convertMaps", () => {
   });
 
   it("leaves a map without a known position unlinked", () => {
-    const root = html(`<span class="mw-kartographer-map"><img src="https://maps.wikimedia.org/img/osm-intl,9,a,a,300x300.png"></span>`);
+    const root = html(
+      `<span class="mw-kartographer-map"><img src="https://maps.wikimedia.org/img/osm-intl,9,a,a,300x300.png"></span>`,
+    );
     convertMaps(root, null);
     expect(root.querySelector("span.map-frame img.map-image")).not.toBeNull();
     expect(root.querySelector("a")).toBeNull();
@@ -87,14 +92,23 @@ it("takes the Spoken Wikipedia recording out of the text", () => {
 });
 
 it("collects one link per sister project, in a fixed order", () => {
-  const root = html(`<div class="side-box"><a href="https://en.wikiquote.org/wiki/Special:Search/Douglas_Adams">quotes</a></div>
+  const root =
+    html(`<div class="side-box"><a href="https://en.wikiquote.org/wiki/Special:Search/Douglas_Adams">quotes</a></div>
     <div class="sistersitebox"><a href="/wiki/Portal:Books">portal</a>
       <a href="https://en.wiktionary.org/wiki/Special:Search/Adams">Definitions</a>
       <a href="//commons.wikimedia.org/wiki/Category:Douglas_Adams">Media</a>
       <a href="https://en.wikiquote.org/wiki/Other">again</a></div>`);
   expect(extractSisterLinks(root)).toEqual([
     { project: "Wiktionary", description: "Definitions", url: "https://en.wiktionary.org/wiki/Special:Search/Adams" },
-    { project: "Wikiquote", description: "Quotations", url: "https://en.wikiquote.org/wiki/Special:Search/Douglas_Adams" },
-    { project: "Wikimedia Commons", description: "Media", url: "https://commons.wikimedia.org/wiki/Category:Douglas_Adams" },
+    {
+      project: "Wikiquote",
+      description: "Quotations",
+      url: "https://en.wikiquote.org/wiki/Special:Search/Douglas_Adams",
+    },
+    {
+      project: "Wikimedia Commons",
+      description: "Media",
+      url: "https://commons.wikimedia.org/wiki/Category:Douglas_Adams",
+    },
   ]);
 });

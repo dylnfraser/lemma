@@ -11,6 +11,6 @@
   "main": "cloudflare/worker.js",
   "assets": {
     "directory": "./build",
-    "binding": "ASSETS"
-  }
+    "binding": "ASSETS",
+  },
 }

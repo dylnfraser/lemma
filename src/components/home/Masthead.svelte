@@ -14,7 +14,9 @@
 </script>
 
 <p class="folio">
-    {#if line}<time datetime={iso}>{line.date}</time><span class="dot" aria-hidden="true">·</span><span>{line.edition}</span>{/if}
+    {#if line}<time datetime={iso}>{line.date}</time><span class="dot" aria-hidden="true">·</span><span>
+            {line.edition}
+        </span>{/if}
 </p>
 
 <style>

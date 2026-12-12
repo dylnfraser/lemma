@@ -17,8 +17,12 @@
 
     const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
 
-    const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("en", { granularity: "grapheme" }) : null;
-    const letters = (word: string) => (segmenter ? [...segmenter.segment(word)].map((part) => part.segment) : Array.from(word));
+    const segmenter =
+        typeof Intl !== "undefined" && "Segmenter" in Intl
+            ? new Intl.Segmenter("en", { granularity: "grapheme" })
+            : null;
+    const letters = (word: string) =>
+        segmenter ? [...segmenter.segment(word)].map((part) => part.segment) : Array.from(word);
     const words = $derived(title.split(" "));
 
     function say() {
@@ -44,7 +48,9 @@
             fall();
             return;
         }
-        button?.querySelector(".word-wrap")?.animate([{ scale: 1 }, { scale: 1.035 }, { scale: 1 }], { duration: 260, easing: EASE_SPRING });
+        button
+            ?.querySelector(".word-wrap")
+            ?.animate([{ scale: 1 }, { scale: 1.035 }, { scale: 1 }], { duration: 260, easing: EASE_SPRING });
     }
 
     async function fall() {
@@ -54,7 +60,16 @@
         const floor = Math.min(window.innerHeight - 24, (button?.getBoundingClientRect().bottom ?? 0) + 220);
         const bodies = spans.map((span) => {
             const rect = span.getBoundingClientRect();
-            return { span, x: 0, y: 0, vx: (Math.random() - 0.5) * 3, vy: -2 - Math.random() * 3, r: 0, vr: (Math.random() - 0.5) * 8, limit: floor - rect.bottom };
+            return {
+                span,
+                x: 0,
+                y: 0,
+                vx: (Math.random() - 0.5) * 3,
+                vy: -2 - Math.random() * 3,
+                r: 0,
+                vr: (Math.random() - 0.5) * 8,
+                limit: floor - rect.bottom,
+            };
         });
         const started = performance.now();
         const step = () => {
@@ -99,11 +114,20 @@
 </script>
 
 {#if audio || canSpeak}
-    <button bind:this={button} type="button" class="headword" data-audio={audio} title="Hear it said" onclick={handleClick}>
+    <button
+        bind:this={button}
+        type="button"
+        class="headword"
+        data-audio={audio}
+        title="Hear it said"
+        onclick={handleClick}
+    >
         <span class="word-wrap">
             {#if falling}
                 {#each words as word, w}
-                    {#if w > 0}{" "}{/if}<span class="word">{#each letters(word) as letter}<span class="letter">{letter}</span>{/each}</span>
+                    {#if w > 0}{" "}{/if}<span class="word">
+                        {#each letters(word) as letter}<span class="letter">{letter}</span>{/each}
+                    </span>
                 {/each}
             {:else}
                 {title}

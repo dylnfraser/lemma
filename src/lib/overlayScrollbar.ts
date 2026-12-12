@@ -108,7 +108,10 @@ export function overlayScrollbar(node: HTMLElement, enabled = true) {
     event.stopPropagation();
     const thumbLeft = thumb.getBoundingClientRect().left;
     const direction = event.clientX < thumbLeft ? -1 : 1;
-    node.scrollBy({ left: direction * node.clientWidth * 0.85, behavior: prefersReducedMotion.current ? "instant" : "smooth" });
+    node.scrollBy({
+      left: direction * node.clientWidth * 0.85,
+      behavior: prefersReducedMotion.current ? "instant" : "smooth",
+    });
   }
 
   // a click on the track or thumb shouldn't reach the element's own click handlers (e.g. "click to collapse")

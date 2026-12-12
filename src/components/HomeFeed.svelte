@@ -41,7 +41,10 @@
         fetchFeaturedFeed(new Date(), { signal: controller.signal })
             .then((result) => {
                 feed = result;
-                news = result.news.slice(0, NEWS).map((item) => newsStoryHtml(item.storyHtml)).filter(Boolean);
+                news = result.news
+                    .slice(0, NEWS)
+                    .map((item) => newsStoryHtml(item.storyHtml))
+                    .filter(Boolean);
                 pictureSrc = result.picture ? resizeWikimediaThumb(result.picture.src, PICTURE_WIDTH) : "";
                 onload?.(result);
                 status = "ready";
@@ -79,7 +82,13 @@
                 {/if}
                 {#if leadImage}
                     <a class="lead-image" href={getArticlePath(page.title)} tabindex="-1" aria-hidden="true">
-                        <img src={leadImage.src} alt="" width={leadImage.width} height={leadImage.height} decoding="async" />
+                        <img
+                            src={leadImage.src}
+                            alt=""
+                            width={leadImage.width}
+                            height={leadImage.height}
+                            decoding="async"
+                        />
                     </a>
                 {/if}
                 {#if page.extract}
@@ -87,43 +96,44 @@
                         <p>{page.extract}</p>
                     </div>
                 {/if}
-                <a class="jump" href={getArticlePath(page.title)}>Read the article <span class="arrow" aria-hidden="true">→</span></a>
+                <a class="jump" href={getArticlePath(page.title)}>
+                    Read the article <span class="arrow" aria-hidden="true">→</span>
+                </a>
             </article>
         {/if}
 
         {#if news.length > 0 || onThisDay.length > 0}
             <div class="rail">
-            {#if news.length > 0}
-                <section class="news" aria-labelledby="news-heading">
-                    <h2 id="news-heading" class="section-head">In the news</h2>
-                    <ul>
-                        {#each news as story}
-                            <!-- sanitized and link-rewritten in newsStoryHtml -->
-                            <li>{@html story}</li>
-                        {/each}
-                    </ul>
-                </section>
-            {/if}
+                {#if news.length > 0}
+                    <section class="news" aria-labelledby="news-heading">
+                        <h2 id="news-heading" class="section-head">In the news</h2>
+                        <ul>
+                            {#each news as story}
+                                <!-- sanitized and link-rewritten in newsStoryHtml -->
+                                <li>{@html story}</li>
+                            {/each}
+                        </ul>
+                    </section>
+                {/if}
 
-            {#if onThisDay.length > 0}
-                <section class="on-this-day" aria-labelledby="onthisday-heading">
-                    <h2 id="onthisday-heading" class="section-head">On this day</h2>
-                    <ol>
-                        {#each onThisDay as event}
-                            {@const target = event.pages[0]}
-                            <li>
-                                <span class="year">{event.year}</span>
-                                {#if target}
-                                    <a href={getArticlePath(target.title)}>{event.text}</a>
-                                {:else}
-                                    {event.text}
-                                {/if}
-                            </li>
-                        {/each}
-                    </ol>
-                </section>
-            {/if}
-
+                {#if onThisDay.length > 0}
+                    <section class="on-this-day" aria-labelledby="onthisday-heading">
+                        <h2 id="onthisday-heading" class="section-head">On this day</h2>
+                        <ol>
+                            {#each onThisDay as event}
+                                {@const target = event.pages[0]}
+                                <li>
+                                    <span class="year">{event.year}</span>
+                                    {#if target}
+                                        <a href={getArticlePath(target.title)}>{event.text}</a>
+                                    {:else}
+                                        {event.text}
+                                    {/if}
+                                </li>
+                            {/each}
+                        </ol>
+                    </section>
+                {/if}
             </div>
         {/if}
 
@@ -149,7 +159,9 @@
                 </a>
                 <figcaption>
                     {#if picture.description}<span class="caption">{picture.description}</span>{/if}
-                    {#if picture.artist}<span class="credit">{picture.artist}{picture.license ? `, ${picture.license}` : ""}</span>{/if}
+                    {#if picture.artist}<span class="credit">
+                            {picture.artist}{picture.license ? `, ${picture.license}` : ""}
+                        </span>{/if}
                 </figcaption>
             </figure>
         {/if}

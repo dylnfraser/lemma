@@ -53,10 +53,16 @@
         const to = area.offsetHeight;
         const duration = motion(DURATION.slow);
         if (!duration || from === to) return;
-        area.animate([{ height: `${from}px`, overflow: "clip" }, { height: `${to}px`, overflow: "clip" }], {
-            duration,
-            easing: EASE_OUT,
-        });
+        area.animate(
+            [
+                { height: `${from}px`, overflow: "clip" },
+                { height: `${to}px`, overflow: "clip" },
+            ],
+            {
+                duration,
+                easing: EASE_OUT,
+            },
+        );
     }
 
     /** Animates the visible rows out, then clears. */
@@ -72,13 +78,20 @@
             });
             const STAGGER = 30;
             await Promise.allSettled(
-                rows.slice(0, 14).map((row, i) =>
-                    row.animate([{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 -6px" }], {
-                        duration,
-                        delay: i * STAGGER,
-                        easing: "cubic-bezier(0.4, 0, 1, 1)",
-                        fill: "forwards",
-                    }).finished,
+                rows.slice(0, 14).map(
+                    (row, i) =>
+                        row.animate(
+                            [
+                                { opacity: 1, translate: "0 0" },
+                                { opacity: 0, translate: "0 -6px" },
+                            ],
+                            {
+                                duration,
+                                delay: i * STAGGER,
+                                easing: "cubic-bezier(0.4, 0, 1, 1)",
+                                fill: "forwards",
+                            },
+                        ).finished,
                 ),
             );
             clearing = false;
@@ -87,7 +100,14 @@
         await morphPanel(() => {
             const snapshot = library.clearHistory();
             const articles = `${count} ${count === 1 ? "article" : "articles"}`;
-            cleared = { snapshot, message: pick([`Cleared ${articles}`, `Cleared ${articles} from your history`, `History cleared, ${articles}`]) };
+            cleared = {
+                snapshot,
+                message: pick([
+                    `Cleared ${articles}`,
+                    `Cleared ${articles} from your history`,
+                    `History cleared, ${articles}`,
+                ]),
+            };
         });
         clearTimeout(undoTimer);
         undoTimer = setTimeout(() => (cleared = null), UNDO_MS);
@@ -113,10 +133,19 @@
     // ---------- export ----------
 
     function exportLibrary() {
-        const data = { from: "Lemma", version: 1, exportedAt: new Date().toISOString(), ...library.snapshot(), notes: $state.snapshot(notes.all) };
+        const data = {
+            from: "Lemma",
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            ...library.snapshot(),
+            notes: $state.snapshot(notes.all),
+        };
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
-        const link = Object.assign(document.createElement("a"), { href: url, download: `lemma-library-${new Date().toISOString().slice(0, 10)}.json` });
+        const link = Object.assign(document.createElement("a"), {
+            href: url,
+            download: `lemma-library-${new Date().toISOString().slice(0, 10)}.json`,
+        });
         document.body.append(link);
         link.click();
         link.remove();
@@ -159,7 +188,12 @@
                 <Button variant="quiet" size="sm" onclick={clearHistory}>Clear history</Button>
             {/if}
             {#if hasAnything}
-                <Button variant="quiet" size="sm" onclick={exportLibrary} title="Download your saved articles, history and notes as JSON">
+                <Button
+                    variant="quiet"
+                    size="sm"
+                    onclick={exportLibrary}
+                    title="Download your saved articles, history and notes as JSON"
+                >
                     <Icon name="arrow-down" size="0.9em" /> Export
                 </Button>
             {/if}
@@ -178,9 +212,13 @@
         <div role="tabpanel">
             {#key tab}
                 {#if tab === "saved"}
-                    {#if library.saved.length === 0}<LibraryEmpty kind="saved" />{:else}<SavedCards entries={library.saved} />{/if}
+                    {#if library.saved.length === 0}<LibraryEmpty kind="saved" />{:else}<SavedCards
+                            entries={library.saved}
+                        />{/if}
                 {:else if tab === "history"}
-                    {#if library.history.length === 0}<LibraryEmpty kind="history" />{:else}<HistoryLedger entries={library.history} />{/if}
+                    {#if library.history.length === 0}<LibraryEmpty kind="history" />{:else}<HistoryLedger
+                            entries={library.history}
+                        />{/if}
                 {:else if notes.all.length === 0}
                     <LibraryEmpty kind="notes" />
                 {:else}

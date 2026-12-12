@@ -34,8 +34,12 @@
     onpointermove={onhover}
     onclick={onselect}
 >
-    {#snippet titleContent()}{#each parts as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{/snippet}
-    {#snippet meta()}<kbd class="enter" aria-hidden="true"><Icon name="corner-down-left" size="0.75rem" /></kbd>{/snippet}
+    {#snippet titleContent()}{#each parts as part}{#if part.match}<mark>
+                    {part.text}
+                </mark>{:else}{part.text}{/if}{/each}{/snippet}
+    {#snippet meta()}<kbd class="enter" aria-hidden="true">
+            <Icon name="corner-down-left" size="0.75rem" />
+        </kbd>{/snippet}
 </ListRow>
 
 <style>

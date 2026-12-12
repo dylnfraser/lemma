@@ -12,7 +12,9 @@ export function slidingTabs(node: HTMLElement, _selected: unknown) {
   node.prepend(indicator);
 
   function place() {
-    const tab = node.querySelector<HTMLElement>('[role="tab"][aria-selected="true"], [role="radio"][aria-checked="true"]');
+    const tab = node.querySelector<HTMLElement>(
+      '[role="tab"][aria-selected="true"], [role="radio"][aria-checked="true"]',
+    );
     indicator.hidden = !tab;
     if (!tab) return;
     indicator.style.width = `${tab.offsetWidth}px`;

@@ -19,8 +19,16 @@
     let { sources, assessment = null, claims = [], onJump, expanded = true }: Props = $props();
 
     const RATINGS = {
-        featured: { icon: "star", label: "Featured article", help: "One of Wikipedia's best articles, as judged by its editors" },
-        good: { icon: "badge-check", label: "Good article", help: "Meets Wikipedia's good article criteria, as reviewed by its editors" },
+        featured: {
+            icon: "star",
+            label: "Featured article",
+            help: "One of Wikipedia's best articles, as judged by its editors",
+        },
+        good: {
+            icon: "badge-check",
+            label: "Good article",
+            help: "Meets Wikipedia's good article criteria, as reviewed by its editors",
+        },
     } as const;
 
     // each press goes to the next flagged claim, round and round
@@ -64,21 +72,23 @@
     {#if kinds.length > 1}
         <div class="bar" aria-hidden="true">
             {#each kinds as { kind, count } (kind)}
-                <span class="{kind}" style:flex-grow={count}></span>
+                <span class={kind} style:flex-grow={count}></span>
             {/each}
         </div>
     {/if}
     {#if expanded && kinds.length > 1}
-    <!-- plain elements: the article's own list and paragraph styles would reach a <ul> or <p> in here -->
-    <div class="key" role="list">
-        {#each kinds as { kind, count, percent } (kind)}
-            <span class="item {kind}" role="listitem">
-                <span class="dot" aria-hidden="true"></span>{SOURCE_LABELS[kind]}
-                <span class="count">{count.toLocaleString()} · {percent}</span>
-            </span>
-        {/each}
-    </div>
-    <div class="note">Of {total.toLocaleString()} cited sources, judged from each citation's type and where it links</div>
+        <!-- plain elements: the article's own list and paragraph styles would reach a <ul> or <p> in here -->
+        <div class="key" role="list">
+            {#each kinds as { kind, count, percent } (kind)}
+                <span class="item {kind}" role="listitem">
+                    <span class="dot" aria-hidden="true"></span>{SOURCE_LABELS[kind]}
+                    <span class="count">{count.toLocaleString()} · {percent}</span>
+                </span>
+            {/each}
+        </div>
+        <div class="note">
+            Of {total.toLocaleString()} cited sources, judged from each citation's type and where it links
+        </div>
     {:else}
         <span class="sr-only">{kinds.map(({ kind, percent }) => `${SOURCE_LABELS[kind]} ${percent}`).join(", ")}</span>
     {/if}

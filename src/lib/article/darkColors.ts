@@ -112,7 +112,9 @@ export function markComputedDarkBackgrounds(root: Element) {
   const found: [HTMLElement, Rgb][] = [];
   for (const element of root.querySelectorAll<HTMLElement>("table, caption, tr, th, td, div")) {
     if (element.style.getPropertyValue("--dark-bg") || element.closest(".legend-color")) continue;
-    const match = getComputedStyle(element).backgroundColor.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
+    const match = getComputedStyle(element).backgroundColor.match(
+      /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/,
+    );
     if (!match || (match[4] !== undefined && Number(match[4]) < 0.5)) continue;
     found.push([element, [Number(match[1]), Number(match[2]), Number(match[3])]]);
   }

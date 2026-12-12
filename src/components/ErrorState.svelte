@@ -48,9 +48,13 @@
             const search = await searchFullText(query, { limit: 5, signal: controller.signal });
             const titles = search.results.map((result) => result.title);
             if (search.suggestion && !titles.includes(search.suggestion)) titles.unshift(search.suggestion);
-            const cards = await fetchPageCards(titles.slice(0, 5), { signal: controller.signal }).catch(() => new Map<string, PageCard>());
+            const cards = await fetchPageCards(titles.slice(0, 5), { signal: controller.signal }).catch(
+                () => new Map<string, PageCard>(),
+            );
             spelling = search.suggestion;
-            suggestions = titles.slice(0, 5).map((title) => ({ title, description: "", thumbnail: "", ...cards.get(title) }));
+            suggestions = titles
+                .slice(0, 5)
+                .map((title) => ({ title, description: "", thumbnail: "", ...cards.get(title) }));
         })().catch(() => (suggestions = []));
         return () => controller.abort();
     });
@@ -77,7 +81,12 @@
     {#if art}<div class="art">{@render art()}</div>{/if}
 
     {#if notFound}
-        <PageHeader title={subject!} titleId="error-heading" eyebrow={heading} description="Wikipedia doesn't have a page by that name, yet.">
+        <PageHeader
+            title={subject!}
+            titleId="error-heading"
+            eyebrow={heading}
+            description="Wikipedia doesn't have a page by that name, yet."
+        >
             {#snippet titleContent()}
                 <span class="struck">{subject}<Mark name="strike" class="strike" delay={250} /></span>
             {/snippet}
@@ -160,7 +169,6 @@
         position: relative;
         max-width: var(--measure);
         margin-top: var(--space-5);
-
     }
 
     ul {

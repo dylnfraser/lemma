@@ -69,28 +69,38 @@
 
 <footer class="article-footer">
     <p class="credit">
-        <a href={getWikipediaHistoryUrl(title)} target="_blank" rel="noopener noreferrer"
-            >Written by Wikipedia's editors<span class="sr-only"> (its history, opens in a new tab)</span></a
-        >{#if editors}<span class="shaped">, shaped by {editors.toLocaleString()} people</span>{/if}
+        <a href={getWikipediaHistoryUrl(title)} target="_blank" rel="noopener noreferrer">
+            Written by Wikipedia's editors<span class="sr-only"> (its history, opens in a new tab)</span>
+        </a>{#if editors}<span class="shaped">, shaped by {editors.toLocaleString()} people</span>{/if}
     </p>
 
     <div class="actions">
-        <a class="wikipedia-link with-icon" href={getWikipediaArticleUrl(title)} target="_blank" rel="noopener noreferrer"
-            >Read or edit on Wikipedia<Icon name="arrow-up-right" size="0.85em" /><span class="sr-only">
-                (opens in a new tab)</span
-            ></a
+        <a
+            class="wikipedia-link with-icon"
+            href={getWikipediaArticleUrl(title)}
+            target="_blank"
+            rel="noopener noreferrer"
         >
+            Read or edit on Wikipedia<Icon name="arrow-up-right" size="0.85em" /><span class="sr-only">
+                (opens in a new tab)
+            </span>
+        </a>
         <span class="more">
             {#if languages.length > 0}
                 <ArticleLanguages {languages} />
             {/if}
             {#if coordinates}
-                <a class="action-pill" href={openStreetMapUrl(coordinates, 14)} target="_blank" rel="noopener noreferrer">
+                <a
+                    class="action-pill"
+                    href={openStreetMapUrl(coordinates, 14)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
                     <Icon name="map-pin" size="0.9em" />
                     {Math.abs(coordinates.lat).toFixed(2)}° {coordinates.lat >= 0 ? "N" : "S"},
                     {Math.abs(coordinates.lon).toFixed(2)}° {coordinates.lon >= 0 ? "E" : "W"}<span class="sr-only">
-                        (map, opens in a new tab)</span
-                    >
+                        (map, opens in a new tab)
+                    </span>
                 </a>
             {/if}
             <button type="button" class="action-pill" onclick={() => window.print()}>
@@ -105,12 +115,17 @@
     {#if activity || protection}
         <p class="edited">
             {#if activity}
-                <span>Last edited on <time class="date" datetime={activity.lastEdited.toISOString()}>{lastEditedDate}</time></span>
+                <span>
+                    Last edited on <time class="date" datetime={activity.lastEdited.toISOString()}>
+                        {lastEditedDate}
+                    </time>
+                </span>
                 {#if edits > 0}
-                    <span
-                        >{edits >= 50 ? "50+" : edits} {edits === 1 ? "edit" : "edits"} in the past week{#if activity.editorsThisWeek > 1}&nbsp;by
-                            {activity.editorsThisWeek} editors{/if}</span
-                    >
+                    <span>
+                        {edits >= 50 ? "50+" : edits}
+                        {edits === 1 ? "edit" : "edits"} in the past week{#if activity.editorsThisWeek > 1}&nbsp;by
+                            {activity.editorsThisWeek} editors{/if}
+                    </span>
                 {/if}
             {/if}
             {#if protection}
@@ -120,13 +135,17 @@
     {/if}
 
     <p class="license">
-        Text from the Wikipedia article
-        “<a href={getWikipediaArticleUrl(title)} target="_blank" rel="noopener noreferrer">{title}</a>” by
+        Text from the Wikipedia article “<a
+            href={getWikipediaArticleUrl(title)}
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            {title}
+        </a>” by
         <a href={getWikipediaHistoryUrl(title)} target="_blank" rel="noopener noreferrer">its contributors</a>,
         available under
-        <a href={CC_BY_SA_URL} target="_blank" rel="license noopener noreferrer">CC BY-SA 4.0</a>. Lemma has
-        reformatted it and left out some elements. Images are licensed separately; see each file’s page on Wikipedia for
-        its terms.
+        <a href={CC_BY_SA_URL} target="_blank" rel="license noopener noreferrer">CC BY-SA 4.0</a>. Lemma has reformatted
+        it and left out some elements. Images are licensed separately; see each file’s page on Wikipedia for its terms.
     </p>
 </footer>
 

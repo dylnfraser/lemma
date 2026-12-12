@@ -16,8 +16,10 @@
         return [...byTitle].map(([title, list]) => ({ title, list }));
     });
 
-    const quotePath = (entry: Annotation) => `${getArticlePath(entry.title)}?quote=${encodeURIComponent(entry.quote.slice(0, 300))}`;
-    const marked = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    const quotePath = (entry: Annotation) =>
+        `${getArticlePath(entry.title)}?quote=${encodeURIComponent(entry.quote.slice(0, 300))}`;
+    const marked = (at: number) =>
+        new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 </script>
 
 <div class="book">
@@ -34,7 +36,10 @@
                             <p class="note">{entry.note}</p>
                         {/if}
                         <div class="foot">
-                            <time datetime={new Date(entry.at).toISOString()}>{entry.kind === "note" ? "Noted" : "Highlighted"} {marked(entry.at)}</time>
+                            <time datetime={new Date(entry.at).toISOString()}>
+                                {entry.kind === "note" ? "Noted" : "Highlighted"}
+                                {marked(entry.at)}
+                            </time>
                             <button
                                 type="button"
                                 class="remove"
@@ -73,7 +78,6 @@
             &:hover {
                 color: var(--link-hover);
             }
-
         }
     }
 
@@ -111,7 +115,13 @@
 
         &.highlight .text {
             padding: 0 0.1em;
-            background: linear-gradient(to bottom, transparent 12%, var(--highlighter) 12%, var(--highlighter) 88%, transparent 88%);
+            background: linear-gradient(
+                to bottom,
+                transparent 12%,
+                var(--highlighter) 12%,
+                var(--highlighter) 88%,
+                transparent 88%
+            );
             box-decoration-break: clone;
             -webkit-box-decoration-break: clone;
         }

@@ -135,7 +135,9 @@ async function fetchFeedDay(date: Date, options: RequestOptions): Promise<Featur
       .map((raw) => {
         const page = toPage(raw);
         if (!page || NOT_READING.test(page.title)) return null;
-        const viewHistory = (raw.view_history ?? []).map((day) => day.views).filter((views): views is number => typeof views === "number");
+        const viewHistory = (raw.view_history ?? [])
+          .map((day) => day.views)
+          .filter((views): views is number => typeof views === "number");
         return { ...page, views: raw.views ?? 0, viewHistory };
       })
       .filter((page): page is MostReadPage => page !== null),

@@ -91,7 +91,8 @@ export function holdStills(node: HTMLElement): { destroy: () => void } {
       held.delete(image);
     }
     for (const image of node.querySelectorAll<HTMLImageElement>("img")) {
-      if (held.has(image) || image.classList.contains("stand-in") || !isAnimatedImage(image.currentSrc || image.src)) continue;
+      if (held.has(image) || image.classList.contains("stand-in") || !isAnimatedImage(image.currentSrc || image.src))
+        continue;
       held.set(image, holdStill(image));
     }
   };

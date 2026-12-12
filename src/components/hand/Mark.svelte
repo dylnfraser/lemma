@@ -1,5 +1,6 @@
 <script lang="ts" module>
-    export type MarkName = "swash" | "bracket" | "asterisk" | "dogear" | "arrow" | "tick" | "circle" | "strike" | "corner" | "highlight";
+    export type MarkName =
+        "swash" | "bracket" | "asterisk" | "dogear" | "arrow" | "tick" | "circle" | "strike" | "corner" | "highlight";
 
     type Shape = {
         viewBox: string;
@@ -11,19 +12,45 @@
     };
 
     const SHAPES: Record<MarkName, Shape> = {
-        swash: { viewBox: "0 0 100 12", stretch: true, paths: ["M2 8.6C18 6.2 38 9.6 58 7.6S86 5.3 97 4.3q1.6-.3.3 1.7"] },
+        swash: {
+            viewBox: "0 0 100 12",
+            stretch: true,
+            paths: ["M2 8.6C18 6.2 38 9.6 58 7.6S86 5.3 97 4.3q1.6-.3.3 1.7"],
+        },
         strike: { viewBox: "0 0 100 10", stretch: true, paths: ["M1 6.3C20 5.2 45 6.5 70 5S92 4.6 99.2 3.7"] },
-        bracket: { viewBox: "0 0 12 100", stretch: true, paths: ["M10.2 1.8C5.6 2.2 4.6 4.3 4.7 10.5L4.2 89.8C4.3 96 5.7 97.7 10.6 98.3"] },
-        asterisk: { viewBox: "0 0 24 24", stretch: false, paths: ["M12.4 3.4 11.6 20.5", "M4.3 8.3 19.7 15.3", "M19.3 7.5 4.8 16.4"] },
-        tick: { viewBox: "0 0 24 24", stretch: false, paths: ["M3.4 13.3C5.6 14.7 7.6 16.9 9.4 19.7 12.4 12.8 16.5 7.4 21.3 3.7"] },
+        bracket: {
+            viewBox: "0 0 12 100",
+            stretch: true,
+            paths: ["M10.2 1.8C5.6 2.2 4.6 4.3 4.7 10.5L4.2 89.8C4.3 96 5.7 97.7 10.6 98.3"],
+        },
+        asterisk: {
+            viewBox: "0 0 24 24",
+            stretch: false,
+            paths: ["M12.4 3.4 11.6 20.5", "M4.3 8.3 19.7 15.3", "M19.3 7.5 4.8 16.4"],
+        },
+        tick: {
+            viewBox: "0 0 24 24",
+            stretch: false,
+            paths: ["M3.4 13.3C5.6 14.7 7.6 16.9 9.4 19.7 12.4 12.8 16.5 7.4 21.3 3.7"],
+        },
         circle: {
             viewBox: "0 0 100 40",
             stretch: true,
-            paths: ["M58 4.4C30 2.7 4 8 3.5 20.2 3 32.2 30 37.6 55 36.6 82 35.6 97.6 29 96.6 18.4 95.6 8.4 72 3 39 5.8"],
+            paths: [
+                "M58 4.4C30 2.7 4 8 3.5 20.2 3 32.2 30 37.6 55 36.6 82 35.6 97.6 29 96.6 18.4 95.6 8.4 72 3 39 5.8",
+            ],
         },
         // points right; use `flip` for other directions
-        arrow: { viewBox: "0 0 48 32", stretch: false, paths: ["M3 28.4C10 14.6 23.6 7.8 41.8 7.1", "M35.6 2.6 42.4 7.1 36.6 12.7"] },
-        dogear: { viewBox: "0 0 24 24", stretch: false, paths: ["M13.6 2.6 21.6 10.2", "M13.6 2.6C14 6 13.8 8.6 14.3 10.4 16.8 10 19 10.3 21.6 10.2"] },
+        arrow: {
+            viewBox: "0 0 48 32",
+            stretch: false,
+            paths: ["M3 28.4C10 14.6 23.6 7.8 41.8 7.1", "M35.6 2.6 42.4 7.1 36.6 12.7"],
+        },
+        dogear: {
+            viewBox: "0 0 24 24",
+            stretch: false,
+            paths: ["M13.6 2.6 21.6 10.2", "M13.6 2.6C14 6 13.8 8.6 14.3 10.4 16.8 10 19 10.3 21.6 10.2"],
+        },
         // top left; use `flip` for the others
         corner: { viewBox: "0 0 24 24", stretch: false, paths: ["M3.2 18.3C3 11 3.5 6.6 4.2 4.7 6 3.3 11 3 18.4 3.3"] },
         highlight: {
@@ -87,7 +114,14 @@
     // SSR renders the mark already drawn. On prerendered pages it can flash for a frame before hydration hides it,
     // so use `draw={false}` there or keep it below the fold.
     onMount(() => {
-        if (!draw || prefersReducedMotion.current || alreadyDrawn() || !svg || typeof IntersectionObserver === "undefined") return;
+        if (
+            !draw ||
+            prefersReducedMotion.current ||
+            alreadyDrawn() ||
+            !svg ||
+            typeof IntersectionObserver === "undefined"
+        )
+            return;
         phase = "waiting";
         const observer = new IntersectionObserver(
             (entries) => {

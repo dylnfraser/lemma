@@ -10,7 +10,9 @@ function render(html: string) {
 }
 
 const column = (table: Element, index: number) =>
-  [...table.querySelectorAll("tbody tr")].slice(1).map((row) => (row as HTMLTableRowElement).cells[index]?.textContent?.trim());
+  [...table.querySelectorAll("tbody tr")]
+    .slice(1)
+    .map((row) => (row as HTMLTableRowElement).cells[index]?.textContent?.trim());
 
 describe("sort keys", () => {
   it("reads numbers in common formats", () => {
@@ -81,10 +83,13 @@ it("sorts tables with two-row headers, row headers and merged cells", () => {
   expect(buttons).toEqual(["City", "City proper", "Metro"]);
   const metro = [...table.querySelectorAll<HTMLButtonElement>(".sort-button")][2];
   metro.click();
-  const order = () => [...table.querySelectorAll("tbody tr")].slice(2).map((row) => row.querySelector("th")!.textContent);
+  const order = () =>
+    [...table.querySelectorAll("tbody tr")].slice(2).map((row) => row.querySelector("th")!.textContent);
   expect(order()).toEqual(["Delhi", "Tokyo", "Yokohama"]);
   // the merged "37" was split so both rows keep their value
-  expect([...table.querySelectorAll<HTMLTableRowElement>("tbody tr")].slice(2).map((row) => row.cells[2].textContent)).toEqual(["32", "37", "37"]);
+  expect(
+    [...table.querySelectorAll<HTMLTableRowElement>("tbody tr")].slice(2).map((row) => row.cells[2].textContent),
+  ).toEqual(["32", "37", "37"]);
   [...table.querySelectorAll<HTMLButtonElement>(".sort-button")][1].click();
   expect(order()).toEqual(["Yokohama", "Tokyo", "Delhi"]);
 });
@@ -103,8 +108,9 @@ describe("collapsible content", () => {
   });
 
   it("collapses a div's content block", () => {
-    const div = render(`<div class="mw-collapsible mw-collapsed"><div>Heading</div><div class="mw-collapsible-content">Body</div></div>`)
-      .querySelector(".mw-collapsible")!;
+    const div = render(
+      `<div class="mw-collapsible mw-collapsed"><div>Heading</div><div class="mw-collapsible-content">Body</div></div>`,
+    ).querySelector(".mw-collapsible")!;
     expect(div.querySelector<HTMLElement>(".mw-collapsible-content")!.hidden).toBe(true);
     div.querySelector<HTMLButtonElement>(".collapse-toggle")!.click();
     expect(div.querySelector<HTMLElement>(".mw-collapsible-content")!.hidden).toBe(false);

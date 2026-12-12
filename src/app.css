@@ -18,8 +18,9 @@
     src: url("/font/caveat.woff2") format("woff2");
     font-weight: 400 700;
     font-display: swap;
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+        U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /*
@@ -265,7 +266,8 @@ body *::-webkit-scrollbar-thumb {
 
     /* panels that open over the page (settings, languages, cite, previews, the mobile outline) */
     --shadow-1: 0 1px 2px color-mix(in oklch, var(--shadow-color) 70%, transparent);
-    --shadow-2: 0 1px 2px color-mix(in oklch, var(--shadow-color) 50%, transparent), 0 8px 20px -12px var(--shadow-color);
+    --shadow-2:
+        0 1px 2px color-mix(in oklch, var(--shadow-color) 50%, transparent), 0 8px 20px -12px var(--shadow-color);
     --shadow-3: 0 24px 48px -24px var(--shadow-color);
     --shadow-popover: var(--shadow-2);
 
@@ -500,9 +502,7 @@ a:active {
 
 /* for components that scale or translate on hover */
 :root {
-    --press-transition:
-        scale var(--dur-fast) var(--ease-spring),
-        translate var(--dur-fast) var(--ease-spring);
+    --press-transition: scale var(--dur-fast) var(--ease-spring), translate var(--dur-fast) var(--ease-spring);
 }
 
 button {

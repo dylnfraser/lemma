@@ -39,7 +39,9 @@ it("marks inline backgrounds and bgcolor with a dark counterpart", () => {
 
 describe("lightVariant", () => {
   it("calms glaring colours, keeping hue and lightness", () => {
-    const [, l, c, h] = lightVariant([0, 0, 255])!.match(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/)!.map(Number);
+    const [, l, c, h] = lightVariant([0, 0, 255])!
+      .match(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/)!
+      .map(Number);
     expect(l).toBeCloseTo(0.452, 2);
     expect(c).toBeLessThanOrEqual(0.16);
     expect(h).toBeGreaterThan(250);

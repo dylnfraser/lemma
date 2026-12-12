@@ -30,7 +30,10 @@ type DetailsResponse = {
 const withoutPrefix = (title: string) => title.replace(/^Category:/i, "");
 
 /** One page of a category's members (articles and subcategories), with each article's description and thumbnail. */
-export async function fetchCategory(name: string, { next = null, ...options }: RequestOptions & { next?: string | null } = {}): Promise<CategoryPage> {
+export async function fetchCategory(
+  name: string,
+  { next = null, ...options }: RequestOptions & { next?: string | null } = {},
+): Promise<CategoryPage> {
   const membersUrl = new URL("/w/api.php", WIKIPEDIA_ORIGIN);
   membersUrl.search = new URLSearchParams({
     action: "query",
@@ -69,7 +72,10 @@ export async function fetchCategory(name: string, { next = null, ...options }: R
     try {
       const pages = (await requestJson<DetailsResponse>(detailsUrl, options)).query?.pages ?? [];
       for (const page of pages) {
-        details.set(page.title, { description: page.description ?? "", thumbnail: normalizeProtocol(page.thumbnail?.source ?? "") });
+        details.set(page.title, {
+          description: page.description ?? "",
+          thumbnail: normalizeProtocol(page.thumbnail?.source ?? ""),
+        });
       }
     } catch (error) {
       if (options.signal?.aborted) throw error;
@@ -188,7 +194,8 @@ export async function fetchFile(name: string, options: RequestOptions = {}): Pro
     credit: metadataHtml(metadata.Credit?.value),
     license: metadataText(metadata.LicenseShortName?.value),
     licenseUrl: /^https?:\/\//.test(licenseUrl) ? licenseUrl : "",
-    sourcePage: info.descriptionurl ?? `${WIKIPEDIA_ORIGIN}/wiki/${encodeURIComponent(page.title.replaceAll(" ", "_"))}`,
+    sourcePage:
+      info.descriptionurl ?? `${WIKIPEDIA_ORIGIN}/wiki/${encodeURIComponent(page.title.replaceAll(" ", "_"))}`,
     usedIn: (json.query?.imageusage ?? []).map((usage) => usage.title),
   };
 }

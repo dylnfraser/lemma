@@ -57,7 +57,11 @@ function read(): ReaderSettings {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") ?? {};
     return {
       theme: pick(THEMES, value.theme, DEFAULTS.theme),
-      textSize: pick(TEXT_SIZES.map((_, i) => i), value.textSize, DEFAULTS.textSize),
+      textSize: pick(
+        TEXT_SIZES.map((_, i) => i),
+        value.textSize,
+        DEFAULTS.textSize,
+      ),
       font: pick(BODY_FONTS, value.font, DEFAULTS.font),
       width: pick(LINE_WIDTHS, value.width, DEFAULTS.width),
       citations: pick(CITATION_STYLES, value.citations, DEFAULTS.citations),
@@ -240,7 +244,6 @@ export const settings = {
   setNotes: (notes: MarginNotes) => update({ notes }),
   setSound: (sound: Sound) => update({ sound }),
   /** Steps the text size up (1) or down (-1), within the available sizes. */
-  stepTextSize: (by: 1 | -1) =>
-    update({ textSize: Math.min(Math.max(state.textSize + by, 0), TEXT_SIZES.length - 1) }),
+  stepTextSize: (by: 1 | -1) => update({ textSize: Math.min(Math.max(state.textSize + by, 0), TEXT_SIZES.length - 1) }),
   reset: () => update({ ...DEFAULTS }),
 };

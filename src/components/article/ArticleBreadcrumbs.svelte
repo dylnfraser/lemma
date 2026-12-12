@@ -33,14 +33,18 @@
         const active = byId.get(activeId);
         if (!active) return "";
         if (!isHeadingHiddenByCollapsed(active, collapsedIds)) return active.id;
-        return [...active.ancestorIds].reverse().find((id) => {
-            const ancestor = byId.get(id);
-            return ancestor && !isHeadingHiddenByCollapsed(ancestor, collapsedIds);
-        }) ?? "";
+        return (
+            [...active.ancestorIds].reverse().find((id) => {
+                const ancestor = byId.get(id);
+                return ancestor && !isHeadingHiddenByCollapsed(ancestor, collapsedIds);
+            }) ?? ""
+        );
     });
 
     // The headings showing once any folding settles (rows on their way out don't count).
-    let visibleIds = $derived(headings.filter((heading) => !isHeadingHiddenByCollapsed(heading, collapsedIds)).map((heading) => heading.id));
+    let visibleIds = $derived(
+        headings.filter((heading) => !isHeadingHiddenByCollapsed(heading, collapsedIds)).map((heading) => heading.id),
+    );
 
     // The rows' spacing, measured when sizes change (fonts, text size, folding) rather than on every section change.
     let rows = { top: 0, pitch: 0, height: 0 };
@@ -51,7 +55,11 @@
         // the first row is top-level and so never folds: its spacing is the settled spacing
         else {
             const height = link.offsetHeight;
-            rows = { top: first.offsetTop, pitch: height + (Number.parseFloat(getComputedStyle(first).marginBottom) || 0), height };
+            rows = {
+                top: first.offsetTop,
+                pitch: height + (Number.parseFloat(getComputedStyle(first).marginBottom) || 0),
+                height,
+            };
         }
         placeIndicator();
     }
@@ -134,7 +142,12 @@
                 {#if !isHeadingHiddenByCollapsed(heading, collapsedIds)}
                     {@const collapsed = collapsedIds.has(heading.id)}
                     {@const depth = Math.max(0, Number(heading.tag.slice(1)) - 2)}
-                    <li class="breadcrumb-row" class:nested={depth > 0} style:--depth={depth} transition:fold={{ duration: DURATION.base }}>
+                    <li
+                        class="breadcrumb-row"
+                        class:nested={depth > 0}
+                        style:--depth={depth}
+                        transition:fold={{ duration: DURATION.base }}
+                    >
                         {#if headingHasChildren(heading)}
                             <button
                                 class="breadcrumb-fold"
@@ -155,8 +168,10 @@
                             aria-current={activeId === heading.id ? "location" : undefined}
                             data-marked={markedId === heading.id ? "" : undefined}
                             href="#{encodeURIComponent(heading.id)}"
-                            onclick={(event) => onOpen(heading.id, event)}>{heading.text}</a
+                            onclick={(event) => onOpen(heading.id, event)}
                         >
+                            {heading.text}
+                        </a>
                     </li>
                 {/if}
             {/each}

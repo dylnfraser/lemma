@@ -77,7 +77,6 @@ function readIndicators(indicators: Indicator[]): { assessment?: Assessment; pro
   return { assessment, protection: level };
 }
 
-
 type ParseResponse =
   | {
       parse: {
@@ -141,7 +140,10 @@ export function getWikipediaArticleUrl(title: string): string {
  * Wikipedia is busy (rate limiting, or a gateway briefly down) it waits and tries again a couple of times before giving
  * up with a "busy" error.
  */
-export async function requestJson<T>(url: URL, { fetch: fetcher = fetch, signal, retries = DEFAULT_RETRIES }: RequestOptions): Promise<T> {
+export async function requestJson<T>(
+  url: URL,
+  { fetch: fetcher = fetch, signal, retries = DEFAULT_RETRIES }: RequestOptions,
+): Promise<T> {
   let res: Response;
 
   for (let attempt = 0; ; attempt++) {
@@ -232,7 +234,9 @@ export async function fetchArticle(title: string, options: RequestOptions = {}):
       title: link["*"],
       url: link.url,
     })),
-    categories: (json.parse.categories ?? []).filter((category) => !("hidden" in category)).map((category) => category["*"].replaceAll("_", " ")),
+    categories: (json.parse.categories ?? [])
+      .filter((category) => !("hidden" in category))
+      .map((category) => category["*"].replaceAll("_", " ")),
     disambiguation: properties.some((property) => property.name === "disambiguation"),
     revisionId: json.parse.revid || undefined,
     ...readIndicators(json.parse.indicators ?? []),
@@ -298,7 +302,11 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
  * The article's recent editing, for the header and the attribution footer. The parse API doesn't report it, so this is
  * a separate, best-effort request: any failure (including a caller abort) resolves to null rather than throwing.
  */
-export async function fetchEditActivity(title: string, options: RequestOptions = {}, now = Date.now()): Promise<EditActivity | null> {
+export async function fetchEditActivity(
+  title: string,
+  options: RequestOptions = {},
+  now = Date.now(),
+): Promise<EditActivity | null> {
   const url = new URL("/w/api.php", WIKIPEDIA_ORIGIN);
   url.search = new URLSearchParams({
     action: "query",

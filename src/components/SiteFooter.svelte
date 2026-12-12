@@ -5,7 +5,9 @@
 <footer class="site-footer">
     <p>
         Text from Wikipedia,
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer license">CC BY-SA</a>.
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer license">
+            CC BY-SA
+        </a>.
         {#if page.route.id !== "/about"}
             <span class="sep" aria-hidden="true">·</span>
             <a href="/about">About Lemma</a>
@@ -15,8 +17,8 @@
 
 <style>
     .site-footer {
-        padding: var(--space-7) max(var(--space-6), env(safe-area-inset-right)) calc(var(--space-7) + env(safe-area-inset-bottom))
-            max(var(--space-6), env(safe-area-inset-left));
+        padding: var(--space-7) max(var(--space-6), env(safe-area-inset-right))
+            calc(var(--space-7) + env(safe-area-inset-bottom)) max(var(--space-6), env(safe-area-inset-left));
         text-align: center;
     }
 

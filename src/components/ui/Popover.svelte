@@ -16,10 +16,26 @@
         children: Snippet;
     };
 
-    let { origin, label, role = "dialog", class: className = "", element = $bindable(), children, ...rest }: Props = $props();
+    let {
+        origin,
+        label,
+        role = "dialog",
+        class: className = "",
+        element = $bindable(),
+        children,
+        ...rest
+    }: Props = $props();
 </script>
 
-<div bind:this={element} class={["popover", className]} {role} aria-label={label} style:--pop-origin={origin} {...rest} transition:pop|global>
+<div
+    bind:this={element}
+    class={["popover", className]}
+    {role}
+    aria-label={label}
+    style:--pop-origin={origin}
+    {...rest}
+    transition:pop|global
+>
     {@render children()}
 </div>
 

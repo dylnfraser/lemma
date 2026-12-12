@@ -22,30 +22,124 @@ const NEWS_TYPES = new Set(["news", "magazine", "newspaper"]);
 
 // publishers and indexes of scholarly work, and universities
 const ACADEMIC_HOSTS = [
-  "doi.org", "jstor.org", "ncbi.nlm.nih.gov", "pubmed.gov", "arxiv.org", "biorxiv.org", "medrxiv.org", "ssrn.com",
-  "sciencedirect.com", "springer.com", "wiley.com", "nature.com", "science.org", "tandfonline.com", "cambridge.org",
-  "academic.oup.com", "semanticscholar.org", "plos.org", "frontiersin.org", "mdpi.com", "ieee.org", "acm.org",
-  "sagepub.com", "bmj.com", "thelancet.com", "nejm.org", "cell.com", "pnas.org", "handle.net", "aps.org", "iop.org",
-  "acs.org", "rsc.org", "annualreviews.org", "muse.jhu.edu", "scielo.org", "hathitrust.org",
+  "doi.org",
+  "jstor.org",
+  "ncbi.nlm.nih.gov",
+  "pubmed.gov",
+  "arxiv.org",
+  "biorxiv.org",
+  "medrxiv.org",
+  "ssrn.com",
+  "sciencedirect.com",
+  "springer.com",
+  "wiley.com",
+  "nature.com",
+  "science.org",
+  "tandfonline.com",
+  "cambridge.org",
+  "academic.oup.com",
+  "semanticscholar.org",
+  "plos.org",
+  "frontiersin.org",
+  "mdpi.com",
+  "ieee.org",
+  "acm.org",
+  "sagepub.com",
+  "bmj.com",
+  "thelancet.com",
+  "nejm.org",
+  "cell.com",
+  "pnas.org",
+  "handle.net",
+  "aps.org",
+  "iop.org",
+  "acs.org",
+  "rsc.org",
+  "annualreviews.org",
+  "muse.jhu.edu",
+  "scielo.org",
+  "hathitrust.org",
 ];
 const NEWS_HOSTS = [
-  "nytimes.com", "washingtonpost.com", "theguardian.com", "bbc.co.uk", "bbc.com", "reuters.com", "apnews.com", "cnn.com",
-  "nbcnews.com", "cbsnews.com", "abcnews.go.com", "npr.org", "wsj.com", "ft.com", "bloomberg.com", "economist.com",
-  "latimes.com", "usatoday.com", "independent.co.uk", "telegraph.co.uk", "aljazeera.com", "time.com", "newsweek.com",
-  "politico.com", "politico.eu", "axios.com", "theatlantic.com", "newyorker.com", "foxnews.com", "huffpost.com",
-  "thehill.com", "vox.com", "cbc.ca", "abc.net.au", "smh.com.au", "thetimes.co.uk", "thetimes.com", "dailymail.co.uk",
-  "scmp.com", "japantimes.co.jp", "hindustantimes.com", "indiatimes.com", "thehindu.com", "dw.com", "france24.com",
-  "lemonde.fr", "spiegel.de", "nypost.com", "chicagotribune.com", "bostonglobe.com", "sfchronicle.com", "variety.com",
-  "hollywoodreporter.com", "rollingstone.com", "billboard.com", "espn.com", "skysports.com", "theverge.com",
-  "wired.com", "arstechnica.com", "techcrunch.com", "nationalgeographic.com", "smithsonianmag.com", "irishtimes.com",
-  "straitstimes.com", "theglobeandmail.com", "nzherald.co.nz", "news.sky.com", "euronews.com", "cnbc.com",
+  "nytimes.com",
+  "washingtonpost.com",
+  "theguardian.com",
+  "bbc.co.uk",
+  "bbc.com",
+  "reuters.com",
+  "apnews.com",
+  "cnn.com",
+  "nbcnews.com",
+  "cbsnews.com",
+  "abcnews.go.com",
+  "npr.org",
+  "wsj.com",
+  "ft.com",
+  "bloomberg.com",
+  "economist.com",
+  "latimes.com",
+  "usatoday.com",
+  "independent.co.uk",
+  "telegraph.co.uk",
+  "aljazeera.com",
+  "time.com",
+  "newsweek.com",
+  "politico.com",
+  "politico.eu",
+  "axios.com",
+  "theatlantic.com",
+  "newyorker.com",
+  "foxnews.com",
+  "huffpost.com",
+  "thehill.com",
+  "vox.com",
+  "cbc.ca",
+  "abc.net.au",
+  "smh.com.au",
+  "thetimes.co.uk",
+  "thetimes.com",
+  "dailymail.co.uk",
+  "scmp.com",
+  "japantimes.co.jp",
+  "hindustantimes.com",
+  "indiatimes.com",
+  "thehindu.com",
+  "dw.com",
+  "france24.com",
+  "lemonde.fr",
+  "spiegel.de",
+  "nypost.com",
+  "chicagotribune.com",
+  "bostonglobe.com",
+  "sfchronicle.com",
+  "variety.com",
+  "hollywoodreporter.com",
+  "rollingstone.com",
+  "billboard.com",
+  "espn.com",
+  "skysports.com",
+  "theverge.com",
+  "wired.com",
+  "arstechnica.com",
+  "techcrunch.com",
+  "nationalgeographic.com",
+  "smithsonianmag.com",
+  "irishtimes.com",
+  "straitstimes.com",
+  "theglobeandmail.com",
+  "nzherald.co.nz",
+  "news.sky.com",
+  "euronews.com",
+  "cnbc.com",
 ];
-const GOVERNMENT_HOST = /\.(gov|mil)$|(^|\.)gov\.[a-z]{2}$|(^|\.)gob\.[a-z]{2}$|\.go\.(jp|kr|id|th)$|\.gc\.ca$|\.gouv\.fr$|\.europa\.eu$|\.nic\.in$/;
+const GOVERNMENT_HOST =
+  /\.(gov|mil)$|(^|\.)gov\.[a-z]{2}$|(^|\.)gob\.[a-z]{2}$|\.go\.(jp|kr|id|th)$|\.gc\.ca$|\.gouv\.fr$|\.europa\.eu$|\.nic\.in$/;
 const GOVERNMENT_HOSTS = ["un.org", "who.int", "worldbank.org", "imf.org", "oecd.org", "census.gov", "nasa.gov"];
 const ACADEMIC_HOST = /\.edu$|\.ac\.[a-z]{2}$|\.edu\.[a-z]{2}$/;
 
 /** Whether `host` is `domain` or one of its subdomains. */
-const within = (host: string, domains: string[]) => domains.some((domain) => host === domain || host.endsWith(`.${domain}`));
+const within = (host: string, domains: string[]) =>
+  domains.some((domain) => host === domain || host.endsWith(`.${domain}`));
 
 /** The sites a reference links to (not Wikipedia's own pages). */
 function linkedHosts(scope: Element): string[] {
@@ -84,7 +178,8 @@ export function classifySource(item: Element): SourceKind | null {
   const hosts = linkedHosts(work);
   const has = (kinds: Set<string>) => types.some((type) => kinds.has(type));
 
-  if (has(ACADEMIC_TYPES) || hosts.some((host) => within(host, ACADEMIC_HOSTS) || ACADEMIC_HOST.test(host))) return "academic";
+  if (has(ACADEMIC_TYPES) || hosts.some((host) => within(host, ACADEMIC_HOSTS) || ACADEMIC_HOST.test(host)))
+    return "academic";
   if (has(BOOK_TYPES)) return "book";
   if (has(NEWS_TYPES) || hosts.some((host) => within(host, NEWS_HOSTS))) return "news";
   if (hosts.some((host) => GOVERNMENT_HOST.test(host) || within(host, GOVERNMENT_HOSTS))) return "government";

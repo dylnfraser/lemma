@@ -7,7 +7,12 @@ const heading = (id: string, text: string, level = 2): ArticleBlock => ({
   sectionIds: [],
   heading: { id, text, tag: `H${level}` as "H2", level, parentId: null, childIds: [], ancestorIds: [] },
 });
-const paragraph = (text: string): ArticleBlock => ({ type: "html", kind: "paragraph", sectionIds: [], html: `<p>${text}</p>` });
+const paragraph = (text: string): ArticleBlock => ({
+  type: "html",
+  kind: "paragraph",
+  sectionIds: [],
+  html: `<p>${text}</p>`,
+});
 
 describe("reading helpers", () => {
   it("takes a clean first sentence", () => {
@@ -22,7 +27,9 @@ describe("reading helpers", () => {
       paragraph("Lead."),
       ...["A", "B", "C", "D", "E"].flatMap((name) => [
         heading(name, name),
-        paragraph(`Section ${name} opens with a sentence that is long enough to stand on its own as a quote. More follows.`),
+        paragraph(
+          `Section ${name} opens with a sentence that is long enough to stand on its own as a quote. More follows.`,
+        ),
       ]),
       heading("refs", "References"),
     ];
@@ -33,10 +40,13 @@ describe("reading helpers", () => {
   });
 
   it("folds the long back matter", () => {
-    expect(foldedBackMatterIds([heading("a", "History"), heading("s", "See also"), heading("r", "References"), heading("e", "External links")])).toEqual([
-      "r",
-      "e",
-    ]);
+    expect(
+      foldedBackMatterIds([
+        heading("a", "History"),
+        heading("s", "See also"),
+        heading("r", "References"),
+        heading("e", "External links"),
+      ]),
+    ).toEqual(["r", "e"]);
   });
-
 });

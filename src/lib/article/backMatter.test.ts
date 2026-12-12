@@ -77,13 +77,17 @@ describe("chipIdentifiers", () => {
       `<cite class="citation journal">Reviews. 12 (4): <span class="nowrap">568–</span>591. <a href="/wiki/Bibcode_(identifier)">Bibcode</a>:<a href="https://ui.adsabs.harvard.edu/x">x</a>. <a href="/wiki/Doi_(identifier)">doi</a>:<a href="https://doi.org/y">y</a>. <a href="/wiki/Hdl_(identifier)">hdl</a>:<span class="id-lock-free"><a href="https://hdl.handle.net/z">z</a></span>. <a href="/wiki/ISSN_(identifier)">ISSN</a>&#160;<a href="https://search.worldcat.org/issn/1">1</a>.<span class="reference-accessdate">. Retrieved 1 May 2020</span></cite>`,
     );
     chipIdentifiers(body);
-    expect(text(body.querySelector("cite")!)).toBe("Reviews. 12 (4): 568–591. Retrieved 1 May 2020 BibcodeDOIHandleISSN");
+    expect(text(body.querySelector("cite")!)).toBe(
+      "Reviews. 12 (4): 568–591. Retrieved 1 May 2020 BibcodeDOIHandleISSN",
+    );
   });
 });
 
 describe("markExplanatoryNotes", () => {
   it("moves a note's way back to its end", () => {
-    const body = root(`<ol class="references" data-mw-group="lower-alpha"><li><span class="mw-cite-backlink"><a href="#r">↑</a></span> <span class="reference-text">An aside.</span></li></ol>`);
+    const body = root(
+      `<ol class="references" data-mw-group="lower-alpha"><li><span class="mw-cite-backlink"><a href="#r">↑</a></span> <span class="reference-text">An aside.</span></li></ol>`,
+    );
     markExplanatoryNotes(body);
     const item = body.querySelector("li")!;
     expect(body.querySelector("ol")!.classList.contains("explanatory")).toBe(true);
@@ -109,7 +113,9 @@ describe("See also and External links", () => {
   it("names each external link's site, unless the entry already does", () => {
     const body = root(page);
     markExternalLinks(body);
-    const sites = [...body.querySelectorAll("ul.external-links li")].map((item) => item.querySelector(".site")?.textContent ?? null);
+    const sites = [...body.querySelectorAll("ul.external-links li")].map(
+      (item) => item.querySelector(".site")?.textContent ?? null,
+    );
     expect(sites).toEqual(["nasa.gov", null]);
   });
 });
@@ -121,7 +127,13 @@ describe("markYearLists", () => {
       <li>1926 – Gold Medal of the Royal Astronomical Society</li><li>1929–1930 – Max Planck Medal</li></ul>`);
     markYearLists(body);
     const items = [...body.querySelectorAll("ul.year-list > li")];
-    expect(items.map((item) => item.querySelector(".year")!.textContent)).toEqual(["1921", "1921", "1925", "1926", "1929–1930"]);
+    expect(items.map((item) => item.querySelector(".year")!.textContent)).toEqual([
+      "1921",
+      "1921",
+      "1925",
+      "1926",
+      "1929–1930",
+    ]);
     expect(items[0].querySelector(".year-entry")!.textContent).toBe("Nobel Prize in Physics");
   });
 

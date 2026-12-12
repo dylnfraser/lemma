@@ -7,7 +7,9 @@ const cite = (n: number | string, id = `cite_ref-${n}`) =>
 
 describe("foldCitationPages", () => {
   it("moves a citation's page into the citation and out of the text", () => {
-    const body = root(`Text.${cite(38)}<sup class="reference nowrap"><span title="Page / location: 70">:&#8202;70&#8202;</span></sup> More.`);
+    const body = root(
+      `Text.${cite(38)}<sup class="reference nowrap"><span title="Page / location: 70">:&#8202;70&#8202;</span></sup> More.`,
+    );
     foldCitationPages(body);
     expect(body.querySelectorAll("sup")).toHaveLength(1);
     expect(body.querySelector("sup")!.dataset.at).toBe("Page 70");
@@ -39,7 +41,12 @@ describe("groupCitationRuns", () => {
     expect(link.textContent).toBe("4–7");
     expect(link.getAttribute("href")).toBe("#cite_note-4");
     expect(link.dataset.refs).toBe("cite_note-4 cite_note-5 cite_note-6 cite_note-7");
-    expect([...group.querySelectorAll("span[id]")].map((span) => span.id)).toEqual(["cite_ref-4", "cite_ref-5", "cite_ref-6", "cite_ref-7"]);
+    expect([...group.querySelectorAll("span[id]")].map((span) => span.id)).toEqual([
+      "cite_ref-4",
+      "cite_ref-5",
+      "cite_ref-6",
+      "cite_ref-7",
+    ]);
     // a pair stays as it is
     expect(body.querySelectorAll("sup.reference:not(.citation-group)")).toHaveLength(2);
   });

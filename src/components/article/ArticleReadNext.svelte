@@ -29,10 +29,16 @@
         const to = list.offsetHeight;
         const duration = motion(DURATION.slow);
         if (!duration || from === to) return;
-        list.animate([{ height: `${from}px`, overflow: "clip" }, { height: `${to}px`, overflow: "clip" }], {
-            duration,
-            easing: EASE_OUT,
-        });
+        list.animate(
+            [
+                { height: `${from}px`, overflow: "clip" },
+                { height: `${to}px`, overflow: "clip" },
+            ],
+            {
+                duration,
+                easing: EASE_OUT,
+            },
+        );
     }
 
     let section = $state<HTMLElement>();
@@ -107,7 +113,13 @@
         <h2>Categories</h2>
         <ul class="categories" bind:this={categoryList}>
             {#each shownCategories as category, i (category)}
-                <li in:rise={{ y: 6, delay: revealing ? Math.min((i - CATEGORY_PREVIEW) * 18, 240) : 0, duration: revealing ? DURATION.base : 0 }}>
+                <li
+                    in:rise={{
+                        y: 6,
+                        delay: revealing ? Math.min((i - CATEGORY_PREVIEW) * 18, 240) : 0,
+                        duration: revealing ? DURATION.base : 0,
+                    }}
+                >
                     <a class="chip" href={getCategoryPath(category)}>{category}</a>
                 </li>
             {/each}
@@ -193,7 +205,6 @@
         }
     }
 
-
     img,
     .placeholder {
         flex: none;
@@ -250,7 +261,6 @@
             animation: none;
         }
     }
-
 
     .sisters {
         display: flex;

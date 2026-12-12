@@ -38,7 +38,9 @@
 
     let highlights = $state<{ id: string; lines: Box[]; fresh: boolean; note: boolean; color: HighlightColor }[]>([]);
     // roomy: wide screen and clear of the infobox, so the note gets a bracket and margin text
-    let marginNotes = $state<{ id: string; top: number; height: number; noteTop: number; text: string; roomy: boolean }[]>([]);
+    let marginNotes = $state<
+        { id: string; top: number; height: number; noteTop: number; text: string; roomy: boolean }[]
+    >([]);
     let noteBrackets = $state<{ key: string; top: number; height: number }[]>([]);
     let roomyIds = $derived(new Set(marginNotes.filter((note) => note.roomy).map((note) => note.id)));
     let brackets = $state<{ key: string; top: number; height: number }[]>([]);
@@ -81,7 +83,10 @@
         const origin = body.getBoundingClientRect();
         const own = notes.forArticle(title);
         const shared = quoted.forArticle(title);
-        const anchors: TextAnchor[] = [...own.map((a) => ({ quote: a.quote, prefix: a.prefix ?? "", suffix: a.suffix ?? "" })), ...shared];
+        const anchors: TextAnchor[] = [
+            ...own.map((a) => ({ quote: a.quote, prefix: a.prefix ?? "", suffix: a.suffix ?? "" })),
+            ...shared,
+        ];
         if (quote) anchors.push(quote);
         const ranges = rangesForAnchors(body, anchors);
         liveRanges.clear();
@@ -109,7 +114,14 @@
                 const lines = highlights.find((h) => h.id === annotation.id)?.lines;
                 if (annotation.kind !== "note" || !annotation.note || !lines?.length) return [];
                 const last = lines[lines.length - 1];
-                return [{ id: annotation.id, top: lines[0].top, height: last.top + last.height - lines[0].top, text: annotation.note }];
+                return [
+                    {
+                        id: annotation.id,
+                        top: lines[0].top,
+                        height: last.top + last.height - lines[0].top,
+                        text: annotation.note,
+                    },
+                ];
             })
             .sort((a, b) => a.top - b.top);
 
@@ -199,7 +211,12 @@
             if (!element) return [];
             const rect = element.getBoundingClientRect();
             if (rect.width === 0) return [];
-            const box = { left: rect.left - origin.left, top: rect.top - origin.top, width: rect.width, height: rect.height };
+            const box = {
+                left: rect.left - origin.left,
+                top: rect.top - origin.top,
+                width: rect.width,
+                height: rect.height,
+            };
             return [{ id, box, inMargin: wide && box.top > infoboxBottom }];
         });
 
@@ -285,7 +302,8 @@
             const range = liveRanges.get(highlight.id);
             if (!range) continue;
             for (const rect of range.getClientRects()) {
-                if (x >= rect.left && x <= rect.right && y >= rect.top - 2 && y <= rect.bottom + 2) return { id: highlight.id, rect };
+                if (x >= rect.left && x <= rect.right && y >= rect.top - 2 && y <= rect.bottom + 2)
+                    return { id: highlight.id, rect };
             }
         }
         return null;
@@ -406,8 +424,12 @@
                     style:--i={i}
                     style:--ink="var(--hl-{highlight.color})"
                 >
-                    <path d="M2 6.2C20 3.6 60 4.6 97 3.1 98.6 7 98 12 98.6 16.1 70 17.6 30 15.6 3 17.6 1.6 13 2.6 9 2 6.2Z" />
-                    <path d="M5 4.2C35 3 65 5.6 94.2 4.6 95 8 94.6 11 95.6 14.2 65 15.1 35 13.6 4.6 15.1 4 11 5.6 8 5 4.2Z" />
+                    <path
+                        d="M2 6.2C20 3.6 60 4.6 97 3.1 98.6 7 98 12 98.6 16.1 70 17.6 30 15.6 3 17.6 1.6 13 2.6 9 2 6.2Z"
+                    />
+                    <path
+                        d="M5 4.2C35 3 65 5.6 94.2 4.6 95 8 94.6 11 95.6 14.2 65 15.1 35 13.6 4.6 15.1 4 11 5.6 8 5 4.2Z"
+                    />
                 </svg>
             {/each}
         {/if}
@@ -433,7 +455,14 @@
     {#each highlights as highlight (highlight.id)}
         {#if highlight.note && !roomyIds.has(highlight.id)}
             {#each highlight.lines as line}
-                <svg class="underline" viewBox="0 0 100 6" preserveAspectRatio="none" style:left="{line.left}px" style:top="{line.top + line.height - 3}px" style:width="{line.width}px">
+                <svg
+                    class="underline"
+                    viewBox="0 0 100 6"
+                    preserveAspectRatio="none"
+                    style:left="{line.left}px"
+                    style:top="{line.top + line.height - 3}px"
+                    style:width="{line.width}px"
+                >
                     <path d="M1 3.6C25 2.6 50 4.2 75 3S95 2.8 99 2.4" />
                 </svg>
             {/each}
@@ -453,7 +482,13 @@
     {/each}
 
     {#each flags as flag (flag.id)}
-        <span class="flag-circle" style:left="{flag.box.left - 5}px" style:top="{flag.box.top - 3}px" style:width="{flag.box.width + 10}px" style:height="{flag.box.height + 6}px">
+        <span
+            class="flag-circle"
+            style:left="{flag.box.left - 5}px"
+            style:top="{flag.box.top - 3}px"
+            style:width="{flag.box.width + 10}px"
+            style:height="{flag.box.height + 6}px"
+        >
             <Mark name="circle" id="flag:{title}:{flag.id}" />
         </span>
         {#if flag.inMargin}
@@ -470,7 +505,14 @@
 </div>
 
 {#each marginNotes as note (note.id)}
-    <button type="button" class="margin-note" class:wide={note.roomy} style:top="{note.noteTop}px" onclick={() => openNote(note.id)} aria-label="Your note: {note.text}. Edit">
+    <button
+        type="button"
+        class="margin-note"
+        class:wide={note.roomy}
+        style:top="{note.noteTop}px"
+        onclick={() => openNote(note.id)}
+        aria-label="Your note: {note.text}. Edit"
+    >
         {#if note.roomy}{note.text}{:else}<span aria-hidden="true">✱</span>{/if}
     </button>
 {/each}
@@ -492,8 +534,7 @@
                     event.preventDefault();
                     saveNote();
                 }
-            }}
-        ></textarea>
+            }}></textarea>
         <div class="row">
             <button type="button" class="quiet" onclick={deleteNote}>Delete</button>
             <button type="button" class="primary" onclick={saveNote}>Done</button>

@@ -60,7 +60,11 @@
                 alt={image.alt}
                 width={image.width}
                 height={image.height}
-                imageClass={[image.invertInDarkMode && "invert-dark", image.lightBacking && "light-backing", frozen && "held"]
+                imageClass={[
+                    image.invertInDarkMode && "invert-dark",
+                    image.lightBacking && "light-backing",
+                    frozen && "held",
+                ]
                     .filter(Boolean)
                     .join(" ")}
                 loading={lead ? "eager" : "lazy"}
@@ -81,8 +85,10 @@
                 onclick={() => {
                     playing = !playing;
                     frozen = false;
-                }}>{playing ? "Pause" : "Play"}</button
+                }}
             >
+                {playing ? "Pause" : "Play"}
+            </button>
         {/if}
     </div>
     {#if caption}

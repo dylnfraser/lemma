@@ -28,7 +28,8 @@ afterEach(() => {
 });
 
 const size = (element: HTMLElement, sizes: Record<string, number>) => {
-  for (const [name, value] of Object.entries(sizes)) Object.defineProperty(element, name, { value, configurable: true });
+  for (const [name, value] of Object.entries(sizes))
+    Object.defineProperty(element, name, { value, configurable: true });
 };
 
 /** A strip 250px wide showing a quarter of its 1000px of pictures, with 10px of padding each side. */

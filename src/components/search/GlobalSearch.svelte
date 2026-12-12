@@ -24,7 +24,9 @@
     // (The field's own Tab, taking a suggestion's completion, comes first and claims the press.)
     function handleDialogKeydown(event: KeyboardEvent) {
         if (event.key !== "Tab" || event.defaultPrevented) return;
-        const focusable = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>("input, button, a[href]")].filter(
+        const focusable = [
+            ...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>("input, button, a[href]"),
+        ].filter(
             (element) => !element.matches(":disabled") && element.tabIndex >= 0 && element.getClientRects().length > 0,
         );
         const first = focusable[0];
@@ -61,11 +63,7 @@
 
 {#if searchOverlay.open}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape closes the dialog) -->
-    <div
-        class="overlay"
-        onclick={handleBackdropClick}
-        transition:fade={{ duration: motion(DURATION.base) }}
-    >
+    <div class="overlay" onclick={handleBackdropClick} transition:fade={{ duration: motion(DURATION.base) }}>
         <div
             class="dialog"
             role="dialog"

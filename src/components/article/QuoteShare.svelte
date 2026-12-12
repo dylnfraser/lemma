@@ -53,7 +53,13 @@
     function readSelection() {
         const selection = getSelection();
         const selected = selection?.toString().replace(/\s+/g, " ").trim() ?? "";
-        if (!selection || selection.rangeCount === 0 || selected.length < MIN_CHARS || selected.length > MAX_CHARS || !root) {
+        if (
+            !selection ||
+            selection.rangeCount === 0 ||
+            selected.length < MIN_CHARS ||
+            selected.length > MAX_CHARS ||
+            !root
+        ) {
             hide();
             return;
         }
@@ -128,12 +134,18 @@
             ],
             { duration, easing: EASE_OUT },
         );
-        card.querySelector(".note-form")?.animate([{ opacity: 0, translate: "0 4px" }, { opacity: 1, translate: "0 0" }], {
-            duration,
-            delay: duration * 0.35,
-            easing: EASE_OUT,
-            fill: "backwards",
-        });
+        card.querySelector(".note-form")?.animate(
+            [
+                { opacity: 0, translate: "0 4px" },
+                { opacity: 1, translate: "0 0" },
+            ],
+            {
+                duration,
+                delay: duration * 0.35,
+                easing: EASE_OUT,
+                fill: "backwards",
+            },
+        );
     }
 
     function saveNote() {
@@ -202,8 +214,7 @@
                             event.stopPropagation();
                             hide();
                         }
-                    }}
-                ></textarea>
+                    }}></textarea>
                 <button type="submit">Save</button>
             </form>
         {:else}

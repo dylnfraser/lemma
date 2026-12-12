@@ -160,7 +160,9 @@
                 <span class="skeleton bar" style:--width="14rem"></span>
             {:else}
                 {#if shownQuery !== data.query}
-                    <p class="suggestion">Showing results for <a href={getSearchPath(shownQuery)}><i>{shownQuery}</i></a></p>
+                    <p class="suggestion">
+                        Showing results for <a href={getSearchPath(shownQuery)}><i>{shownQuery}</i></a>
+                    </p>
                     <p class="count">
                         No results for “<b>{data.query}</b>” · {numberFormat.format(total)}
                         {total === 1 ? "result" : "results"} for the suggestion
@@ -207,7 +209,9 @@
                             description={card?.description}
                             thumbnail={card?.thumbnail}
                         >
-                            {#snippet titleContent()}{#each matchParts(result.title, shownQuery) as part}{#if part.match}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{/snippet}
+                            {#snippet titleContent()}{#each matchParts(result.title, shownQuery) as part}{#if part.match}<mark>
+                                            {part.text}
+                                        </mark>{:else}{part.text}{/if}{/each}{/snippet}
                             {#if result.snippet}<span class="snippet">…{@html result.snippet}…</span>{/if}
                             {#snippet meta()}{#if result.wordCount}{numberFormat.format(result.wordCount)} words{/if}{/snippet}
                         </ListRow>
@@ -369,5 +373,4 @@
         height: 0.9rem;
         margin-bottom: var(--space-2);
     }
-
 </style>

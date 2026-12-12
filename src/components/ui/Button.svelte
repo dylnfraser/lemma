@@ -13,15 +13,31 @@
         children: Snippet;
     };
 
-    type Props = Common & ((Omit<HTMLButtonAttributes, "class" | "children"> & { href?: undefined }) | (Omit<HTMLAnchorAttributes, "class" | "children"> & { href: string }));
+    type Props = Common &
+        (
+            | (Omit<HTMLButtonAttributes, "class" | "children"> & { href?: undefined })
+            | (Omit<HTMLAnchorAttributes, "class" | "children"> & { href: string })
+        );
 
     let { variant = "outlined", size = "md", class: className = "", href, children, ...rest }: Props = $props();
 </script>
 
 {#if href !== undefined}
-    <a {href} class={["button", variant, size, className]} {...rest as Omit<HTMLAnchorAttributes, "class" | "children">}>{@render children()}</a>
+    <a
+        {href}
+        class={["button", variant, size, className]}
+        {...rest as Omit<HTMLAnchorAttributes, "class" | "children">}
+    >
+        {@render children()}
+    </a>
 {:else}
-    <button type="button" class={["button", variant, size, className]} {...rest as Omit<HTMLButtonAttributes, "class" | "children">}>{@render children()}</button>
+    <button
+        type="button"
+        class={["button", variant, size, className]}
+        {...rest as Omit<HTMLButtonAttributes, "class" | "children">}
+    >
+        {@render children()}
+    </button>
 {/if}
 
 <style>

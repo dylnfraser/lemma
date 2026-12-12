@@ -54,7 +54,10 @@ function navboxTopics(navbox: Element): RelatedTopics | null {
     // inside a subgroup, prefix the parent group's label ("Works › Novels")
     const parentRow = list.closest(".navbox-subgroup")?.closest("tr");
     const parentLabel = parentRow?.querySelector(":scope > th.navbox-group")?.innerHTML.trim() ?? "";
-    groups.push({ label: parentLabel && label ? `${parentLabel} › ${label}` : label || parentLabel, html: list.innerHTML.trim() });
+    groups.push({
+      label: parentLabel && label ? `${parentLabel} › ${label}` : label || parentLabel,
+      html: list.innerHTML.trim(),
+    });
   }
   if (!title && groups.length === 0) return null;
   return { title: title || "Related", groups };
@@ -66,7 +69,8 @@ function pushCellGroups(cell: Element, label: string, groups: RelatedTopics["gro
   for (const block of blocks) {
     const title = block.querySelector(".hidden-title, .sidebar-list-title");
     const content = block.querySelector(".hidden-content, .sidebar-list-content");
-    if (content && textOf(content)) groups.push({ label: title?.innerHTML.trim() ?? label, html: content.innerHTML.trim() });
+    if (content && textOf(content))
+      groups.push({ label: title?.innerHTML.trim() ?? label, html: content.innerHTML.trim() });
     block.remove();
   }
   if (textOf(cell)) groups.push({ label: blocks.length ? "" : label, html: cell.innerHTML.trim() });
@@ -75,7 +79,9 @@ function pushCellGroups(cell: Element, label: string, groups: RelatedTopics["gro
 function sidebarTopics(sidebar: Element): RelatedTopics | null {
   // titles come in several layouts (plain, with a pretitle, a person's portrait table); keep their text and links
   const pretitle = textAndLinks(sidebar.querySelector(".sidebar-pretitle"));
-  const titleHtml = textAndLinks(sidebar.querySelector(".sidebar-title, .sidebar-title-with-pretitle, .sidebar-person-title"));
+  const titleHtml = textAndLinks(
+    sidebar.querySelector(".sidebar-title, .sidebar-title-with-pretitle, .sidebar-person-title"),
+  );
   const title = [pretitle, titleHtml].filter(Boolean).join(" ");
 
   const groups: RelatedTopics["groups"] = [];
@@ -106,7 +112,9 @@ export function extractRelatedTopics(root: Element): RelatedTopics[] {
     (box) =>
       !box.closest(".infobox") &&
       !box.matches(".authority-control") &&
-      (box.matches("table.sidebar") ? !box.parentElement?.closest(".navbox, table.sidebar") : !box.querySelector(".navbox")),
+      (box.matches("table.sidebar")
+        ? !box.parentElement?.closest(".navbox, table.sidebar")
+        : !box.querySelector(".navbox")),
   );
   for (const box of boxes) {
     const copy = box.cloneNode(true) as Element;
@@ -243,12 +251,16 @@ export function extractSpokenAudio(root: Element): SpokenAudio | null {
   box.remove();
 
   const sources = [...box.querySelectorAll("audio source")]
-    .map((source) => ({ src: normalizeProtocol(source.getAttribute("src") ?? ""), type: source.getAttribute("type") ?? "" }))
+    .map((source) => ({
+      src: normalizeProtocol(source.getAttribute("src") ?? ""),
+      type: source.getAttribute("type") ?? "",
+    }))
     .filter((source) => /^https:\/\//.test(source.src));
   if (sources.length === 0) return null;
 
   const minutes = Number.parseInt(textOf(box.querySelector(".duration .min")), 10);
-  const recorded = textOf(box.querySelector(".spoken-wikipedia-disclaimer")).match(/dated\s+(.+?)(?:\s*\(|,|$)/)?.[1] ?? "";
+  const recorded =
+    textOf(box.querySelector(".spoken-wikipedia-disclaimer")).match(/dated\s+(.+?)(?:\s*\(|,|$)/)?.[1] ?? "";
   return { sources, minutes: Number.isFinite(minutes) ? minutes : null, recorded: recorded.trim() };
 }
 

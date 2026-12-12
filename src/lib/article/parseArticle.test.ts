@@ -18,7 +18,10 @@ const htmlBlocks = (article: ParsedArticle) =>
   article.blocks.filter((block): block is HtmlBlock => block.type === "html");
 const imageBlocks = (article: ParsedArticle) =>
   article.blocks.filter((block): block is ImagesBlock => block.type === "images");
-const allHtml = (article: ParsedArticle) => htmlBlocks(article).map((block) => block.html).join("\n");
+const allHtml = (article: ParsedArticle) =>
+  htmlBlocks(article)
+    .map((block) => block.html)
+    .join("\n");
 
 describe("parseArticle", () => {
   const article = parse(ORDINARY_ARTICLE);
@@ -44,7 +47,9 @@ describe("parseArticle", () => {
     expect(html).not.toContain("Navigation box paragraph");
     expect(htmlBlocks(article).find((block) => block.kind === "hatnote")?.html).toContain("For other uses");
     // the layout table is unwrapped: its paragraph becomes an ordinary block
-    expect(htmlBlocks(article).some((block) => block.kind === "paragraph" && block.html.includes("Layout table paragraph"))).toBe(true);
+    expect(
+      htmlBlocks(article).some((block) => block.kind === "paragraph" && block.html.includes("Layout table paragraph")),
+    ).toBe(true);
     expect(html).not.toContain('class="multicol"');
     expect(html).not.toContain("Mathematical constant</div>");
     expect(html).not.toContain("mw-empty-elt");
@@ -111,10 +116,14 @@ describe("parseArticle", () => {
     // categories have their own page in Lemma
     expect(html).toContain('href="/category/Real_numbers"');
     expect(html).toContain('href="https://en.wikipedia.org/wiki/Help:IPA"');
-    expect(html).toMatch(/<a href="https:\/\/www\.example\.com\/pi" class="external text" target="_blank" rel="noopener noreferrer">/);
+    expect(html).toMatch(
+      /<a href="https:\/\/www\.example\.com\/pi" class="external text" target="_blank" rel="noopener noreferrer">/,
+    );
     expect(html).toContain('href="https://fr.wikipedia.org/wiki/Pi"');
     // Wikipedia's own non-article pages open in a new tab without the external-site marker.
-    expect(html).toMatch(/<a href="https:\/\/en\.wikipedia\.org\/wiki\/Help:IPA" target="_blank" rel="noopener noreferrer">/);
+    expect(html).toMatch(
+      /<a href="https:\/\/en\.wikipedia\.org\/wiki\/Help:IPA" target="_blank" rel="noopener noreferrer">/,
+    );
     expect(html).toContain('href="#cite_note-1"');
   });
 
@@ -247,7 +256,9 @@ describe("parseArticle infobox", () => {
     const html = infobox!.rows.map(rowHtml).join("");
     expect(html).not.toContain("mw-file-description");
     expect(infobox!.images.map((image) => image.alt)).toEqual(["Flag", "Globe"]);
-    expect(html).toContain('<button type="button" class="zoom-image" data-lightbox-index="0" aria-label="View full screen: Flag">');
+    expect(html).toContain(
+      '<button type="button" class="zoom-image" data-lightbox-index="0" aria-label="View full screen: Flag">',
+    );
     expect(html).toContain('data-lightbox-index="1"');
     // the 16px coordinates icon is an inline icon, not a viewer image
     expect(html).toMatch(/Coords\.svg[^>]*class="inline-icon"|class="inline-icon"[^>]*Coords\.svg/);
@@ -259,7 +270,9 @@ describe("parseArticle infobox", () => {
     expect(languages).toContain("Belarusian");
     expect(languages).not.toContain("<details");
 
-    expect(rowHtml(dataRow("Cities"))).toContain('<details class="collapsible-details"><summary>Major cities (7)</summary>');
+    expect(rowHtml(dataRow("Cities"))).toContain(
+      '<details class="collapsible-details"><summary>Major cities (7)</summary>',
+    );
   });
 
   it("reads preceded-by / succeeded-by blocks into flag + name entries", () => {
@@ -272,7 +285,9 @@ describe("parseArticle infobox", () => {
     ]);
     expect(succession.before[0].icon).toContain("Flag_A.svg");
     // the flag sits after the name on this side in Wikipedia's markup; it's still picked up as the icon
-    expect(succession.after).toEqual([{ icon: expect.stringContaining("Flag_C.svg"), html: '<a href="/wiki/Soviet_Union">Soviet Union</a>' }]);
+    expect(succession.after).toEqual([
+      { icon: expect.stringContaining("Flag_C.svg"), html: '<a href="/wiki/Soviet_Union">Soviet Union</a>' },
+    ]);
   });
 
   it("marks bulleted rows as sub-rows and drops the bullet", () => {
@@ -324,7 +339,8 @@ describe("parseArticle edit affordances", () => {
 
 describe("parseArticle images", () => {
   const article = parse(GALLERY_ARTICLE, "Bridges");
-  const imageGroup = (alt: string) => imageBlocks(article).find((block) => block.images.some((image) => image.alt === alt))!;
+  const imageGroup = (alt: string) =>
+    imageBlocks(article).find((block) => block.images.some((image) => image.alt === alt))!;
   const gallery = imageGroup("A stone bridge");
 
   it("turns galleries into their own image group (a fan), captioned by their gallery text", () => {
@@ -348,7 +364,6 @@ describe("parseArticle images", () => {
     expect(graph.lightBacking).toBe(false);
     expect(gallery.images.map((image) => image.lightBacking)).toEqual([false, true]);
   });
-
 });
 
 describe("parseArticle legends", () => {
@@ -374,7 +389,9 @@ describe("parseArticle extras", () => {
 
   it("turns pronunciation widgets into play buttons", () => {
     const paragraph = blocksOf("paragraph")[0].html;
-    expect(paragraph).toContain('<button type="button" class="pronounce" data-audio="https://upload.wikimedia.org/topic.ogg.mp3"');
+    expect(paragraph).toContain(
+      '<button type="button" class="pronounce" data-audio="https://upload.wikimedia.org/topic.ogg.mp3"',
+    );
     expect(paragraph).not.toContain("ext-phonos");
   });
 
@@ -467,11 +484,15 @@ describe("parseArticle extras", () => {
     );
     expect(mixed.blocks.map((block) => (block.type === "html" ? block.kind : block.type))).toEqual(["images", "media"]);
     expect(imageBlocks(mixed)[0].images[0].caption).toBe("A still");
-    expect(htmlBlocks(mixed).find((block) => block.kind === "media")?.html).toContain("<figcaption>The clip</figcaption>");
+    expect(htmlBlocks(mixed).find((block) => block.kind === "media")?.html).toContain(
+      "<figcaption>The clip</figcaption>",
+    );
   });
 
   it("keeps TemplateStyles scoped to the article, minus restyled parts, once each", () => {
-    expect(article.styles).toContain(".mw-parser-output .quotebox{border:1px solid var(--border-color-base,#a2a9b1);padding:6px}");
+    expect(article.styles).toContain(
+      ".mw-parser-output .quotebox{border:1px solid var(--border-color-base,#a2a9b1);padding:6px}",
+    );
     expect(article.styles).toContain("@media screen{.mw-parser-output .chess-board td{width:24px}}");
     expect(article.styles).not.toContain("infobox");
     expect(article.styles).not.toContain("hatnote");
@@ -504,9 +525,14 @@ describe("parseArticle image sizes", () => {
 
 it("marks only citations that directly follow another", () => {
   const root = document.createElement("div");
-  root.innerHTML = '<p>a.<sup class="reference">1</sup> b,<sup class="reference">2</sup><sup class="reference">3</sup></p>';
+  root.innerHTML =
+    '<p>a.<sup class="reference">1</sup> b,<sup class="reference">2</sup><sup class="reference">3</sup></p>';
   markCitationRuns(root);
-  expect([...root.querySelectorAll("sup")].map((sup) => sup.classList.contains("follows-citation"))).toEqual([false, false, true]);
+  expect([...root.querySelectorAll("sup")].map((sup) => sup.classList.contains("follows-citation"))).toEqual([
+    false,
+    false,
+    true,
+  ]);
 });
 
 it("marks no-wrap runs that contain no-wrap groups", () => {

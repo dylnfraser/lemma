@@ -25,7 +25,10 @@
             if (group === "Earlier") {
                 const date = new Date(entry.at);
                 key = `${date.getFullYear()}-${date.getMonth()}`;
-                label = date.toLocaleDateString("en-GB", { month: "long", year: date.getFullYear() === thisYear ? undefined : "numeric" });
+                label = date.toLocaleDateString("en-GB", {
+                    month: "long",
+                    year: date.getFullYear() === thisYear ? undefined : "numeric",
+                });
             }
             const last = out.at(-1);
             if (last?.key === key) last.entries.push(entry);
@@ -51,16 +54,25 @@
                     {@const position = library.position(entry.title)}
                     {@const finished = library.isFinished(entry.title)}
                     <li out:fold>
-                        <time class="margin" datetime={new Date(entry.at).toISOString()}>{marginTime(entry.at, section.group)}</time>
+                        <time class="margin" datetime={new Date(entry.at).toISOString()}>
+                            {marginTime(entry.at, section.group)}
+                        </time>
                         <ListRow
                             class="row"
                             href={getArticlePath(entry.title)}
                             title={entry.title}
                             description={entry.description}
-                            thumbnail={entry.thumbnail ? resizeWikimediaThumb(entry.thumbnail, LIBRARY_THUMB_WIDTH) : ""}
+                            thumbnail={entry.thumbnail
+                                ? resizeWikimediaThumb(entry.thumbnail, LIBRARY_THUMB_WIDTH)
+                                : ""}
                         >
                             {#snippet titleContent()}
-                                {entry.title}{#if finished}<Mark name="tick" class="ledger-tick" label="Finished" draw={false} />{/if}
+                                {entry.title}{#if finished}<Mark
+                                        name="tick"
+                                        class="ledger-tick"
+                                        label="Finished"
+                                        draw={false}
+                                    />{/if}
                             {/snippet}
                             {#if position && !finished && position.progress >= 0.03 && position.progress < FINISHED_PROGRESS}
                                 <span class="progress" title="{Math.round(position.progress * 100)}% read">

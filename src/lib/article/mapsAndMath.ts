@@ -92,13 +92,15 @@ const MATH_RENDER_PREFIX = "https://wikimedia.org/api/rest_v1/media/math/render/
  * match the prose around them in light and dark mode. (The renderer allows cross-origin use, which masks need.)
  */
 export function tintMath(root: Element) {
-  root.querySelectorAll<HTMLImageElement>("img.mwe-math-fallback-image-inline, img.mwe-math-fallback-image-display").forEach((image) => {
-    const src = image.getAttribute("src") ?? "";
-    if (!src.startsWith(MATH_RENDER_PREFIX) || !/^[\w/:.-]+$/.test(src)) return;
-    image.classList.remove("mw-invert", "skin-invert");
-    image.classList.add("math-tinted");
-    // the mask fetches it in CORS mode; the image asking the same way lets the two share one download
-    image.setAttribute("crossorigin", "anonymous");
-    image.style.setProperty("--math-src", `url("${src}")`);
-  });
+  root
+    .querySelectorAll<HTMLImageElement>("img.mwe-math-fallback-image-inline, img.mwe-math-fallback-image-display")
+    .forEach((image) => {
+      const src = image.getAttribute("src") ?? "";
+      if (!src.startsWith(MATH_RENDER_PREFIX) || !/^[\w/:.-]+$/.test(src)) return;
+      image.classList.remove("mw-invert", "skin-invert");
+      image.classList.add("math-tinted");
+      // the mask fetches it in CORS mode; the image asking the same way lets the two share one download
+      image.setAttribute("crossorigin", "anonymous");
+      image.style.setProperty("--math-src", `url("${src}")`);
+    });
 }

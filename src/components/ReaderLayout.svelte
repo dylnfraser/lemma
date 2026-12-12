@@ -33,7 +33,12 @@
             const style = getComputedStyle(reader);
             const px = (property: string) => Number.parseFloat(property) || 0;
             const side =
-                (reader.clientWidth - px(style.paddingLeft) - px(style.paddingRight) - px(style.getPropertyValue("--measure-px")) - 2 * px(style.columnGap)) / 2;
+                (reader.clientWidth -
+                    px(style.paddingLeft) -
+                    px(style.paddingRight) -
+                    px(style.getPropertyValue("--measure-px")) -
+                    2 * px(style.columnGap)) /
+                2;
             const rem = px(getComputedStyle(document.documentElement).fontSize);
             layout.infoboxInMargin = side >= MARGIN_INFOBOX_REM * rem;
         };
@@ -140,7 +145,8 @@
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, var(--measure)) minmax(0, 1fr);
         column-gap: var(--gap);
-        padding: calc(var(--nav-height) + 2rem) max(var(--pad), env(safe-area-inset-right)) 40vh max(var(--pad), env(safe-area-inset-left));
+        padding: calc(var(--nav-height) + 2rem) max(var(--pad), env(safe-area-inset-right)) 40vh
+            max(var(--pad), env(safe-area-inset-left));
         line-height: var(--leading);
         /* Last-resort guard: stray wide content must never widen the page (and the mobile viewport) itself. */
         overflow-x: clip;
@@ -241,7 +247,6 @@
             border: none;
             /* the page veiled in its own colour, as behind the shortcuts sheet, so it reads in dark mode too */
             background: color-mix(in oklch, var(--page-bg) 55%, transparent);
-
         }
 
         .outline-toggle {

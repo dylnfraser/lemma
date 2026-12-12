@@ -19,7 +19,18 @@
         class?: string;
     };
 
-    let { text, mark, markPosition = "after", markFlip, id, tilt, as = "span", announce = false, class: className = "", ...rest }: Props = $props();
+    let {
+        text,
+        mark,
+        markPosition = "after",
+        markFlip,
+        id,
+        tilt,
+        as = "span",
+        announce = false,
+        class: className = "",
+        ...rest
+    }: Props = $props();
 
     const angle = $derived(tilt ?? Math.round(seededBetween(text, -1.5, 1.5) * 10) / 10);
 </script>

@@ -21,7 +21,8 @@ export function foldCitationPages(root: HTMLElement) {
   for (const marker of root.querySelectorAll<HTMLElement>("sup.reference")) {
     if (marker.querySelector("a")) continue;
     const citation = marker.previousSibling;
-    if (!(citation instanceof HTMLElement) || !citation.matches("sup.reference") || !citation.querySelector("a")) continue;
+    if (!(citation instanceof HTMLElement) || !citation.matches("sup.reference") || !citation.querySelector("a"))
+      continue;
     const label = pageLabel(marker.querySelector("[title]")?.getAttribute("title") ?? "", marker.textContent ?? "");
     if (label) citation.dataset.at = label;
     marker.remove();

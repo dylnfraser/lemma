@@ -19,11 +19,36 @@
 
     const PIPS: Record<number, [number, number][]> = {
         1: [[12, 12]],
-        2: [[8, 8], [16, 16]],
-        3: [[7.5, 7.5], [12, 12], [16.5, 16.5]],
-        4: [[8, 8], [16, 8], [8, 16], [16, 16]],
-        5: [[7.5, 7.5], [16.5, 7.5], [12, 12], [7.5, 16.5], [16.5, 16.5]],
-        6: [[8, 7], [16, 7], [8, 12], [16, 12], [8, 17], [16, 17]],
+        2: [
+            [8, 8],
+            [16, 16],
+        ],
+        3: [
+            [7.5, 7.5],
+            [12, 12],
+            [16.5, 16.5],
+        ],
+        4: [
+            [8, 8],
+            [16, 8],
+            [8, 16],
+            [16, 16],
+        ],
+        5: [
+            [7.5, 7.5],
+            [16.5, 7.5],
+            [12, 12],
+            [7.5, 16.5],
+            [16.5, 16.5],
+        ],
+        6: [
+            [8, 7],
+            [16, 7],
+            [8, 12],
+            [16, 12],
+            [8, 17],
+            [16, 17],
+        ],
     };
     let face = $state(5);
     let rolling = $state(false);
@@ -77,7 +102,14 @@
     onclick={openRandom}
     onpointerenter={rollOnHover}
 >
-    <svg class="die" class:rolling onanimationend={(event) => event.target === event.currentTarget && (rolling = false)} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg
+        class="die"
+        class:rolling
+        onanimationend={(event) => event.target === event.currentTarget && (rolling = false)}
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+    >
         <rect x="2.5" y="2.5" width="19" height="19" rx="4.5" stroke="currentColor" stroke-width="1.75" />
         <g class="pips">
             {#each PIPS[face] as [cx, cy]}

@@ -41,14 +41,7 @@ import {
   isFoldableHeadingLevel,
   mayHaveTransparency,
 } from "./articleUtils";
-import type {
-  ArticleBlock,
-  ArticleHeading,
-  ArticleImage,
-  HtmlBlockKind,
-  ImagesBlock,
-  ParsedArticle,
-} from "./types";
+import type { ArticleBlock, ArticleHeading, ArticleImage, HtmlBlockKind, ImagesBlock, ParsedArticle } from "./types";
 
 const WORDS_PER_MINUTE = 230;
 const BLOCK_SELECTOR =
@@ -124,7 +117,10 @@ function markInlineIcons(root: HTMLElement) {
 }
 
 function isInvertedInDarkMode(image: HTMLImageElement): boolean {
-  return image.matches(".mw-invert, .skin-invert") || !!image.closest("figure")?.matches(".skin-invert-image, .mw-invert-image");
+  return (
+    image.matches(".mw-invert, .skin-invert") ||
+    !!image.closest("figure")?.matches(".skin-invert-image, .mw-invert-image")
+  );
 }
 
 /** Tags images that may be see-through (diagrams, maps) so dark mode can put a light sheet behind them. */
@@ -335,7 +331,8 @@ function* parseStages(pageContent: WikipediaPageContent): Generator<void, Parsed
   const galleryBlocks = new Set<ImagesBlock>();
   // Elements already turned into a block whole; anything inside them is skipped.
   const consumed: Element[] = [];
-  const insideConsumed = (element: Element) => consumed.some((container) => container !== element && container.contains(element));
+  const insideConsumed = (element: Element) =>
+    consumed.some((container) => container !== element && container.contains(element));
 
   const blocks: ArticleBlock[] = [];
   const headings: ArticleHeading[] = [];
@@ -449,7 +446,8 @@ function* parseStages(pageContent: WikipediaPageContent): Generator<void, Parsed
 
       if (kind !== "references") {
         links += countLinks(element);
-        if (kind !== "table" && kind !== "hatnote" && kind !== "bibliography") words += countWords(element.textContent ?? "");
+        if (kind !== "table" && kind !== "hatnote" && kind !== "bibliography")
+          words += countWords(element.textContent ?? "");
       }
     }
   }

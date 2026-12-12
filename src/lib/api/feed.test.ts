@@ -32,7 +32,10 @@ describe("fetchFeaturedFeed", () => {
         mostread: {
           articles: [
             page("Main Page"),
-            page("Kim Jong Un", { views: 321, view_history: [{ date: "a", views: 100 }, { date: "b" }, { date: "c", views: 321 }] }),
+            page("Kim Jong Un", {
+              views: 321,
+              view_history: [{ date: "a", views: 100 }, { date: "b" }, { date: "c", views: 321 }],
+            }),
             page("Special:Search"),
           ],
         },
@@ -62,7 +65,9 @@ describe("fetchFeaturedFeed", () => {
   });
 
   it("keeps the featured article's full-size image", async () => {
-    const tfa = page("Hongwu Emperor", { originalimage: { source: "//upload.wikimedia.org/full.jpg", width: 2000, height: 1500 } });
+    const tfa = page("Hongwu Emperor", {
+      originalimage: { source: "//upload.wikimedia.org/full.jpg", width: 2000, height: 1500 },
+    });
     const feed = await fetchFeaturedFeed(new Date(2026, 9, 3), {
       fetch: mockFetch(json({ tfa, image: {}, mostread: { articles: [page("A", { views: 1 })] } })),
     });

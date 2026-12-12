@@ -42,7 +42,9 @@ describe("fetchArticle", () => {
   // download up if the two URLs are identical
   it("asks for exactly the URL app.html starts downloading early", async () => {
     const html = readFileSync("src/app.html", "utf8");
-    const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]).find((body) => body.includes(`"preload"`));
+    const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+      .map((match) => match[1])
+      .find((body) => body.includes(`"preload"`));
     expect(script).toBeDefined();
 
     const preloaded = (path: string) => {
@@ -163,19 +165,28 @@ describe("fetchEditActivity: last edited", () => {
   });
 
   it("resolves to null instead of throwing", async () => {
-    await expect(fetchEditActivity("A", { fetch: mockFetch(json({ query: { pages: [{ missing: true }] } })) })).resolves.toBeNull();
-    await expect(fetchEditActivity("A", { fetch: mockFetch(new Response("", { status: 503 })), retries: 0 })).resolves.toBeNull();
+    await expect(
+      fetchEditActivity("A", { fetch: mockFetch(json({ query: { pages: [{ missing: true }] } })) }),
+    ).resolves.toBeNull();
+    await expect(
+      fetchEditActivity("A", { fetch: mockFetch(new Response("", { status: 503 })), retries: 0 }),
+    ).resolves.toBeNull();
     await expect(fetchEditActivity("A", { fetch: mockFetch(new TypeError("Failed to fetch")) })).resolves.toBeNull();
   });
 });
 
 describe("fetchEditActivity", () => {
   const now = Date.parse("2026-10-20T12:00:00Z");
-  const revision = (daysAgo: number, user: string) => ({ timestamp: new Date(now - daysAgo * 86_400_000).toISOString(), user });
+  const revision = (daysAgo: number, user: string) => ({
+    timestamp: new Date(now - daysAgo * 86_400_000).toISOString(),
+    user,
+  });
 
   it("counts the past week's edits and editors from the latest revisions", async () => {
     const fetcher = mockFetch(
-      json({ query: { pages: [{ revisions: [revision(0.5, "A"), revision(2, "B"), revision(3, "A"), revision(9, "C")] }] } }),
+      json({
+        query: { pages: [{ revisions: [revision(0.5, "A"), revision(2, "B"), revision(3, "A"), revision(9, "C")] }] },
+      }),
     );
     const activity = await fetchEditActivity("Moon", { fetch: fetcher }, now);
     expect(activity).toEqual({ lastEdited: new Date(now - 0.5 * 86_400_000), editsThisWeek: 3, editorsThisWeek: 2 });
@@ -185,13 +196,17 @@ describe("fetchEditActivity", () => {
   });
 
   it("resolves to null when there's nothing to go on", async () => {
-    await expect(fetchEditActivity("A", { fetch: mockFetch(json({ query: { pages: [{ missing: true }] } })) })).resolves.toBeNull();
+    await expect(
+      fetchEditActivity("A", { fetch: mockFetch(json({ query: { pages: [{ missing: true }] } })) }),
+    ).resolves.toBeNull();
   });
 });
 
 describe("getWikipediaHistoryUrl", () => {
   it("links to the article's revision history", () => {
-    expect(getWikipediaHistoryUrl("Alan Turing")).toBe("https://en.wikipedia.org/w/index.php?title=Alan_Turing&action=history");
+    expect(getWikipediaHistoryUrl("Alan Turing")).toBe(
+      "https://en.wikipedia.org/w/index.php?title=Alan_Turing&action=history",
+    );
   });
 });
 
@@ -217,11 +232,17 @@ describe("fetchImageCredit", () => {
 
   it("drops license links that aren't http(s)", async () => {
     const fetcher = credit({ LicenseShortName: { value: "Odd" }, LicenseUrl: { value: "javascript:alert(1)" } });
-    await expect(fetchImageCredit("A.jpg", { fetch: fetcher })).resolves.toEqual({ artist: "", license: "Odd", licenseUrl: "" });
+    await expect(fetchImageCredit("A.jpg", { fetch: fetcher })).resolves.toEqual({
+      artist: "",
+      license: "Odd",
+      licenseUrl: "",
+    });
   });
 
   it("resolves to null instead of throwing", async () => {
-    await expect(fetchImageCredit("A.jpg", { fetch: mockFetch(json({ query: { pages: [{ missing: true }] } })) })).resolves.toBeNull();
+    await expect(
+      fetchImageCredit("A.jpg", { fetch: mockFetch(json({ query: { pages: [{ missing: true }] } })) }),
+    ).resolves.toBeNull();
     await expect(fetchImageCredit("A.jpg", { fetch: mockFetch(new TypeError("Failed to fetch")) })).resolves.toBeNull();
   });
 });
@@ -250,7 +271,9 @@ describe("fetchSummary", () => {
   });
 
   it("encodes titles and flags disambiguation pages without thumbnails", async () => {
-    const fetcher = mockFetch(json({ type: "disambiguation", title: "AC/DC (disambiguation)", extract: "AC/DC may refer to:" }));
+    const fetcher = mockFetch(
+      json({ type: "disambiguation", title: "AC/DC (disambiguation)", extract: "AC/DC may refer to:" }),
+    );
     const summary = await fetchSummary("AC/DC (disambiguation)", { fetch: fetcher });
 
     expect(String(fetcher.mock.calls[0][0])).toContain("/page/summary/AC%2FDC_(disambiguation)");
@@ -271,16 +294,34 @@ describe("fetchArticle extras", () => {
           title: "Alan Turing",
           text: { "*": "<p>Hi</p>" },
           redirects: [{ from: "Turing", to: "Alan Turing" }],
-          langlinks: [{ lang: "fr", url: "https://fr.wikipedia.org/wiki/Alan_Turing", langname: "French", autonym: "français", "*": "Alan Turing" }],
+          langlinks: [
+            {
+              lang: "fr",
+              url: "https://fr.wikipedia.org/wiki/Alan_Turing",
+              langname: "French",
+              autonym: "français",
+              "*": "Alan Turing",
+            },
+          ],
           categories: [{ "*": "Pages_with_errors", hidden: "" }, { "*": "British_cryptographers" }],
           properties: [{ name: "wikibase_item", "*": "Q7251" }],
         },
       }),
     );
     const article = await fetchArticle("Turing", { fetch: fetcher });
-    expect(new URL(String(fetcher.mock.calls[0][0])).searchParams.get("prop")).toBe("text|langlinks|categories|properties|indicators|revid");
+    expect(new URL(String(fetcher.mock.calls[0][0])).searchParams.get("prop")).toBe(
+      "text|langlinks|categories|properties|indicators|revid",
+    );
     expect(article.redirectedFrom).toBe("Turing");
-    expect(article.languages).toEqual([{ code: "fr", name: "French", autonym: "français", title: "Alan Turing", url: "https://fr.wikipedia.org/wiki/Alan_Turing" }]);
+    expect(article.languages).toEqual([
+      {
+        code: "fr",
+        name: "French",
+        autonym: "français",
+        title: "Alan Turing",
+        url: "https://fr.wikipedia.org/wiki/Alan_Turing",
+      },
+    ]);
     expect(article.categories).toEqual(["British cryptographers"]);
     expect(article.disambiguation).toBe(false);
   });
@@ -295,7 +336,10 @@ describe("fetchArticle extras", () => {
             text: { "*": "<p>Hi</p>" },
             indicators: [
               indicator("featured-star"),
-              indicator("pp-default", '<a href="/wiki/Wikipedia:Protection_policy#semi" title="This article is semi-protected">'),
+              indicator(
+                "pp-default",
+                '<a href="/wiki/Wikipedia:Protection_policy#semi" title="This article is semi-protected">',
+              ),
             ],
           },
         }),
@@ -305,14 +349,30 @@ describe("fetchArticle extras", () => {
     expect(featured.protection).toBe("semi");
 
     const good = await fetchArticle("X", {
-      fetch: mockFetch(json({ parse: { title: "X", text: { "*": "<p>Hi</p>" }, indicators: [indicator("good-star"), indicator("coordinates")] } })),
+      fetch: mockFetch(
+        json({
+          parse: {
+            title: "X",
+            text: { "*": "<p>Hi</p>" },
+            indicators: [indicator("good-star"), indicator("coordinates")],
+          },
+        }),
+      ),
     });
     expect(good.assessment).toBe("good");
     expect(good.protection).toBeUndefined();
   });
 
   it("recognises disambiguation pages", async () => {
-    const fetcher = mockFetch(json({ parse: { title: "Mercury", text: { "*": "<p>Mercury may refer to:</p>" }, properties: [{ name: "disambiguation", "*": "" }] } }));
+    const fetcher = mockFetch(
+      json({
+        parse: {
+          title: "Mercury",
+          text: { "*": "<p>Mercury may refer to:</p>" },
+          properties: [{ name: "disambiguation", "*": "" }],
+        },
+      }),
+    );
     const article = await fetchArticle("Mercury", { fetch: fetcher });
     expect(article.disambiguation).toBe(true);
   });

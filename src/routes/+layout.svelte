@@ -54,7 +54,8 @@
         const clicked = followed;
         followed = null;
         if (!clicked || navigation.type !== "link" || navigation.to?.url.pathname !== clicked.path) return;
-        if (performance.now() - clicked.at > 5000 || prefersReducedMotion.current || !document.startViewTransition) return;
+        if (performance.now() - clicked.at > 5000 || prefersReducedMotion.current || !document.startViewTransition)
+            return;
         const { link } = clicked;
         if (!link.isConnected || link.getClientRects().length !== 1 || link.textContent!.length > 80) return;
 

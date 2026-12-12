@@ -31,7 +31,9 @@ export const quoted = {
   },
 
   add(title: string, anchor: TextAnchor) {
-    const others = (state.byTitle[title] ?? []).filter((entry) => entry.quote !== anchor.quote || entry.prefix !== anchor.prefix);
+    const others = (state.byTitle[title] ?? []).filter(
+      (entry) => entry.quote !== anchor.quote || entry.prefix !== anchor.prefix,
+    );
     const next = { ...state.byTitle, [title]: [{ ...anchor, at: Date.now() }, ...others].slice(0, MAX_PER_ARTICLE) };
     const titles = Object.keys(next);
     if (titles.length > MAX_ARTICLES) {

@@ -77,9 +77,14 @@
                 {pages.length === 1 ? "article" : "articles"}
                 {#if subcategories.length > 0}· {subcategories.length}{next ? "+" : ""} subcategories{/if}
                 ·
-                <a class="with-icon" href={getWikipediaArticleUrl(`Category:${data.name}`)} target="_blank" rel="noopener noreferrer"
-                    >Wikipedia<Icon name="arrow-up-right" size="0.85em" /></a
+                <a
+                    class="with-icon"
+                    href={getWikipediaArticleUrl(`Category:${data.name}`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
                 >
+                    Wikipedia<Icon name="arrow-up-right" size="0.85em" />
+                </a>
             </p>
         {/if}
     </PageHeader>
@@ -87,7 +92,10 @@
     {#if status === "error"}
         <div class="error">
             {#if error instanceof WikipediaError && error.kind === "not_found"}
-                <ErrorState heading="No such category" message={`Wikipedia doesn't have a category called “${data.name}”.`} />
+                <ErrorState
+                    heading="No such category"
+                    message={`Wikipedia doesn't have a category called “${data.name}”.`}
+                />
             {:else}
                 <ErrorState
                     heading="Something went sideways"
@@ -117,7 +125,9 @@
             <ul class="subcategories">
                 {#each subcategories as subcategory, i (subcategory)}
                     <li style:--i={i % 30}>
-                        <a class="chip" href={getCategoryPath(subcategory)}><Icon name="folder" size="0.9em" />{subcategory}</a>
+                        <a class="chip" href={getCategoryPath(subcategory)}>
+                            <Icon name="folder" size="0.9em" />{subcategory}
+                        </a>
                     </li>
                 {/each}
             </ul>
@@ -212,7 +222,6 @@
             animation: none;
         }
     }
-
 
     .subcategories {
         display: flex;
@@ -338,7 +347,6 @@
             height: 0.6rem;
         }
     }
-
 
     .more {
         display: flex;

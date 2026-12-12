@@ -5,7 +5,11 @@
     // The library's empty states: a small hand-drawn scene, a line of what goes here, and how to put it there.
     let { kind }: { kind: "saved" | "history" | "notes" } = $props();
 
-    const historyLine = pick(["A blank page. Start anywhere.", "Nothing read yet. Start anywhere.", "A blank page. Anywhere is a fine place to start."]);
+    const historyLine = pick([
+        "A blank page. Start anywhere.",
+        "Nothing read yet. Start anywhere.",
+        "A blank page. Anywhere is a fine place to start.",
+    ]);
 </script>
 
 <div class="empty">
@@ -26,16 +30,24 @@
             <path class="ink faint" d="M40 98.6c10-.2 26-.3 38 .2M96 99c6 0 12-.1 18 .3" />
         {:else if kind === "history"}
             <g class="ink">
-                <path d="M68 16.4c26-.6 52-.4 72 .2l13 13.2c.5 28 .2 62-.4 88.6-28 .6-58 .4-84.6-.2-.5-34-.3-70 0-101.8z" />
+                <path
+                    d="M68 16.4c26-.6 52-.4 72 .2l13 13.2c.5 28 .2 62-.4 88.6-28 .6-58 .4-84.6-.2-.5-34-.3-70 0-101.8z"
+                />
                 <path d="M140 16.6c.3 4.8.1 9.4.6 13.4 4.2-.4 8.4-.3 12.4-.2" />
             </g>
             <path class="ink faint" d="M82 46c18-.3 36-.2 54 .3" />
         {:else}
             <g class="ink">
                 <path d="M62 18.2c30-.5 64-.3 94 .3.6 33 .4 66-.3 98.4-31 .5-63 .3-93.5-.3-.6-33-.5-66-.2-98.4z" />
-                <path class="faint" d="M76 42c22-.3 44-.2 66 .2M76 56c20-.2 42-.1 62 .3M76 84c22-.2 44-.2 64 .1M76 98c16-.1 30 0 44 .2" />
+                <path
+                    class="faint"
+                    d="M76 42c22-.3 44-.2 66 .2M76 56c20-.2 42-.1 62 .3M76 84c22-.2 44-.2 64 .1M76 98c16-.1 30 0 44 .2"
+                />
             </g>
-            <path class="highlight" d="M73 64.4c24-1.2 48-.8 70-1.4.6 3.2.4 6.6.8 9.6-24 .8-48 .4-70.6 1-.5-3-.3-6-.2-9.2z" />
+            <path
+                class="highlight"
+                d="M73 64.4c24-1.2 48-.8 70-1.4.6 3.2.4 6.6.8 9.6-24 .8-48 .4-70.6 1-.5-3-.3-6-.2-9.2z"
+            />
             <path class="ink faint" d="M76 69c20-.2 42-.1 62 .3" />
             <g class="ink" transform="rotate(-32 170 100)">
                 <path d="M150 96.4h44.6l8 4-8 4H150z" />
