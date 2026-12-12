@@ -9,6 +9,7 @@ export function newsStoryHtml(raw: string): string {
         ALLOWED_ATTR: ["href", "title"],
         RETURN_DOM_FRAGMENT: true,
     });
+    if (!fragment) return "";
     for (const anchor of fragment.querySelectorAll("a")) {
         const href = anchor.getAttribute("href");
         if (href) anchor.setAttribute("href", new URL(href, `${WIKIPEDIA_ORIGIN}/wiki/`).href);
