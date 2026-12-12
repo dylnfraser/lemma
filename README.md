@@ -26,6 +26,7 @@ All requests are made directly from the reader's browser to Wikipedia, without i
 
 - Save articles, and find them with your reading history in the library (`/library`). Reopening an article returns to where you stopped.
 - Cite an article (APA, MLA, Chicago, BibTeX), linked to the exact revision you read; listen to its spoken version where Wikipedia has one; print it.
+- Export the whole library, notes included, as a JSON file (see [Your data](#your-data)).
 
 ## Tech Stack
 
@@ -54,35 +55,39 @@ All requests are made directly from the reader's browser to Wikipedia, without i
 
 ## Scripts
 
-| Command               | Description                                 |
-| --------------------- | ------------------------------------------- |
-| `bun run dev`         | Starts the Vite development server          |
-| `bun run build`       | Builds the static site into `build/`        |
-| `bun run preview`     | Previews the production build locally       |
-| `bun run check`       | Runs SvelteKit type checks (`svelte-check`) |
-| `bun run check:watch` | Runs type checks in watch mode              |
-| `bun run test`        | Runs the unit tests once                    |
-| `bun run test:watch`  | Runs the unit tests in watch mode           |
+| Command               | Description                                     |
+| --------------------- | ----------------------------------------------- |
+| `bun run dev`         | Starts the Vite development server              |
+| `bun run build`       | Builds the static site into `build/`            |
+| `bun run preview`     | Previews the production build locally           |
+| `bun run check`       | Runs SvelteKit type checks (`svelte-check`)     |
+| `bun run check:watch` | Runs type checks in watch mode                  |
+| `bun run test`        | Runs the unit tests once                        |
+| `bun run test:watch`  | Runs the unit tests in watch mode               |
+| `bun run lint`        | Checks formatting (Prettier) and lints (ESLint) |
+| `bun run format`      | Formats everything with Prettier                |
+
+CI (`.github/workflows/ci.yml`) runs `lint`, `check`, `test` and `build` on every push to `main` and every pull request; Dependabot keeps `bun.lock` and the workflow's actions up to date.
 
 ## How It Works
 
 ### Routing
 
-| Route              | Rendering                                                          |
-| ------------------ | ------------------------------------------------------------------ |
-| `/`                | Prerendered landing page with search and today's featured articles |
-| `/about`           | Prerendered                                                        |
-| `/wiki/[title]`    | An article, rendered in the browser (`ssr = false`)                |
-| `/search`          | Full search results, rendered in the browser                       |
-| `/category/[name]` | A category's articles and subcategories, rendered in the browser   |
-| `/file/[name]`     | An image's details and credits, rendered in the browser            |
-| `/library`         | Saved articles and reading history, rendered in the browser        |
+| Route                 | Rendering                                                          |
+| --------------------- | ------------------------------------------------------------------ |
+| `/`                   | Prerendered landing page with search and today's featured articles |
+| `/about`              | Prerendered                                                        |
+| `/wiki/[...title]`    | An article, rendered in the browser (`ssr = false`)                |
+| `/search`             | Full search results, rendered in the browser                       |
+| `/category/[...name]` | A category's articles and subcategories, rendered in the browser   |
+| `/file/[name]`        | An image's details and credits, rendered in the browser            |
+| `/library`            | Saved articles and reading history, rendered in the browser        |
 
-Article URLs mirror Wikipedia's, e.g. `/wiki/Alan_Turing`. Redirects (`/wiki/Turing`) and differently cased titles are resolved by Wikipedia, and the URL is then rewritten to the canonical title.
+Article URLs mirror Wikipedia's, e.g. `/wiki/Alan_Turing`. Titles and categories are rest parameters, so ones with a slash open in Wikipedia's own form (`/wiki/AC/DC`) as well as encoded (`/wiki/AC%2FDC`). Redirects (`/wiki/Turing`) and differently cased titles are resolved by Wikipedia, and the URL is then rewritten to the canonical title.
 
 ### Loading articles
 
-`src/routes/wiki/[title]/+page.ts` starts the request and returns it as a promise, so the reader sees a skeleton immediately. SvelteKit only renders the latest navigation, and a request is aborted if the reader leaves before it finishes. Failures show an in-page error with retry (offline, timeout, missing article, or generic). Back/forward navigation restores the reading position and folded sections via a SvelteKit snapshot.
+`src/routes/wiki/[...title]/+page.ts` starts the request and returns it as a promise, so the reader sees a skeleton immediately. SvelteKit only renders the latest navigation, and a request is aborted if the reader leaves before it finishes. Failures show an in-page error with retry (offline, timeout, missing article, or generic). Back/forward navigation restores the reading position and folded sections via a SvelteKit snapshot.
 
 Getting an article on screen sooner:
 
@@ -116,7 +121,9 @@ Requests carry no custom headers (not even Wikimedia's optional `Api-User-Agent`
    - Red links become plain text.
 6. Every block records which foldable sections contain it, and every element id maps to its block, so collapsing sections and jumping to citations are cheap lookups.
 
-The parser is covered by fixture-based tests in `src/lib/article/*.test.ts`; the rest of `src/lib` has tests beside the code it covers.
+A **Content-Security-Policy** is the second wall behind the sanitizer: if anything got past DOMPurify, the browser still wouldn't run inline script or let the page talk to anywhere but Wikimedia. SvelteKit writes it into each page as a `<meta>` tag (`csp` in `vite.config.ts`), hashing its own inline scripts; the two inline scripts in `src/app.html` are hashed from the file at build time, so editing them keeps the policy in step. Headers a `<meta>` tag can't carry (`frame-ancestors`, `nosniff`, the referrer policy) are in `static/_headers`.
+
+The parser is covered by fixture-based tests in `src/lib/article/*.test.ts`, including a property test (`parseArticle.property.test.ts`) that feeds it random hostile HTML and checks no handler, script or script URL comes out; the rest of `src/lib` has tests beside the code it covers.
 
 ### Reader settings
 
@@ -154,6 +161,63 @@ Panels that open over the page (reader settings, languages, cite, search, the sh
 
 An automated check (axe-core) of every page and panel, in each theme, finds no issues beyond small link targets inside running text, which WCAG exempts.
 
+## Your data
+
+What Lemma keeps lasting is in the browser's `localStorage`, and nothing is sent anywhere:
+
+| Key                        | What                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| `lemma:library:v1`         | Saved articles, reading history, reading positions, visit counts and monthly reading stats |
+| `lemma:notes:v1`           | Highlights and notes (no limit on how many)                                                |
+| `lemma:quoted:v1`          | Passages copied or shared, so they're marked next time                                     |
+| `lemma:settings:v1`        | Reader settings                                                                            |
+| `lemma:recent-searches:v1` | Recent searches                                                                            |
+| `lemma:late-hour`          | Whether the late-hour dimming is turned off                                                |
+
+The trail of articles just read (`lemma:trail`) and which hand-drawn marks have already been drawn (`lemma:drawn:…`) are kept only for the tab, in `sessionStorage`.
+
+If the browser refuses to store something (its storage is full, or turned off as in some private modes), Lemma says so once, so a note or a save never looks kept when it isn't.
+
+**Export.** _Export_ in the library downloads `lemma-library-YYYY-MM-DD.json`:
+
+```jsonc
+{
+  "from": "Lemma",
+  "version": 1,
+  "exportedAt": "2026-12-12T10:00:00.000Z",
+  "saved": [
+    { "title": "Alan Turing", "description": "…", "thumbnail": "https://upload.wikimedia.org/…", "at": 1765533600000 },
+  ],
+  "history": [/* the same shape, plus optional "categories": ["…"] */],
+  "positions": {
+    "Alan Turing": {
+      "headingId": "Early_life",
+      "headingText": "Early life",
+      "offset": 120,
+      "progress": 0.31,
+      "at": 1765533600000,
+    },
+  },
+  "visits": { "Alan Turing": { "count": 3, "last": 1765533600000, "finished": 1765533600000 } },
+  "notes": [
+    {
+      "id": "…",
+      "title": "Alan Turing",
+      "kind": "note",
+      "color": "yellow",
+      "quote": "…",
+      "note": "…",
+      "prefix": "…",
+      "suffix": "…",
+      "headingId": "…",
+      "at": 1765533600000,
+    },
+  ],
+}
+```
+
+Times are milliseconds since the epoch. The export is a copy for keeping or for other tools: it can't be imported back into Lemma yet.
+
 ## Deployment
 
 Lemma builds to static files with `@sveltejs/adapter-static`, configured in `vite.config.ts`:
@@ -162,9 +226,9 @@ Lemma builds to static files with `@sveltejs/adapter-static`, configured in `vit
 - Every other path is served by the SPA fallback, `build/200.html`.
 - Social metadata (Open Graph and Twitter cards) lives in `src/app.html`. It needs an absolute site URL, which comes from `PUBLIC_SITE_URL` (falling back to `http://localhost:4173`).
 
-It's deployed on Cloudflare Workers with static assets. `wrangler.jsonc` points the Worker at `build/`; real files (the prerendered pages, scripts, styles) are served directly, and `cloudflare/worker.js` answers every other path with `200.html`. Build with `bun run build`, deploy with `npx wrangler deploy`, and set `PUBLIC_SITE_URL` in the build variables.
+It's deployed on Cloudflare Workers with static assets. `wrangler.jsonc` points the Worker at `build/`; real files (the prerendered pages, scripts, styles) are served directly, and `cloudflare/worker.js` answers the app's routes (`/wiki/…`, `/category/…`, `/file/…`, `/search`, `/library`) with `200.html`. Anything else is a missing file and gets a 404 (with the same page, which shows Lemma's not-found message), so a stale `/_app/immutable/` chunk after a deploy fails as a 404 rather than arriving as HTML. Build with `bun run build`, deploy with `npx wrangler deploy`, and set `PUBLIC_SITE_URL` in the build variables.
 
-`static/_headers` tells Cloudflare to let browsers cache the built scripts and styles (`/_app/immutable/*`) for a year: their names carry a hash of their contents, so a changed file always has a new name.
+`static/_headers` tells Cloudflare to let browsers cache the built scripts and styles (`/_app/immutable/*`) for a year (their names carry a hash of their contents, so a changed file always has a new name), and adds security headers to every response: no framing, `nosniff`, a referrer policy and a permissions policy.
 
 Any other static host works the same way, as long as it serves `200.html` for unknown paths (and, ideally, the long cache for `/_app/immutable/`).
 
