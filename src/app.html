@@ -65,7 +65,7 @@
 		-->
 		<script>
 			(function () {
-				var match = location.pathname.match(/^\/wiki\/([^/]+)$/);
+				var match = location.pathname.match(/^\/wiki\/(.+)$/);
 				if (!match) return;
 				var title;
 				try { title = decodeURIComponent(match[1]); } catch (e) { return; }

@@ -50,7 +50,7 @@ export const trail = {
 /** Null until the current article has been recorded (while it loads, the thread ends at the previous one). */
 export function articleOnScreen(routeId: string | null, pathname: string): string | null {
   const last = state.titles.at(-1);
-  if (routeId !== "/wiki/[title]" || !last) return null;
+  if (routeId !== "/wiki/[...title]" || !last) return null;
   const path = safeDecodeURIComponent(getArticlePath(last));
   // redirects replace the URL without updating `pathname`, so check location too
   const current = typeof location === "undefined" ? "" : location.pathname;

@@ -14,7 +14,7 @@
 
     const wordmark = [..."Lemma"];
 
-    let onArticleRoute = $derived(page.route.id === "/wiki/[title]");
+    let onArticleRoute = $derived(page.route.id === "/wiki/[...title]");
     let current = $derived(articleOnScreen(page.route.id, page.url.pathname));
 
     // On an article: the few read just before it this session (the thread is recorded by ArticleView).
