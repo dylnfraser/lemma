@@ -17,6 +17,23 @@ export function readGeo(element: Element | null | undefined): Coordinates | null
   return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
 }
 
+/** A map's data-lat and data-lon, if both are given and are a real place on Earth. */
+function mapPosition(latText: string | undefined, lonText: string | undefined): Coordinates | null {
+  if (!latText?.trim() || !lonText?.trim()) return null;
+  const lat = Number(latText);
+  const lon = Number(lonText);
+  return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
+    ? { lat, lon }
+    : null;
+}
+
+/** A map's data-zoom as a whole zoom level OpenStreetMap can show (0–19), or 13 when it's missing or not a number. */
+function mapZoom(zoomText: string | undefined): number {
+  const zoom = Number(zoomText);
+  if (!zoomText?.trim() || !Number.isFinite(zoom)) return 13;
+  return Math.min(19, Math.max(0, Math.round(zoom)));
+}
+
 /**
  * Where the article's subject is: the coordinates Wikipedia shows by the title (#coordinates), or failing that the
  * ones in the infobox. Coordinates elsewhere in the text may be of other places, so they don't count.
@@ -38,11 +55,10 @@ export function convertMaps(root: Element, coordinates: Coordinates | null) {
 
   // {{maplink}}: an inline link to an interactive map
   root.querySelectorAll<HTMLAnchorElement>("a.mw-kartographer-maplink").forEach((link) => {
-    const lat = Number(link.dataset.lat);
-    const lon = Number(link.dataset.lon);
-    const zoom = Number(link.dataset.zoom) || 13;
-    if (Number.isFinite(lat) && Number.isFinite(lon) && link.dataset.lat && link.dataset.lon) {
-      link.setAttribute("href", openStreetMapUrl({ lat, lon }, zoom));
+    const zoom = mapZoom(link.dataset.zoom);
+    const position = mapPosition(link.dataset.lat, link.dataset.lon);
+    if (position) {
+      link.setAttribute("href", openStreetMapUrl(position, zoom));
     } else if (coordinates) {
       link.setAttribute("href", openStreetMapUrl(coordinates, zoom));
     } else {
@@ -64,10 +80,8 @@ export function convertMaps(root: Element, coordinates: Coordinates | null) {
     image.className = "map-image";
     image.setAttribute("alt", "Map");
 
-    const lat = Number(frame.dataset.lat);
-    const lon = Number(frame.dataset.lon);
-    const zoom = Number(frame.dataset.zoom) || 13;
-    const position = frame.dataset.lat && frame.dataset.lon ? { lat, lon } : coordinates;
+    const zoom = mapZoom(frame.dataset.zoom);
+    const position = mapPosition(frame.dataset.lat, frame.dataset.lon) ?? coordinates;
 
     const doc = root.ownerDocument;
     const replacement = doc.createElement(position ? "a" : "span");

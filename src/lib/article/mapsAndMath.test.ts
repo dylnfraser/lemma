@@ -112,3 +112,50 @@ it("collects one link per sister project, in a fixed order", () => {
     },
   ]);
 });
+
+describe("map coordinates from the page", () => {
+  const frame = (attributes: string) =>
+    html(
+      `<div class="mw-kartographer-map" ${attributes}><img src="https://maps.wikimedia.org/img/osm-intl,13,48.8,2.2,300x200.png"></div>`,
+    );
+
+  it("ignores malformed positions and falls back to the article's", () => {
+    for (const attributes of [
+      'data-lat="abc" data-lon="2"',
+      'data-lat="1e999" data-lon="2"',
+      'data-lat="95" data-lon="2"',
+      'data-lat=" " data-lon="2"',
+    ]) {
+      const root = frame(attributes);
+      convertMaps(root, { lat: 10, lon: 20 });
+      expect(root.querySelector("a.map-frame")?.getAttribute("href")).toBe(openStreetMapUrl({ lat: 10, lon: 20 }, 13));
+    }
+    const lone = frame('data-lat="abc" data-lon="2"');
+    convertMaps(lone, null);
+    expect(lone.querySelector("a")).toBeNull();
+    expect(lone.querySelector("span.map-frame img")).not.toBeNull();
+  });
+
+  it("keeps the zoom to a level OpenStreetMap has", () => {
+    const zoomOf = (zoom: string) => {
+      const root = frame(`data-lat="48.8" data-lon="2.2" data-zoom="${zoom}"`);
+      convertMaps(root, null);
+      return root
+        .querySelector("a")!
+        .getAttribute("href")!
+        .match(/#map=([^/]+)\//)![1];
+    };
+    expect(zoomOf("8")).toBe("8");
+    expect(zoomOf("40")).toBe("19");
+    expect(zoomOf("-3")).toBe("0");
+    expect(zoomOf("Infinity")).toBe("13");
+    expect(zoomOf("NaN")).toBe("13");
+    expect(zoomOf("0")).toBe("0");
+  });
+
+  it("checks {{maplink}} positions the same way", () => {
+    const root = html('<a class="mw-kartographer-maplink" data-lat="NaN" data-lon="2" data-zoom="99">the square</a>');
+    convertMaps(root, { lat: 10, lon: 20 });
+    expect(root.querySelector("a")!.getAttribute("href")).toBe(openStreetMapUrl({ lat: 10, lon: 20 }, 19));
+  });
+});
