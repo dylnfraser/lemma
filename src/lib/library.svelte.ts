@@ -98,10 +98,13 @@ function read(): Stored {
 const state = $state<Stored>(read());
 
 let writePending = false;
+/** Titles whose reading position changed since the last write (see the storage event below). */
+const unwrittenPositions = new Set<string>();
 
 /** Returns whether the browser kept the library. */
 function write(): boolean {
   writePending = false;
+  unwrittenPositions.clear();
   return persist(STORAGE_KEY, state);
 }
 
@@ -125,6 +128,15 @@ if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {
     if (event.key !== STORAGE_KEY) return;
     const next = read();
+    // positions this tab hasn't written yet would be lost by taking the other tab's wholesale: keep each one that's
+    // newer than the other tab's, and the pending write stores them
+    for (const title of unwrittenPositions) {
+      const mine = state.positions[title];
+      if (!mine || mine.at <= (next.positions[title]?.at ?? 0)) continue;
+      next.positions[title] = $state.snapshot(mine);
+      const finished = state.visits[title]?.finished;
+      if (finished && next.visits[title] && !next.visits[title].finished) next.visits[title].finished = finished;
+    }
     state.history = next.history;
     state.saved = next.saved;
     state.positions = next.positions;
@@ -257,6 +269,7 @@ export const library = {
 
   savePosition(title: string, position: Omit<ReadingPosition, "at">) {
     state.positions[title] = { ...position, at: Date.now() };
+    unwrittenPositions.add(title);
     const visit = state.visits[title];
     if (position.progress >= FINISHED_PROGRESS && visit && !visit.finished) visit.finished = Date.now();
     // keep only the most recent positions
