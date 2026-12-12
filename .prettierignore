@@ -1,0 +1,8 @@
+build
+.svelte-kit
+.wrangler
+node_modules
+bun.lock
+static
+# tab-indented, and its inline scripts are hashed into the CSP at build time (vite.config.ts)
+src/app.html

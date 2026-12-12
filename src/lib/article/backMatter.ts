@@ -8,7 +8,8 @@
  * - lists of "1921 – Nobel Prize…" entries get a year column.
  */
 
-const ARCHIVE_HOSTS = /(^|\.)(web\.archive\.org|archive\.(today|ph|is|org|md|li)|webcitation\.org|ghostarchive\.org|wayback\.archive-it\.org)$/;
+const ARCHIVE_HOSTS =
+  /(^|\.)(web\.archive\.org|archive\.(today|ph|is|org|md|li)|webcitation\.org|ghostarchive\.org|wayback\.archive-it\.org)$/;
 
 const hostOf = (href: string | null): string => {
   try {
@@ -22,7 +23,8 @@ const hostOf = (href: string | null): string => {
 function sectionTitle(headings: Element[], element: Element): string {
   let title = "";
   for (const heading of headings) {
-    if (heading.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) title = heading.textContent?.trim() ?? "";
+    if (heading.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
+      title = heading.textContent?.trim() ?? "";
     else break;
   }
   return title;
@@ -60,7 +62,10 @@ export function tidyBacklinks(root: HTMLElement) {
     const link = backlink.ownerDocument.createElement("a");
     link.className = "backlink";
     link.setAttribute("href", targets[0].getAttribute("href")!);
-    link.setAttribute("title", targets.length > 1 ? `Cited ${targets.length} times: back to the first` : "Back to where it's cited");
+    link.setAttribute(
+      "title",
+      targets.length > 1 ? `Cited ${targets.length} times: back to the first` : "Back to where it's cited",
+    );
     link.textContent = "↑";
     if (targets.length > 1) {
       const count = backlink.ownerDocument.createElement("span");
@@ -155,7 +160,7 @@ const IDENTIFIER_LABELS: Record<string, string> = {
   zbl: "zbMATH",
   mr: "MathSciNet",
   ol: "Open Library",
-  "proquest": "ProQuest",
+  proquest: "ProQuest",
 };
 
 /**
@@ -167,7 +172,7 @@ export function chipIdentifiers(root: HTMLElement) {
     const chips: HTMLElement[] = [];
     for (const label of [...citation.querySelectorAll<HTMLAnchorElement>('a[href*="_(identifier)"]')]) {
       const separator = label.nextSibling;
-      if (separator?.nodeType !== Node.TEXT_NODE || !/^[:  ]+$/.test(separator.textContent!)) continue;
+      if (separator?.nodeType !== Node.TEXT_NODE || !/^[:\u00a0 ]+$/.test(separator.textContent!)) continue;
       const value = separator.nextSibling;
       const valueLink = value instanceof Element ? (value.matches("a") ? value : value.querySelector("a")) : null;
       if (!valueLink) continue;
@@ -238,10 +243,11 @@ export function markSeeAlso(root: HTMLElement) {
     for (const item of list.querySelectorAll(":scope > li")) {
       const link = item.firstElementChild;
       const rest = link?.nextSibling;
-      if (!link?.matches("a") || rest?.nodeType !== Node.TEXT_NODE || !/^[\s ]*[–—-]\s/.test(rest.textContent!)) continue;
+      if (!link?.matches("a") || rest?.nodeType !== Node.TEXT_NODE || !/^[\s\u00a0]*[–—-]\s/.test(rest.textContent!))
+        continue;
       const description = item.ownerDocument.createElement("span");
       description.className = "see-also-description";
-      rest.textContent = rest.textContent!.replace(/^[\s ]*[–—-]\s+/, "");
+      rest.textContent = rest.textContent!.replace(/^[\s\u00a0]*[–—-]\s+/, "");
       while (link.nextSibling) description.append(link.nextSibling);
       item.append(description);
     }
@@ -327,7 +333,8 @@ export function sourceListFilter(root: HTMLElement): (item: Element) => boolean 
     }),
   );
   const headings = [...root.querySelectorAll("h2")];
-  const SOURCE_SECTIONS = /^(further reading|sources|cited sources|general sources|works cited|cited works|general references|references|notes and references|citations)$/i;
+  const SOURCE_SECTIONS =
+    /^(further reading|sources|cited sources|general sources|works cited|cited works|general references|references|notes and references|citations)$/i;
   return (item) =>
     [...item.querySelectorAll("[id]")].some((element) => cited.has(element.id)) ||
     SOURCE_SECTIONS.test(sectionTitle(headings, item));

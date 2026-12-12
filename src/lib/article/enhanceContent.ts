@@ -24,7 +24,9 @@ function glideRows(table: HTMLTableElement, rows: HTMLTableRowElement[], before:
     const from = before.get(row);
     if (from === undefined || from === rect.top) continue;
     if ((from < -100 || from > viewport + 100) && (rect.bottom < -100 || rect.top > viewport + 100)) continue;
-    glides.push(row.animate([{ translate: `0 ${from - rect.top}px` }, { translate: "0 0" }], { duration: 320, easing: EASE_OUT }));
+    glides.push(
+      row.animate([{ translate: `0 ${from - rect.top}px` }, { translate: "0 0" }], { duration: 320, easing: EASE_OUT }),
+    );
   }
 
   // Rows gliding in from past the table's edge briefly overflow its horizontal scroller, which would flash a vertical
@@ -39,16 +41,19 @@ function glideRows(table: HTMLTableElement, rows: HTMLTableRowElement[], before:
 
 /** The value a cell sorts by: Wikipedia's data-sort-value if present, otherwise its visible text without footnotes. */
 export function sortKey(cell: Element): string {
-  const explicit = cell.getAttribute("data-sort-value") ?? cell.querySelector("[data-sort-value]")?.getAttribute("data-sort-value");
+  const explicit =
+    cell.getAttribute("data-sort-value") ?? cell.querySelector("[data-sort-value]")?.getAttribute("data-sort-value");
   if (explicit !== null && explicit !== undefined) return explicit.trim();
   const copy = cell.cloneNode(true) as Element;
-  copy.querySelectorAll("sup.reference, .sortkey, [style*='display:none'], [style*='display: none']").forEach((hidden) => hidden.remove());
+  copy
+    .querySelectorAll("sup.reference, .sortkey, [style*='display:none'], [style*='display: none']")
+    .forEach((hidden) => hidden.remove());
   return copy.textContent?.replace(/\s+/g, " ").trim() ?? "";
 }
 
 /** Parses "1,234.5", "−12 %", "$3.4", "45 km" as numbers; anything else isn't numeric. */
 export function numericValue(value: string): number | null {
-  const cleaned = value.replace(/[−–]/g, "-").replace(/[,\s  ]/g, "");
+  const cleaned = value.replace(/[−–]/g, "-").replace(/[,\s\u00a0\u202f]/g, "");
   const match = cleaned.match(/^[^\d.-]{0,3}(-?\d+(?:\.\d+)?)(?:e[+-]?\d+)?[^\d]{0,6}$/i);
   return match ? Number.parseFloat(match[1]) : null;
 }
@@ -165,7 +170,8 @@ function makeSortable(table: HTMLTableElement) {
         exploded = true;
       }
       const ascending = cell.getAttribute("aria-sort") !== "ascending";
-      for (const other of positions.keys()) if (other.hasAttribute("aria-sort")) other.setAttribute("aria-sort", "none");
+      for (const other of positions.keys())
+        if (other.hasAttribute("aria-sort")) other.setAttribute("aria-sort", "none");
       cell.setAttribute("aria-sort", ascending ? "ascending" : "descending");
 
       // "sortbottom" rows (totals) stay at the end

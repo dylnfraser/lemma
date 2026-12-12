@@ -2,7 +2,7 @@
     import { onMount } from "svelte";
     import { preloadData } from "$app/navigation";
     import { fetchSummary, type ArticleSummary } from "$lib/api/wikipedia";
-    import { getArticlePath, safeDecodeURIComponent } from "$lib/article/articleUtils";
+    import { safeDecodeURIComponent } from "$lib/article/articleUtils";
     import { escapeCloses } from "$lib/layers";
     import { lightbox } from "$lib/lightbox.svelte";
     import { searchOverlay } from "$lib/search/searchOverlay.svelte";
@@ -89,7 +89,12 @@
                     const { data } = context.getImageData(0, 0, size, size);
                     let transparent = 0;
                     for (let i = 0; i < size; i++) {
-                        for (const [x, y] of [[i, 0], [i, size - 1], [0, i], [size - 1, i]]) {
+                        for (const [x, y] of [
+                            [i, 0],
+                            [i, size - 1],
+                            [0, i],
+                            [size - 1, i],
+                        ]) {
                             if (data[(y * size + x) * 4 + 3] < 250) transparent++;
                         }
                     }
@@ -112,7 +117,10 @@
                 const wait = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), TRANSPARENCY_WAIT_MS));
                 return { summary, diagram: await Promise.race([hasTransparentEdges(summary.thumbnail.src), wait]) };
             });
-            loaded.set(title, result.catch(() => null));
+            loaded.set(
+                title,
+                result.catch(() => null),
+            );
         }
         return loaded.get(title)!;
     }
@@ -126,7 +134,8 @@
         return title;
     }
 
-    const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => `&${{ "&": "amp", "<": "lt", ">": "gt", '"': "quot" }[char]};`);
+    const escapeHtml = (text: string) =>
+        text.replace(/[&<>"]/g, (char) => `&${{ "&": "amp", "<": "lt", ">": "gt", '"': "quot" }[char]};`);
 
     /**
      * What a footnote marker points to: its label ("Reference 38") and the reference, with the page it cites when it
@@ -149,7 +158,10 @@
         return {
             label: `References ${marker}`,
             html: items
-                .map((item) => `<div class="reference-item"><span class="reference-number">${escapeHtml(item.label)}</span><div>${item.html}</div></div>`)
+                .map(
+                    (item) =>
+                        `<div class="reference-item"><span class="reference-number">${escapeHtml(item.label)}</span><div>${item.html}</div></div>`,
+                )
                 .join(""),
         };
     }
@@ -175,7 +187,9 @@
     function place(link: HTMLAnchorElement, content: Content, pointerY?: number) {
         // wrapped links have several boxes; use the line under the pointer
         const rects = [...link.getClientRects()];
-        const rect = (pointerY !== undefined && rects.find((r) => pointerY >= r.top - 2 && pointerY <= r.bottom + 2)) || rects[0];
+        const rect =
+            (pointerY !== undefined && rects.find((r) => pointerY >= r.top - 2 && pointerY <= r.bottom + 2)) ||
+            rects[0];
         if (!rect) return;
 
         // centred on the link text, nudged inwards only as far as needed to stay on screen

@@ -32,7 +32,7 @@
     import { library, type ReadingPosition } from "$lib/library.svelte";
     import { playSound } from "$lib/sound";
     import { trail } from "$lib/trail.svelte";
-    import { DURATION, EASE_OUT, motionPaused, rise } from "$lib/motion";
+    import { DURATION, motionPaused, rise } from "$lib/motion";
     import ReaderLayout from "../ReaderLayout.svelte";
     import ArticleActions from "./ArticleActions.svelte";
     import ArticleBreadcrumbs from "./ArticleBreadcrumbs.svelte";
@@ -64,7 +64,6 @@
         restoreState = null,
         meta = { redirectedFrom: "", languages: [], categories: [] },
     }: Props = $props();
-
 
     // A heading counts as "current" once its top passes this far below the viewport top (under the navbar).
     const ACTIVE_OFFSET = 140;
@@ -393,9 +392,10 @@
 
     // the first photograph: logos, maps and diagrams (SVGs) say little about an article's mood
     // svelte-ignore state_referenced_locally
-    const leadPhoto = [...(article.infobox?.images ?? []), ...blocks.flatMap((block) => (block.type === "images" ? block.images : []))].find(
-        (image) => !/\.svg/i.test(image.fileName ?? image.src),
-    );
+    const leadPhoto = [
+        ...(article.infobox?.images ?? []),
+        ...blocks.flatMap((block) => (block.type === "images" ? block.images : [])),
+    ].find((image) => !/\.svg/i.test(image.fileName ?? image.src));
 
     // Changing the hue restyles the whole page (in Safari a visible stall), so it waits for the entrance to finish.
     const TINT_AFTER_MS = DURATION.slow + 120;
@@ -406,12 +406,18 @@
         const root = document.documentElement;
         const entered = new Promise((resolve) => setTimeout(resolve, TINT_AFTER_MS));
         // sampled once the page has settled, so its download doesn't compete with the lead image's
-        entered.then(() => (controller.signal.aborted ? null : sampleTint(resizeWikimediaThumb(leadPhoto.src, 120), controller.signal))).then((tint) => {
-            if (!tint || controller.signal.aborted) return;
-            // the short way round the colour wheel
-            const delta = ((tint.hue - BASE_HUE + 540) % 360) - 180;
-            root.style.setProperty("--accent-hue", String(Math.round(BASE_HUE + delta * TINT_STRENGTH)));
-        });
+        entered
+            .then(() =>
+                controller.signal.aborted
+                    ? null
+                    : sampleTint(resizeWikimediaThumb(leadPhoto.src, 120), controller.signal),
+            )
+            .then((tint) => {
+                if (!tint || controller.signal.aborted) return;
+                // the short way round the colour wheel
+                const delta = ((tint.hue - BASE_HUE + 540) % 360) - 180;
+                root.style.setProperty("--accent-hue", String(Math.round(BASE_HUE + delta * TINT_STRENGTH)));
+            });
         return () => {
             controller.abort();
             root.style.removeProperty("--accent-hue");
@@ -427,7 +433,11 @@
         if (text === undefined) {
             const block = blocks[index];
             const html =
-                block.type === "heading" ? block.heading.text : block.type === "html" ? block.html : block.images.map((image) => image.caption).join(" ");
+                block.type === "heading"
+                    ? block.heading.text
+                    : block.type === "html"
+                      ? block.html
+                      : block.images.map((image) => image.caption).join(" ");
             text = collectText(new DOMParser().parseFromString(html, "text/html").body).text;
             blockTexts.set(index, text);
         }
@@ -474,12 +484,15 @@
         const elements = [...sectionHeadings()];
         // relative to where a jump puts a heading (its scroll margin), so the heading just jumped to counts as "here"
         const tops = elements.map(
-            (element) => element.getBoundingClientRect().top - (Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0),
+            (element) =>
+                element.getBoundingClientRect().top -
+                (Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0),
         );
         const index = direction === 1 ? tops.findIndex((top) => top > 2) : tops.findLastIndex((top) => top < -2);
         const target = elements[index];
         if (!target) {
-            if (direction === -1) window.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
+            if (direction === -1)
+                window.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? "auto" : "smooth" });
             return;
         }
         target.scrollIntoView({ behavior: prefersReducedMotion.current ? "auto" : "smooth" });
@@ -489,7 +502,8 @@
     }
 
     function handleKeydown(event: KeyboardEvent) {
-        if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented || isTypingTarget(event.target)) return;
+        if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented || isTypingTarget(event.target))
+            return;
 
         switch (event.key) {
             case "j":
@@ -574,10 +588,12 @@
 
     // pronunciation audio from the lead or infobox, played by the headword
     const AUDIO = /class="pronounce"[^>]*data-audio="([^"]+)"|data-audio="([^"]+)"[^>]*class="pronounce"/;
-    // svelte-ignore state_referenced_locally
     const headwordAudio = (() => {
         const lead = blocks.find((block) => block.type === "html" && block.kind === "paragraph");
-        const sources = [lead?.type === "html" ? lead.html : "", ...(article.infobox?.rows ?? []).map((row) => ("html" in row ? row.html : ""))];
+        const sources = [
+            lead?.type === "html" ? lead.html : "",
+            ...(article.infobox?.rows ?? []).map((row) => ("html" in row ? row.html : "")),
+        ];
         for (const html of sources) {
             const match = AUDIO.exec(html);
             if (match) return (match[1] ?? match[2]).replaceAll("&amp;", "&");
@@ -610,21 +626,17 @@
 
     // ---------- links already read ----------
 
-    const historyBefore = library.history.find((entry) => entry.title === title)?.at ?? null;
-    let readLinks = $state(0);
-
     function markReadLinks() {
         if (!body) return;
         const read = new Set(library.history.map((entry) => entry.title));
         read.delete(title);
-        const seen = new Set<string>();
         for (const link of body.querySelectorAll<HTMLAnchorElement>('a[href^="/wiki/"]')) {
-            const target = safeDecodeURIComponent(link.getAttribute("href")!.slice(6).split("#")[0]).replaceAll("_", " ");
-            const before = read.has(target);
-            link.classList.toggle("read-before", before);
-            if (before) seen.add(target);
+            const target = safeDecodeURIComponent(link.getAttribute("href")!.slice(6).split("#")[0]).replaceAll(
+                "_",
+                " ",
+            );
+            link.classList.toggle("read-before", read.has(target));
         }
-        readLinks = seen.size;
     }
 
     $effect(() => {
@@ -690,9 +702,11 @@
     /** fades in headings and figures below the fold the first time they're scrolled into view */
     function revealOnce(root: HTMLElement) {
         if (prefersReducedMotion.current || typeof IntersectionObserver === "undefined") return () => {};
-        const targets = [...root.querySelectorAll<HTMLElement>(".article-body > :is(h2, .wiki-images, .block.images, .block.figure, .table-scroll, .pull-quote)")].filter(
-            (element) => element.getBoundingClientRect().top > window.innerHeight,
-        );
+        const targets = [
+            ...root.querySelectorAll<HTMLElement>(
+                ".article-body > :is(h2, .wiki-images, .block.images, .block.figure, .table-scroll, .pull-quote)",
+            ),
+        ].filter((element) => element.getBoundingClientRect().top > window.innerHeight);
         for (const element of targets) element.classList.add("reveal-pending");
         const observer = new IntersectionObserver(
             (entries) => {
@@ -701,7 +715,8 @@
                     const element = entry.target as HTMLElement;
                     observer.unobserve(element);
                     // only animate when scrolled onto from above, not after a jump
-                    const fromBelow = entry.boundingClientRect.top > (entry.rootBounds?.height ?? window.innerHeight) * 0.5;
+                    const fromBelow =
+                        entry.boundingClientRect.top > (entry.rootBounds?.height ?? window.innerHeight) * 0.5;
                     element.classList.remove("reveal-pending");
                     if (fromBelow) element.classList.add("revealing");
                 }
@@ -817,8 +832,20 @@
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (delegates clicks on same-page links in the body and infobox) -->
     <!-- article links preload on press, not hover: prose is dense with links, and passing over them shouldn't download
          every article (a card that shows preloads its own; see LinkPreview) -->
-    <article bind:this={articleElement} lang="en" data-sveltekit-preload-data="tap" class:disambiguation={meta.disambiguation} onclick={handleArticleClick}>
-        <PageHeader class="article-header" {title} titleId="title" eyebrow={meta.disambiguation ? "Disambiguation" : undefined} {description}>
+    <article
+        bind:this={articleElement}
+        lang="en"
+        data-sveltekit-preload-data="tap"
+        class:disambiguation={meta.disambiguation}
+        onclick={handleArticleClick}
+    >
+        <PageHeader
+            class="article-header"
+            {title}
+            titleId="title"
+            eyebrow={meta.disambiguation ? "Disambiguation" : undefined}
+            {description}
+        >
             {#snippet titleContent()}
                 <Headword {title} audio={headwordAudio} />
             {/snippet}
@@ -879,7 +906,13 @@
 
         <ArticleReadNext {title} categories={meta.categories} sisters={article.sisters} />
 
-        <ArticleFooter {title} {activity} protection={meta.protection ?? null} languages={meta.languages} {coordinates} />
+        <ArticleFooter
+            {title}
+            {activity}
+            protection={meta.protection ?? null}
+            languages={meta.languages}
+            {coordinates}
+        />
     </article>
 </ReaderLayout>
 
@@ -888,11 +921,7 @@
         <span>Focus mode. Press F or Esc to leave.</span>
     </div>
 {:else if resumed}
-    <div
-        class="resume-toast"
-        role="status"
-        transition:rise={{ y: 16 }}
-    >
+    <div class="resume-toast" role="status" transition:rise={{ y: 16 }}>
         <Icon name="history" size="0.95em" />
         <span>
             Picked up where you left off{#if resumed.headingText}, in <b>{resumed.headingText}</b>{/if}
@@ -1036,7 +1065,6 @@
             translate: 0 -100%;
         }
     }
-
 
     /* dark mode: headings lighter than body text */
     :global([data-scheme="dark"]) article {
@@ -1201,7 +1229,5 @@
                 color: var(--text-color);
             }
         }
-
     }
-
 </style>

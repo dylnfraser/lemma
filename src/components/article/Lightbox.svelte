@@ -26,7 +26,6 @@
     import { closeLightbox, lightbox } from "$lib/lightbox.svelte";
     import { DURATION, EASE_OUT, motion } from "$lib/motion";
     import ChevronIcon from "../icons/ChevronIcon.svelte";
-    import Icon from "../icons/Icon.svelte";
     import "$lib/media/media.css";
 
     const OPEN_MS = 260;
@@ -34,7 +33,8 @@
     // quick start, soft landing: feels snappier than a plain ease-out at the same duration
     const SNAP = "cubic-bezier(0.16, 1, 0.3, 1)";
     // the frame's resting shadow (keep in step with the styles below); corners are read from the frame
-    const frameClip = () => `inset(0px 0px round ${(frame && Number.parseFloat(getComputedStyle(frame).borderTopLeftRadius)) || 0}px)`;
+    const frameClip = () =>
+        `inset(0px 0px round ${(frame && Number.parseFloat(getComputedStyle(frame).borderTopLeftRadius)) || 0}px)`;
     const FRAME_SHADOW = "0 30px 80px -20px rgb(0 0 0 / 45%)";
     const NO_SHADOW = "0 0px 0px 0px rgb(0 0 0 / 0%)";
     const SWIPE_PX = 50;
@@ -135,7 +135,12 @@
     function layoutBox() {
         if (!stage) return { cx: innerWidth / 2, cy: innerHeight / 2, width: 1, height: 1 };
         const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = stage;
-        return { cx: offsetLeft + offsetWidth / 2, cy: offsetTop + offsetHeight / 2, width: offsetWidth, height: offsetHeight };
+        return {
+            cx: offsetLeft + offsetWidth / 2,
+            cy: offsetTop + offsetHeight / 2,
+            width: offsetWidth,
+            height: offsetHeight,
+        };
     }
 
     /**
@@ -207,17 +212,25 @@
             // nothing on screen to fly out of (opened from the keyboard far away, or a thumbnail scrolled off): it pops in
             if (!from || !isOnScreen(from)) {
                 frame.animate(
-                    [{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1, transform: "none" }],
+                    [
+                        { opacity: 0, transform: "scale(0.96)" },
+                        { opacity: 1, transform: "none" },
+                    ],
                     { duration: motion(DURATION.base), easing: EASE_OUT },
                 );
                 return;
             }
             const pose = thumbnailPose(from, frame.getBoundingClientRect());
             const timing = { duration: motion(OPEN_MS), easing: SNAP };
-            frame.animate([{ transform: pose.transform, boxShadow: NO_SHADOW }, { transform: "none", boxShadow: FRAME_SHADOW }], timing);
+            frame.animate(
+                [
+                    { transform: pose.transform, boxShadow: NO_SHADOW },
+                    { transform: "none", boxShadow: FRAME_SHADOW },
+                ],
+                timing,
+            );
             crop.animate([{ clipPath: pose.clip }, { clipPath: frameClip() }], timing);
         });
-
     });
 
     // The thumbnail on show is hidden while the viewer has it, so it never appears twice: not while the picture flies
@@ -302,10 +315,16 @@
         zoom = UNZOOMED;
         lightbox.index = (lightbox.index + delta + count) % count;
         tick().then(() =>
-            frame?.animate([{ opacity: 0, transform: `translateX(${delta * 24}px)` }, { opacity: 1, transform: "none" }], {
-                duration: motion(DURATION.base),
-                easing: EASE_OUT,
-            }),
+            frame?.animate(
+                [
+                    { opacity: 0, transform: `translateX(${delta * 24}px)` },
+                    { opacity: 1, transform: "none" },
+                ],
+                {
+                    duration: motion(DURATION.base),
+                    easing: EASE_OUT,
+                },
+            ),
         );
     }
 
@@ -392,10 +411,7 @@
         // Unzoomed, the picture follows the drag: sideways to step through images, down to let go. Other directions
         // (and sideways with nothing to step to) resist.
         gesture.axis ??= Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-        drag =
-            gesture.axis === "x"
-                ? { x: count > 1 ? dx : dx * 0.25, y: 0 }
-                : { x: 0, y: dy > 0 ? dy : dy * 0.25 };
+        drag = gesture.axis === "x" ? { x: count > 1 ? dx : dx * 0.25, y: 0 } : { x: 0, y: dy > 0 ? dy : dy * 0.25 };
     }
 
     function handlePointerUp(event: PointerEvent) {
@@ -487,7 +503,8 @@
 />
 
 {#if lightbox.open && image}
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape, arrow and zoom keys are handled on the window) -->
+    <!-- Escape, arrow and zoom keys are handled on the window -->
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div
         class="lightbox"
         class:zoomed
@@ -550,9 +567,14 @@
                             {/if}
                             {#if credit?.license}
                                 {#if credit.licenseUrl}
-                                    <a class="license" href={credit.licenseUrl} target="_blank" rel="noopener noreferrer"
-                                        >{credit.license}</a
+                                    <a
+                                        class="license"
+                                        href={credit.licenseUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
                                     >
+                                        {credit.license}
+                                    </a>
                                 {:else}
                                     <span class="license">{credit.license}</span>
                                 {/if}
@@ -565,7 +587,14 @@
             {/if}
         </figure>
 
-        <button type="button" class="control close" aria-label="Close image" bind:this={closeButton} onmousedown={preventMouseFocus} onclick={close}>
+        <button
+            type="button"
+            class="control close"
+            aria-label="Close image"
+            bind:this={closeButton}
+            onmousedown={preventMouseFocus}
+            onclick={close}
+        >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
@@ -585,10 +614,22 @@
             </svg>
         </button>
         {#if count > 1}
-            <button type="button" class="control prev" aria-label="Previous image" onmousedown={preventMouseFocus} onclick={() => step(-1)}>
+            <button
+                type="button"
+                class="control prev"
+                aria-label="Previous image"
+                onmousedown={preventMouseFocus}
+                onclick={() => step(-1)}
+            >
                 <span class="chevron"><ChevronIcon size={22} /></span>
             </button>
-            <button type="button" class="control next" aria-label="Next image" onmousedown={preventMouseFocus} onclick={() => step(1)}>
+            <button
+                type="button"
+                class="control next"
+                aria-label="Next image"
+                onmousedown={preventMouseFocus}
+                onclick={() => step(1)}
+            >
                 <span class="chevron"><ChevronIcon size={22} /></span>
             </button>
         {/if}
@@ -796,7 +837,6 @@
         margin-top: 0.1em;
         padding-left: 1.3em;
     }
-
 
     .credit {
         display: flex;

@@ -13,7 +13,6 @@
 
 <ul class="cards">
     {#each entries as entry, i (entry.title)}
-        {@const position = library.position(entry.title)}
         {@const finished = library.isFinished(entry.title)}
         <li
             style:--i={Math.min(i, 12)}
@@ -27,7 +26,12 @@
                         {#if finished}<Mark name="tick" class="tick" label="Finished" draw={false} />{/if}
                     </span>
                     {#if entry.thumbnail}
-                        <img src={resizeWikimediaThumb(entry.thumbnail, LIBRARY_THUMB_WIDTH)} alt="" loading="lazy" decoding="async" />
+                        <img
+                            src={resizeWikimediaThumb(entry.thumbnail, LIBRARY_THUMB_WIDTH)}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                        />
                     {/if}
                 </span>
                 {#if entry.description}<span class="description">{entry.description}</span>{/if}
@@ -35,7 +39,13 @@
                     <span class="when">Saved {savedOn(entry.at)}</span>
                 </span>
             </a>
-            <button type="button" class="remove" aria-label="Remove {entry.title} from saved" title="Remove" onclick={() => library.toggleSaved(entry)}>
+            <button
+                type="button"
+                class="remove"
+                aria-label="Remove {entry.title} from saved"
+                title="Remove"
+                onclick={() => library.toggleSaved(entry)}
+            >
                 <Icon name="x" size="0.8em" />
             </button>
         </li>

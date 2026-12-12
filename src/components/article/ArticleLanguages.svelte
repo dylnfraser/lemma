@@ -99,8 +99,13 @@
     </button>
 
     {#if open}
-        <!-- svelte-ignore a11y_no_noninteractive_element_interactions (arrow keys move between the field and the links inside) -->
-        <Popover class="panel" id="{uid}-panel" label="Read in another language" tabindex={-1} onkeydown={handlePanelKeydown}>
+        <Popover
+            class="panel"
+            id="{uid}-panel"
+            label="Read in another language"
+            tabindex={-1}
+            onkeydown={handlePanelKeydown}
+        >
             <label class="field">
                 <SearchIcon size={16} />
                 <input
@@ -114,13 +119,20 @@
                     spellcheck="false"
                 />
                 <!-- on phones the sheet covers its pill, so it closes from here -->
-                <button type="button" class="close" aria-label="Close" onclick={close}><Icon name="x" size="0.85em" /></button>
+                <button type="button" class="close" aria-label="Close" onclick={close}>
+                    <Icon name="x" size="0.85em" />
+                </button>
             </label>
 
             <ul bind:this={list}>
                 {#each shown.slice(0, rendered) as language, i (language.code)}
                     <li style:--i={Math.min(i, 10)} class:cascade={cascade && i < 12}>
-                        <a href={language.url} target="_blank" rel="noopener noreferrer" hreflang={languageTag(language.code)}>
+                        <a
+                            href={language.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            hreflang={languageTag(language.code)}
+                        >
                             <!-- only the language's own name is in it (the English name beside it isn't) -->
                             <span class="autonym" lang={languageTag(language.code)}>{language.autonym}</span>
                             {#if language.name !== language.autonym}<span class="name">{language.name}</span>{/if}

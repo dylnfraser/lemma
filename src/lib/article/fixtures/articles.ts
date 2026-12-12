@@ -103,7 +103,7 @@ export const EXTRAS_ARTICLE = `<div class="mw-parser-output">
 <style data-mw-deduplicate="TemplateStyles:r1">.mw-parser-output .quotebox{border:1px solid var(--border-color-base,#a2a9b1);padding:6px}.mw-parser-output .legend-color{width:1.25em}.mw-parser-output .infobox{float:right},.mw-parser-output .hatnote{font-style:italic}@media screen{.mw-parser-output .chess-board td{width:24px}.mw-parser-output .navbox{display:none}}.global-leak{color:red}</style>
 <style data-mw-deduplicate="TemplateStyles:r1">.mw-parser-output .quotebox{border:1px solid red}</style>
 <div role="note" class="hatnote navigation-not-searchable">Main article: <a href="/wiki/Topic_history">Topic history</a></div>
-<p>Topic (<span class="ext-phonos"><span data-ooui="{&quot;href&quot;:&quot;\/\/upload.wikimedia.org\/topic.ogg.mp3&quot;}"><a href="//upload.wikimedia.org/topic.ogg.mp3"></a></span></span>) is a thing.</p>
+<p>Topic (<span class="ext-phonos"><span data-ooui="{&quot;href&quot;:&quot;//upload.wikimedia.org/topic.ogg.mp3&quot;}"><a href="//upload.wikimedia.org/topic.ogg.mp3"></a></span></span>) is a thing.</p>
 <div class="thumb tmulti tright"><div class="thumbinner multiimageinner"><div class="trow"><div class="theader">Two views</div></div><div class="trow">
 <div class="tsingle"><div class="thumbimage"><span typeof="mw:File"><img alt="Left" src="${thumb("Left.jpg", 200)}" width="200" height="150" data-file-width="2000" /></span></div><div class="thumbcaption">The left view</div></div>
 <div class="tsingle"><div class="thumbimage"><span typeof="mw:File"><img alt="Right" src="${thumb("Right.jpg", 200)}" width="200" height="150" data-file-width="2000" /></span></div><div class="thumbcaption">The right view</div></div>

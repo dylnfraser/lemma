@@ -87,7 +87,8 @@
         change();
         await tick();
         const to = panel.offsetHeight;
-        if (from !== to) panel.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration, easing: EASE_OUT });
+        if (from !== to)
+            panel.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration, easing: EASE_OUT });
     }
 
     function selectStyle(next: CitationStyle) {
@@ -165,7 +166,14 @@
 <svelte:window onpointerdown={handleWindowPointerDown} />
 
 <div class="actions">
-    <button type="button" class="item save" class:saved class:bounce={justSaved && saved} aria-pressed={saved} onclick={toggleSaved}>
+    <button
+        type="button"
+        class="item save"
+        class:saved
+        class:bounce={justSaved && saved}
+        aria-pressed={saved}
+        onclick={toggleSaved}
+    >
         <span class="lead-icon save-icon" aria-hidden="true">
             <Icon name="bookmark" size="0.95em" />
             <span class="fill"><Icon name="bookmark-filled" size="0.95em" /></span>
@@ -177,7 +185,13 @@
     </button>
 
     <span class="cite" bind:this={citeRoot}>
-        <button type="button" class="item cite-toggle" aria-expanded={citeOpen} aria-controls="{uid}-cite" onclick={toggleCite}>
+        <button
+            type="button"
+            class="item cite-toggle"
+            aria-expanded={citeOpen}
+            aria-controls="{uid}-cite"
+            onclick={toggleCite}
+        >
             <span class="lead-icon" aria-hidden="true"><Icon name="quote" size="0.9em" /></span>
             Cite
         </button>
@@ -192,15 +206,19 @@
                             aria-selected={style === option}
                             tabindex={style === option ? 0 : -1}
                             onclick={() => selectStyle(option)}
-                            onkeydown={handleTabKeydown}>{option}</button
+                            onkeydown={handleTabKeydown}
                         >
+                            {option}
+                        </button>
                     {/each}
                 </div>
                 <div role="tabpanel" aria-label="{style} citation">
                     <pre class="cite-text" class:code={style === "BibTeX"} bind:this={citeText}>{citation}</pre>
                 </div>
                 <div class="cite-footer">
-                    <span class="note">{revisionId ? "Links to the exact version you're reading" : "Links to the live article"}</span>
+                    <span class="note">
+                        {revisionId ? "Links to the exact version you're reading" : "Links to the live article"}
+                    </span>
                     <button type="button" class="copy" class:copied onclick={copyCitation}>
                         <CopyGlyph icon="copy" state={copied ? "done" : "idle"} size="0.85em" />
                         <span class="label-swap">
@@ -214,7 +232,13 @@
     </span>
 
     {#if spoken}
-        <button type="button" class="item" aria-expanded={listening} aria-controls="{uid}-listen" onclick={toggleListening}>
+        <button
+            type="button"
+            class="item"
+            aria-expanded={listening}
+            aria-controls="{uid}-listen"
+            onclick={toggleListening}
+        >
             <span class="lead-icon" aria-hidden="true"><Icon name="headphones" size="0.95em" /></span>
             Listen{#if spoken.minutes}<span class="detail">&nbsp;({spoken.minutes} min)</span>{/if}
         </button>
@@ -225,16 +249,20 @@
 
 {#if spoken && listening}
     <div class="listen" id="{uid}-listen" transition:fold>
-        <!-- svelte-ignore a11y_media_has_caption (Spoken Wikipedia recordings have no caption files) -->
         <audio bind:this={player} controls preload="none">
             {#each spoken.sources as source}
                 <source src={source.src} type={source.type} />
             {/each}
         </audio>
         <p class="recorded">
-            A volunteer's reading from <a href="https://en.wikipedia.org/wiki/Wikipedia:Spoken_articles" target="_blank" rel="noopener noreferrer"
-                >Spoken Wikipedia</a
-            >{#if spoken.recorded}, recorded from the article as it was on {spoken.recorded}; it may not match the text below{/if}.
+            A volunteer's reading from <a
+                href="https://en.wikipedia.org/wiki/Wikipedia:Spoken_articles"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                Spoken Wikipedia
+            </a>{#if spoken.recorded}, recorded from the article as it was on {spoken.recorded}; it may not match the
+                text below{/if}.
         </p>
     </div>
 {/if}
@@ -439,7 +467,6 @@
         transition:
             background-color var(--dur-fast),
             var(--press-transition);
-
     }
 
     /* ---------- listen ---------- */
