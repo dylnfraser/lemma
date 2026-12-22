@@ -36,10 +36,10 @@ export default defineConfig(({ command }) => ({
         runes: ({ filename }) => (filename.split(/[/\\]/).includes("node_modules") ? undefined : true),
       },
 
-      // Lemma talks to Wikipedia from the browser, so it ships as static files: the landing and about pages are
-      // prerendered and every other route (articles) is served by the SPA fallback (cloudflare/worker.js
-      // serves it on Cloudflare).
-      adapter: adapter({ fallback: "200.html" }),
+      // Lemma talks to Wikipedia from the browser, so it ships as a pure static SPA: every route is rendered in the
+      // browser from the fallback shell (index.html), served by Cloudflare Workers Static Assets with
+      // `not_found_handling: "single-page-application"` and zero Worker invocations.
+      adapter: adapter({ fallback: "index.html" }),
       csp: {
         mode: "hash",
         directives: {

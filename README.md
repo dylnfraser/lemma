@@ -222,15 +222,14 @@ Times are milliseconds since the epoch. The export is a copy for keeping or for 
 
 Lemma builds to static files with `@sveltejs/adapter-static`, configured in `vite.config.ts`:
 
-- `/` and `/about` are prerendered.
-- Every other path is served by the SPA fallback, `build/200.html`.
+- Every route is rendered in the browser from the SPA fallback, `build/index.html`.
 - Social metadata (Open Graph and Twitter cards) lives in `src/app.html`. It needs an absolute site URL, which comes from `PUBLIC_SITE_URL` (falling back to `http://localhost:4173`).
 
-It's deployed on Cloudflare Workers with static assets. `wrangler.jsonc` points the Worker at `build/`; real files (the prerendered pages, scripts, styles) are served directly, and `cloudflare/worker.js` answers the app's routes (`/wiki/…`, `/category/…`, `/file/…`, `/search`, `/library`) with `200.html`. Anything else is a missing file and gets a 404 (with the same page, which shows Lemma's not-found message), so a stale `/_app/immutable/` chunk after a deploy fails as a 404 rather than arriving as HTML. Build with `bun run build`, deploy with `npx wrangler deploy`, and set `PUBLIC_SITE_URL` in the build variables.
+It's deployed on Cloudflare Workers as static assets only (no Worker script, zero Worker invocations). `wrangler.jsonc` points Workers Static Assets at `build/` with `not_found_handling: "single-page-application"`: real files (scripts, styles, fonts) are served directly, browser navigations to app routes (`/wiki/…`, `/category/…`, `/file/…`, `/search`, `/library`) receive `index.html`, and non-navigation requests for missing files (like a stale `/_app/immutable/` chunk after a deploy) still get a real 404. Build with `bun run build`, deploy with `npx wrangler deploy`, and set `PUBLIC_SITE_URL` in the build variables.
 
-`static/_headers` tells Cloudflare to let browsers cache the built scripts and styles (`/_app/immutable/*`) for a year (their names carry a hash of their contents, so a changed file always has a new name), and adds security headers to every response: no framing, `nosniff`, a referrer policy and a permissions policy.
+`static/_headers` tells Cloudflare to let browsers cache the built scripts and styles (`/_app/immutable/*`) for a year (their names carry a hash of their contents, so a changed file always has a new name), and adds security headers to every response: no framing, `nosniff`, a referrer policy, a permissions policy, and `X-Robots-Tag: noindex, nofollow`.
 
-Any other static host works the same way, as long as it serves `200.html` for unknown paths (and, ideally, the long cache for `/_app/immutable/`).
+Any other static host works the same way, as long as it serves `index.html` for unknown paths (and, ideally, the long cache for `/_app/immutable/`).
 
 > **Why articles don't have per-article link previews:** article pages are rendered in the reader's browser so that Lemma never proxies Wikipedia traffic. Link-preview crawlers don't run JavaScript, so every page shares the generic Lemma card. Server-rendering articles would fix the previews, but it would route reading activity through a server.
 

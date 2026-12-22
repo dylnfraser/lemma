@@ -1,16 +1,15 @@
-// Cloudflare Workers: Lemma is a static site (adapter-static), so the Worker mostly just serves the built files. With
-// this file present, `wrangler deploy` uploads ./build as-is instead of trying to convert the project to
-// adapter-cloudflare.
+// Cloudflare Workers: Lemma is a static SPA (adapter-static), served entirely as Workers Static Assets with no Worker
+// script so every request is free and uses zero Worker invocations.
 //
-// Paths with no file of their own (/wiki/…, /search, /library) reach cloudflare/worker.js, which answers with the SPA
-// shell (200.html). (Not a _redirects rewrite: it would loop with Cloudflare's redirect from /200.html to /200.)
+// `not_found_handling: "single-page-application"` serves /index.html for browser navigation requests that don't match
+// a static file (/wiki/…, /category/…, /file/…, /search, /library), while non-navigation requests for missing files
+// (e.g. a stale /_app/immutable/ chunk after a deploy or /favicon.ico) still get a real 404.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "lemma",
   "compatibility_date": "2026-10-19",
-  "main": "cloudflare/worker.js",
   "assets": {
     "directory": "./build",
-    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
   },
 }
