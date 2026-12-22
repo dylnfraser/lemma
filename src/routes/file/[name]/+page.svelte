@@ -240,7 +240,7 @@
 
         div {
             display: grid;
-            grid-template-columns: 7rem 1fr;
+            grid-template-columns: minmax(5.5rem, 7rem) minmax(0, 1fr);
             gap: var(--space-4);
             padding: var(--space-2) 0;
             border-bottom: 1px solid var(--rule);

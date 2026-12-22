@@ -144,23 +144,24 @@
     }
 
     .waiting {
-        height: 1.9rem;
-        margin: var(--space-4) 0 0;
+        height: 2rem;
+        margin: var(--space-5) 0 0;
         font-size: var(--text-sm);
         font-style: italic;
-        line-height: 1.9rem;
+        line-height: 2rem;
         color: var(--muted);
         animation: fade-in var(--dur-slow) var(--ease-out) backwards;
     }
 
     /* the same boxes as .article-header in ArticleView */
     .header {
-        margin: var(--space-7) 0 var(--space-8);
+        margin: var(--space-6) 0 var(--space-6);
     }
 
     /* set exactly like ArticleView's #title */
     .title {
         margin: 0;
+        padding-right: var(--space-7);
         font-family: var(--display-font);
         font-size: var(--text-title);
         font-weight: var(--weight-display);
@@ -179,10 +180,10 @@
 
     /* stands in for the row of action pills */
     .meta {
-        --line: 1.9rem;
-        --bar: 1.9rem;
+        --line: 2rem;
+        --bar: 2rem;
         width: min(60%, 20rem);
-        margin-top: var(--space-4);
+        margin-top: var(--space-5);
     }
 
     .paragraph {
@@ -194,13 +195,6 @@
         --bar: 0.6em;
     }
 
-    /* the opening paragraph reads as a standfirst on wider screens, as in ArticleContent */
-    @media (min-width: 640px) {
-        .paragraph:first-child {
-            font-size: var(--em-lg);
-        }
-    }
-
     /* Only in the right margin, where it can't push the text around; inline, it would shift articles without one. */
     .infobox-skeleton {
         display: none;
@@ -209,7 +203,7 @@
     :global(.infobox-in-margin) .infobox-skeleton {
         display: block;
         position: absolute;
-        top: 1.5rem;
+        top: 0;
         left: calc(100% + var(--gap));
         box-sizing: border-box;
         width: min(21rem, var(--side-width));
@@ -268,7 +262,7 @@
             position: absolute;
             top: 0;
             bottom: 0;
-            left: 3px;
+            left: 1px;
             width: 1px;
             background: var(--rule);
         }

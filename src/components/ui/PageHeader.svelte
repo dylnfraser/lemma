@@ -55,7 +55,7 @@
 <style>
     .page-header {
         max-width: var(--measure);
-        margin-bottom: var(--line);
+        margin: var(--space-6) 0 var(--space-6);
 
         h1 {
             margin: 0;

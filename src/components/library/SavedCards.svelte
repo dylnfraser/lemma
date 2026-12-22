@@ -155,11 +155,11 @@
     .foot {
         display: flex;
         flex-wrap: wrap;
-        align-items: baseline;
+        align-items: center;
         justify-content: space-between;
         gap: var(--space-2);
         margin-top: auto;
-        padding-top: var(--space-1);
+        padding: var(--space-1) var(--space-7) 0 0;
     }
 
     .when {
@@ -169,8 +169,8 @@
 
     .remove {
         position: absolute;
-        top: var(--space-2);
-        right: var(--space-2);
+        bottom: var(--space-3);
+        right: var(--space-4);
         display: grid;
         place-items: center;
         width: 1.75rem;
@@ -178,17 +178,18 @@
         padding: 0;
         border: none;
         border-radius: var(--radius-pill);
-        background: var(--page-bg);
-        box-shadow: var(--shadow-1);
+        background: none;
         color: var(--muted);
         cursor: pointer;
         opacity: 0;
         transition:
             opacity var(--dur-fast),
+            background-color var(--dur-fast),
             color var(--dur-fast),
             var(--press-transition);
 
         &:hover {
+            background: var(--hover-fill);
             color: var(--text-color);
         }
 
@@ -197,6 +198,8 @@
         }
 
         @media (pointer: coarse) {
+            bottom: var(--space-2);
+            right: var(--space-3);
             width: 2.25rem;
             height: 2.25rem;
         }

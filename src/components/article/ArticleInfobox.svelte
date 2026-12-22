@@ -142,9 +142,9 @@
 <style>
     .infobox {
         /* the toggle at the bottom sits this far in from the card's edges */
-        --inset: 0.5rem;
+        --inset: var(--space-2);
         box-sizing: border-box;
-        padding: var(--space-5) var(--space-5) var(--inset);
+        padding: var(--space-5);
         border-radius: var(--radius-lg);
         background: color-mix(in oklch, var(--secondary) 22%, var(--page-bg));
         font-size: var(--text-sm);
@@ -153,6 +153,10 @@
         /* break only words that can't fit at all; never split "languages" mid-word */
         overflow-wrap: break-word;
         hyphens: manual;
+
+        &:has(.toggle) {
+            padding-bottom: var(--inset);
+        }
 
         &.inline {
             margin: 0 0 var(--space-7);

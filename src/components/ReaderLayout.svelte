@@ -40,6 +40,7 @@
                     2 * px(style.columnGap)) /
                 2;
             const rem = px(getComputedStyle(document.documentElement).fontSize);
+            reader.style.setProperty("--side-width", `${Math.max(0, Math.floor(side))}px`);
             layout.infoboxInMargin = side >= MARGIN_INFOBOX_REM * rem;
         };
         measure();
@@ -165,8 +166,8 @@
         align-self: start;
         position: sticky;
         top: calc(var(--nav-height) + 2rem);
-        /* level with the margin infobox: the article header's 1.5rem top margin plus the infobox's 1.5rem offset */
-        margin-top: var(--space-8);
+        /* level with the article header and margin infobox */
+        margin-top: var(--space-6);
         display: flex;
         flex-direction: column;
         width: min(100%, 17rem);

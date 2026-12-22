@@ -108,7 +108,7 @@
 
     .ledger :global(.day) {
         display: block;
-        padding-left: var(--margin);
+        padding-left: calc(var(--margin) + var(--space-4));
         margin-bottom: var(--space-1);
     }
 

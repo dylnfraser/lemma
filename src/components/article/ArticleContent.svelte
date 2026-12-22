@@ -1197,8 +1197,8 @@
     .chev {
         position: absolute;
         left: -2rem;
-        /* centred on the heading's last line, whatever padding the heading has */
-        bottom: calc((1.25em - 1.5rem) / 2);
+        /* centred on the heading's first line, level with the section number */
+        top: calc((1.25em - 1.5rem) / 2);
         display: grid;
         place-items: center;
         width: 1.5rem;
@@ -1233,7 +1233,7 @@
     .copy-section {
         position: absolute;
         right: 0;
-        bottom: calc((1.25em - 1.6rem) / 2);
+        top: calc((1.25em - 1.6rem) / 2);
         display: grid;
         place-items: center;
         width: 1.6rem;
@@ -1267,19 +1267,17 @@
            anchor mark */
         @media (max-width: 1050px) {
             position: relative;
+            top: auto;
             right: auto;
-            bottom: auto;
             display: inline-grid;
             vertical-align: middle;
             margin: -0.2em 0 0 var(--space-1);
         }
     }
 
-    @media (max-width: 1050px) {
-        /* clear of the fold button at the right edge */
-        .article-body :global(.section-heading) {
-            padding-right: 2.25rem;
-        }
+    /* clear of the copy button (desktop) or fold button (narrow screens) at the right edge */
+    .article-body :global(.section-heading) {
+        padding-right: 2.25rem;
     }
 
     [data-heading]:hover .copy-section,
@@ -1481,7 +1479,7 @@
                A float inside the scroller would hang off its left edge, out of reach of scrolling. */
             float: none !important;
             /* small tables (a few narrow columns) shouldn't read as a sliver down the page */
-            min-width: min(20rem, calc(100vw - 3rem));
+            min-width: min(20rem, 100%);
             border-collapse: collapse;
             font-size: var(--text-sm);
             line-height: 1.45;

@@ -93,6 +93,22 @@
     let frame = 0;
     let restoredFrom: ArticleViewState | null = null;
     let infoboxExpanded = $state(false);
+    let infoboxSlot = $state<HTMLElement>();
+    let marginInfoboxHeight = $state(0);
+
+    // Keep short articles at least as tall as their margin infobox so it never overlaps the site footer.
+    $effect(() => {
+        if (!layout.infoboxInMargin || !infoboxSlot) {
+            marginInfoboxHeight = 0;
+            return;
+        }
+        const slot = infoboxSlot;
+        const sync = () => (marginInfoboxHeight = Math.ceil(slot.offsetHeight));
+        sync();
+        const observer = new ResizeObserver(sync);
+        observer.observe(slot);
+        return () => observer.disconnect();
+    });
 
     // Recent editing, for the header (how busy it is) and the footer (when it was last edited): one best-effort request
     // after the article, which never holds it up.
@@ -837,6 +853,7 @@
         lang="en"
         data-sveltekit-preload-data="tap"
         class:disambiguation={meta.disambiguation}
+        style:min-height={marginInfoboxHeight ? `${marginInfoboxHeight}px` : undefined}
         onclick={handleArticleClick}
     >
         <PageHeader
@@ -871,7 +888,7 @@
         </PageHeader>
 
         {#if article.infobox}
-            <div class="infobox-slot">
+            <div class="infobox-slot" bind:this={infoboxSlot}>
                 <ArticleInfobox infobox={article.infobox} bind:expanded={infoboxExpanded} />
             </div>
         {/if}
@@ -973,23 +990,54 @@
        Otherwise: inline under the header. */
     :global(.infobox-in-margin) .infobox-slot {
         position: absolute;
-        top: 1.5rem;
+        top: 0;
         left: calc(100% + var(--gap));
         width: min(21rem, var(--side-width));
     }
 
     /* Between phone widths and room in the margin, the infobox floats right and the lead wraps beside it, rather than
-       stacking full width above the text. Everything but running text keeps clear of it (a new block formatting
-       context narrows beside a float instead of sliding under it). */
+       stacking full width above the text. Headings, tables, figures, and non-paragraph blocks clear the float so
+       their controls and frames never overlap the infobox. */
     @media (min-width: 760px) {
         :global(.reader:not(.infobox-in-margin)) .infobox-slot {
+            position: relative;
+            z-index: 1;
             float: right;
             width: min(19rem, 42%);
-            margin: 0.3rem 0 var(--space-5) var(--space-6);
+            margin: 0.25rem 0 var(--space-5) var(--space-6);
 
             :global(.infobox.inline) {
                 margin: 0;
             }
+        }
+
+        :global(.reader:not(.infobox-in-margin))
+            article
+            :global(.article-body > .block:is(.paragraph, .list, .references, .bibliography):not(.lead)) {
+            padding-inline: 0;
+            margin-inline: 0;
+        }
+
+        :global(.reader:not(.infobox-in-margin))
+            article
+            :global(
+                .article-body
+                    > :is(
+                        h2,
+                        h3,
+                        h4,
+                        h5,
+                        h6,
+                        .table-scroll,
+                        .wiki-images,
+                        .block.images,
+                        .block.figure,
+                        .block.media,
+                        .pull-quote,
+                        .source-mix
+                    )
+            ) {
+            clear: right;
         }
 
         :global(.reader:not(.infobox-in-margin)) article :global(.article-body > .block:not(.paragraph, .figure)) {
@@ -1000,7 +1048,7 @@
     article :global(.article-header) {
         position: relative;
         max-width: none;
-        margin: var(--space-7) 0 var(--space-6);
+        margin: var(--space-6) 0 var(--space-6);
     }
 
     article :global(#title) {

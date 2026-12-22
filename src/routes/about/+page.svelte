@@ -46,8 +46,8 @@
     }
 
     .about-header {
-        margin: 1.5rem 0 2rem;
-        padding-bottom: 1.5rem;
+        margin: var(--space-6) 0 var(--space-6);
+        padding-bottom: var(--space-5);
         border-bottom: 1px solid var(--rule);
     }
 
